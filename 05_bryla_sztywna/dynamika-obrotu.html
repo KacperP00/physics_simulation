@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bryła sztywna — II Zasada Dynamiki Ruchu Obrotowego</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek oraz gorny pasek wyboru bryly */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .shape-selector {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 760px) {
+      .shape-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .shape-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .shape-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .shape-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .shape-btn .shape-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .shape-btn.active .shape-name {
+      color: var(--accent);
+    }
+
+    .shape-btn .shape-formula {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowna siatka ukladu */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 300px;
+      max-height: 490px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: default;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.81rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 4px 9px;
+      font-size: 0.79rem;
+      font-weight: 600;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Sekcja trzech wykresow kinematycznych na pelna szerokosc */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.83rem;
+    }
+
+    .graph-box-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .graph-box-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .graph-box-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .graph-canvas {
+      width: 100%;
+      height: 145px;
+      display: block;
+    }
+
+    /* Panel boczny z rownaniami i suwakami */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.88rem;
+    }
+
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.93rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 10px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .dir-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .dir-ccw { background: #dcfce7; color: var(--green); }
+    .dir-cw { background: #fee2e2; color: var(--red); }
+    .dir-zero { background: #e2e8f0; color: var(--muted); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Bryła sztywna: Moment siły, Moment bezwładności i II Zasada Dynamiki</h1>
+        <p>Zależność M = r &middot; F &middot; sin(&alpha;), rozkład masy I oraz kinematyka obrotu (&varphi;, &omega;, &varepsilon;)</p>
+      </div>
+      <a class="back-link" href="index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor obracajacej sie bryly -->
+    <div class="shape-selector" id="shapeSelector" role="tablist" aria-label="Wybór bryły sztywnej">
+      <button type="button" class="shape-btn active" data-shape="disk">
+        <span class="shape-name">Walec pełny / krążek</span>
+        <span class="shape-formula">I = &frac12; M R&sup2;</span>
+      </button>
+      <button type="button" class="shape-btn" data-shape="hoop">
+        <span class="shape-name">Obręcz cienkościenna</span>
+        <span class="shape-formula">I = M R&sup2;</span>
+      </button>
+      <button type="button" class="shape-btn" data-shape="sphere">
+        <span class="shape-name">Kula pełna</span>
+        <span class="shape-formula">I = 2/5 M R&sup2;</span>
+      </button>
+      <button type="button" class="shape-btn" data-shape="bar_masses">
+        <span class="shape-name">Pręt z 2 przesuwanymi masami</span>
+        <span class="shape-formula">I = 2 m d&sup2; (m = M/2)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena interaktywna -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="hint-bar">
+      <span>Chwyć myszką <strong>grot F</strong> (wartość i kąt &alpha;) lub <strong>punkt P</strong> (ramię r).</span>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>F (siła)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>F<sub>&perp;</sub> (obrotowa)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--muted)"></span>F<sub>&parallel;</sub> (bez obrotu)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span>r (ramię)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Start ruchu</button>
+      <button id="btnStopOmega">Zatrzymaj obrót (&omega; = 0)</button>
+      <button id="btnReset" class="danger">Resetuj ruch i wykresy</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkComponents" checked> Składowe F<sub>&perp;</sub> i F<sub>&parallel;</sub></label>
+      <label><input type="checkbox" id="chkLeverArm"> Linia działania i r<sub>&perp;</sub> = r&middot;sin(&alpha;)</label>
+      <label><input type="checkbox" id="chkVectorM" checked> Zwrot wektora M (&odot; / &otimes;)</label>
+      <label><input type="checkbox" id="chkCoRotate" checked> Siła obraca się z bryłą (stałe &alpha;)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: rownania na zywo i suwaki -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i wyniki na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label">1. Moment siły względem osi O <span id="dirBadge" class="dir-badge dir-ccw">&odot; (CCW)</span></div>
+        <div class="eq-math" id="eqTorque">M = r &middot; F &middot; sin(&alpha;) = ...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label">2. Moment bezwładności bryły</div>
+        <div class="eq-math" id="eqInertia">I = ...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label">3. II Zasada Dynamiki dla ruchu obrotowego</div>
+        <div class="eq-math" id="eqAlpha">&varepsilon; = M / I = ...</div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name">Kąt obrotu &varphi; (obroty)</div>
+          <div class="metric-val" id="valPhi">0,00 rad (0,00 obr.)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name">Prędkość kątowa &omega;</div>
+          <div class="metric-val" id="valOmega">0,00 rad/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name">Energia E<sub>k,obr</sub> = &frac12;I&omega;&sup2;</div>
+          <div class="metric-val" id="valEk">0,00 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name">Moment pędu L = I&omega;</div>
+          <div class="metric-val" id="valL">0,00 kg&middot;m&sup2;/s</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry siły (M = r &middot; F &middot; sin &alpha;)</h2>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slF">Wartość siły F</label>
+          <strong id="lblF">20,0 N</strong>
+        </div>
+        <input type="range" id="slF" min="0" max="50" step="0.5" value="20">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slR">Odległość punktu przyłożenia r</label>
+          <strong id="lblR">1,00 m</strong>
+        </div>
+        <input type="range" id="slR" min="0" max="1.2" step="0.02" value="1.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slAngle">Kąt między wektorami r i F (&alpha;)</label>
+          <strong id="lblAngle">90&deg; (sin &alpha; = 1,00)</strong>
+        </div>
+        <input type="range" id="slAngle" min="-180" max="180" step="1" value="90">
+        <div class="presets-row">
+          <button class="preset" data-angle="90">90&deg;</button>
+          <button class="preset" data-angle="45">45&deg;</button>
+          <button class="preset" data-angle="30">30&deg;</button>
+          <button class="preset" data-angle="0">0&deg;</button>
+          <button class="preset" data-angle="-90">&minus;90&deg;</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Wymiary i masa wybranej bryły</h2>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slMass">Całkowita masa bryły M</label>
+          <strong id="lblMass">4,0 kg</strong>
+        </div>
+        <input type="range" id="slMass" min="1" max="10" step="0.5" value="4">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slRadius">Promień bryły R</label>
+          <strong id="lblRadius">1,20 m</strong>
+        </div>
+        <input type="range" id="slRadius" min="0.6" max="1.6" step="0.05" value="1.2">
+      </div>
+
+      <div class="control-group" id="groupMassDist" style="display:none;">
+        <div class="control-row">
+          <label for="slMassDist">Odległość ciężarków od osi d</label>
+          <strong id="lblMassDist">0,90 m</strong>
+        </div>
+        <input type="range" id="slMassDist" min="0.15" max="1.2" step="0.02" value="0.9">
+      </div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad na cala szerokosc: komplet wykresow kinematycznych -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" style="margin:0;">Wykresy kinematyczne ruchu obrotowego (okno 10 s)</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">&varphi;(t) [rad]</span>
+            <span class="graph-box-sub"> &mdash; kąt obrotu</span>
+          </div>
+          <span class="graph-box-val" id="gValPhi" style="color:var(--blue);">0,00 rad</span>
+        </div>
+        <canvas id="graphPhi" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">&omega;(t) [rad/s]</span>
+            <span class="graph-box-sub"> &mdash; prędkość kątowa</span>
+          </div>
+          <span class="graph-box-val" id="gValOmega" style="color:var(--accent);">0,00 rad/s</span>
+        </div>
+        <canvas id="graphOmega" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">&varepsilon;(t) [rad/s&sup2;]</span>
+            <span class="graph-box-sub"> &mdash; przysp. kątowe</span>
+          </div>
+          <span class="graph-box-val" id="gValEps" style="color:var(--red);">0,00 rad/s&sup2;</span>
+        </div>
+        <canvas id="graphEps" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do elementow DOM i kontekstow 2D
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graphPhi = document.getElementById("graphPhi");
+  const graphOmega = document.getElementById("graphOmega");
+  const graphEps = document.getElementById("graphEps");
+  const ctxPhi = graphPhi.getContext("2d");
+  const ctxOmega = graphOmega.getContext("2d");
+  const ctxEps = graphEps.getContext("2d");
+
+  const shapeButtons = document.querySelectorAll("#shapeSelector .shape-btn");
+  const slF = document.getElementById("slF");
+  const slR = document.getElementById("slR");
+  const slAngle = document.getElementById("slAngle");
+  const slMass = document.getElementById("slMass");
+  const slRadius = document.getElementById("slRadius");
+  const slMassDist = document.getElementById("slMassDist");
+  const groupMassDist = document.getElementById("groupMassDist");
+
+  const chkComponents = document.getElementById("chkComponents");
+  const chkLeverArm = document.getElementById("chkLeverArm");
+  const chkVectorM = document.getElementById("chkVectorM");
+  const chkCoRotate = document.getElementById("chkCoRotate");
+
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStopOmega = document.getElementById("btnStopOmega");
+  const btnReset = document.getElementById("btnReset");
+
+  // Stan fizyczny ukladu w jednostkach SI
+  const state = {
+    shape: "disk",
+    M: 4.0,
+    R: 1.2,
+    d: 0.9,       // Odleglosc ciezarkow od osi w trybie bar_masses
+    F: 20.0,
+    r: 1.0,
+    alphaDeg: 90, // Kat miedzy r i F (lub kat swiatowy F przy braku wspolobrotu)
+    theta: 0,     // Kat obrotu bryly phi [rad]
+    omega: 0,     // Predkosc katowa [rad/s]
+    time: 0,      // Czas symulacji [s]
+    running: false,
+    history: []   // Bufor probek {t, phi, omega, eps}
+  };
+
+  let dragTarget = null; // "tip" | "point" | "mass" | null
+  let lastTimestamp = null;
+
+  // Formatowanie liczb z przecinkiem dziesietnym
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  // Normalizacja kata w stopniach do przedzialu (-180, 180]
+  function normalizeDeg(deg) {
+    return ((((deg + 180) % 360) + 360) % 360) - 180;
+  }
+
+  // Moment bezwladnosci wybranej bryly
+  function computeInertia() {
+    const { shape, M, R, d } = state;
+    if (shape === "disk") return 0.5 * M * R * R;
+    if (shape === "hoop") return M * R * R;
+    if (shape === "sphere") return 0.4 * M * R * R;
+    return M * d * d; // 2 * (M/2) * d^2
+  }
+
+  // Efektywny kat miedzy wektorem wodzacym r a sila F
+  function getEffectiveAlphaRad() {
+    const raw = (state.alphaDeg * Math.PI) / 180;
+    return chkCoRotate.checked ? raw : raw - state.theta;
+  }
+
+  // Moment sily M oraz przyspieszenie katowe epsilon
+  function computeDynamics() {
+    const alpha = getEffectiveAlphaRad();
+    const sinA = Math.sin(alpha);
+    const cosA = Math.cos(alpha);
+    const torque = state.r * state.F * sinA;
+    const I = computeInertia();
+    const epsilon = I > 0 ? torque / I : 0;
+    return { alpha, sinA, cosA, torque, I, epsilon };
+  }
+
+  // Przeliczenie wspolrzednych i skali glownego plotna
+  function getGeometry() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+    const pxPerMeter = Math.min(w, h) * 0.24;
+    const pxPerNewton = Math.min(w, h) * 0.0052;
+    return { w, h, cx, cy, pxPerMeter, pxPerNewton };
+  }
+
+  // Dopasowanie rozdzielczosci plotien do DPR ekranu
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graphPhi, graphOmega, graphEps].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie wektora ze strzalka
+  function drawArrow(x1, y1, x2, y2, color, lineWidth = 2.5, dashed = false) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1.5) return;
+
+    const angle = Math.atan2(dy, dx);
+    const headLen = Math.min(12, Math.max(7, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    if (dashed) ctx.setLineDash([5, 4]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.7), y2 - Math.sin(angle) * (headLen * 0.7));
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Rysowanie obracajacej sie bryly
+  function drawBody(cx, cy, pxPerMeter) {
+    const Rpx = state.R * pxPerMeter;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-state.theta);
+
+    if (state.shape === "disk") {
+      ctx.fillStyle = "#e0f2fe";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, Rpx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(2, 132, 199, 0.25)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Rpx * Math.cos(a), Rpx * Math.sin(a));
+        ctx.stroke();
+      }
+    } else if (state.shape === "hoop") {
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.35)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(-Rpx * Math.cos(a), -Rpx * Math.sin(a));
+        ctx.lineTo(Rpx * Math.cos(a), Rpx * Math.sin(a));
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.arc(0, 0, Rpx - 4, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (state.shape === "sphere") {
+      const grad = ctx.createRadialGradient(-Rpx * 0.3, -Rpx * 0.3, Rpx * 0.1, 0, 0, Rpx);
+      grad.addColorStop(0, "#f5f3ff");
+      grad.addColorStop(0.6, "#ddd6fe");
+      grad.addColorStop(1, "#8b5cf6");
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#6d28d9";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, Rpx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(109, 40, 217, 0.35)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Rpx, Rpx * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-Rpx, -7, 2 * Rpx, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      const dpx = state.d * pxPerMeter;
+      const massRadius = 11 + state.M * 0.85;
+      [-dpx, dpx].forEach((mx) => {
+        ctx.fillStyle = "#0f766e";
+        ctx.strokeStyle = "#134e4a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mx, 0, massRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("m", mx, 0);
+      });
+    }
+
+    // Ramie odniesienia zwiazane z bryla
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Rpx, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Symbol zwrotu wektora momentu sily na osi obrotu (kropka / krzyzyk)
+  function drawTorqueSymbol(cx, cy, torque) {
+    const rSym = 11;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = 2;
+
+    if (Math.abs(torque) < 0.05) {
+      ctx.strokeStyle = "#64748b";
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSym, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (torque > 0) {
+      ctx.strokeStyle = "#15803d";
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSym, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#15803d";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSym, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const d = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - d, cy - d);
+      ctx.lineTo(cx + d, cy + d);
+      ctx.moveTo(cx + d, cy - d);
+      ctx.lineTo(cx - d, cy + d);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Luk ze strzalka wskazujacy kierunek przyspieszenia katowego
+  function drawTorqueArc(cx, cy, torque) {
+    if (Math.abs(torque) <= 0.1) return;
+    const arcR = 26;
+    const ccw = torque > 0;
+    const color = ccw ? "rgba(21, 128, 61, 0.78)" : "rgba(220, 38, 38, 0.78)";
+    const startA = ccw ? -0.3 : -1.7;
+    const endA = ccw ? -1.7 : -0.3;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, arcR, startA, endA, ccw);
+    ctx.stroke();
+
+    // Grot na koncu luku
+    const ex = cx + arcR * Math.cos(endA);
+    const ey = cy + arcR * Math.sin(endA);
+    const tangent = endA + (ccw ? -Math.PI / 2 : Math.PI / 2);
+    const hl = 7;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - hl * Math.cos(tangent - 0.5), ey - hl * Math.sin(tangent - 0.5));
+    ctx.lineTo(ex - hl * Math.cos(tangent + 0.5), ey - hl * Math.sin(tangent + 0.5));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Render glownej sceny fizycznej
+  function renderScene() {
+    const { w, h, cx, cy, pxPerMeter, pxPerNewton } = getGeometry();
+    const { alpha, sinA, cosA, torque } = computeDynamics();
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Siatka tla
+    ctx.strokeStyle = "#edf2f7";
+    ctx.lineWidth = 1;
+    const step = 30;
+    for (let x = cx % step; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = cy % step; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    drawBody(cx, cy, pxPerMeter);
+
+    // Punkt przylozenia sily P
+    const rpx = state.r * pxPerMeter;
+    const ux = Math.cos(state.theta);
+    const uy = -Math.sin(state.theta);
+    const px = cx + rpx * ux;
+    const py = cy + rpx * uy;
+
+    // Wektor sily F
+    const phi = state.theta + alpha;
+    const fxDir = Math.cos(phi);
+    const fyDir = -Math.sin(phi);
+    const Fpx = state.F * pxPerNewton;
+    const tx = px + Fpx * fxDir;
+    const ty = py + Fpx * fyDir;
+
+    // Linia dzialania sily i prostopadle ramie r_perp
+    if (chkLeverArm.checked && state.F > 0.1 && state.r > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(px - fxDir * 240, py - fyDir * 240);
+      ctx.lineTo(px + fxDir * 240, py + fyDir * 240);
+      ctx.stroke();
+
+      const proj = rpx * cosA;
+      const qx = px - proj * fxDir;
+      const qy = py - proj * fyDir;
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#7e22ce";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(qx, qy);
+      ctx.stroke();
+
+      ctx.fillStyle = "#7e22ce";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`r⊥ = ${fmt(state.r * Math.abs(sinA))} m`, (cx + qx) * 0.5 + 8, (cy + qy) * 0.5 - 6);
+      ctx.restore();
+    }
+
+    // Wektor wodzacy r
+    if (rpx > 4) {
+      drawArrow(cx, cy, px, py, "#1d4ed8", 2.8);
+      ctx.fillStyle = "#1d4ed8";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("r", (cx + px) * 0.5 - uy * 14, (cy + py) * 0.5 + ux * 14);
+    }
+
+    // Przedluzenie r oraz luk kata alpha
+    if (state.F > 0.2 && state.r > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(29, 78, 216, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + ux * 55, py + uy * 55);
+      ctx.stroke();
+      ctx.restore();
+
+      const startCanvasAngle = -state.theta;
+      const endCanvasAngle = -phi;
+      ctx.save();
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 28, startCanvasAngle, endCanvasAngle, alpha > 0);
+      ctx.stroke();
+      ctx.fillStyle = "#d97706";
+      ctx.font = "bold 12px sans-serif";
+      const midA = state.theta + alpha * 0.5;
+      ctx.fillText("α", px + Math.cos(midA) * 38 - 4, py - Math.sin(midA) * 38 + 4);
+      ctx.restore();
+    }
+
+    // Skladowe F_perp i F_par
+    if (chkComponents.checked && state.F > 0.2) {
+      const fParPx = Fpx * cosA;
+      const fPerpPx = Fpx * sinA;
+
+      const txU = -Math.sin(state.theta);
+      const tyU = -Math.cos(state.theta);
+
+      const parX = px + fParPx * ux;
+      const parY = py + fParPx * uy;
+      const perpX = px + fPerpPx * txU;
+      const perpY = py + fPerpPx * tyU;
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty); ctx.lineTo(parX, parY);
+      ctx.moveTo(tx, ty); ctx.lineTo(perpX, perpY);
+      ctx.stroke();
+      ctx.restore();
+
+      if (Math.abs(fParPx) > 3) {
+        drawArrow(px, py, parX, parY, "#64748b", 2.2, true);
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText("F∥", parX + ux * 8, parY + uy * 8);
+      }
+
+      if (Math.abs(fPerpPx) > 3) {
+        drawArrow(px, py, perpX, perpY, "#15803d", 2.8);
+        ctx.fillStyle = "#15803d";
+        ctx.font = "bold 13px sans-serif";
+        const sgn = fPerpPx >= 0 ? 1 : -1;
+        ctx.fillText("F⊥", perpX + txU * 12 * sgn, perpY + tyU * 12 * sgn);
+      }
+    }
+
+    // Glowny wektor sily F
+    if (state.F > 0.1) {
+      drawArrow(px, py, tx, ty, "#dc2626", 3.2);
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText("F", tx + fxDir * 12 - 4, ty + fyDir * 12 + 4);
+    }
+
+    // Uchwyt punktu P
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Os obrotu O i wektor momentu sily
+    if (chkVectorM.checked) {
+      drawTorqueSymbol(cx, cy, torque);
+    } else {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText("O", cx - 22, cy + 16);
+
+    drawTorqueArc(cx, cy, torque);
+  }
+
+  // Zaokraglenie zakresu osi Y do czytelnych wartosci skali
+  function niceScale(maxVal, minFloor) {
+    const raw = Math.max(minFloor, maxVal * 1.18);
+    const exp = Math.pow(10, Math.floor(Math.log10(raw)));
+    const frac = raw / exp;
+    let nice;
+    if (frac <= 1) nice = 1;
+    else if (frac <= 2) nice = 2;
+    else if (frac <= 5) nice = 5;
+    else nice = 10;
+    return nice * exp;
+  }
+
+  // Uniwersalne rysowanie pojedynczego wykresu czasowego
+  function drawTimeGraph(gCanvas, gCtx, field, color, minFloor) {
+    const w = gCanvas.clientWidth;
+    const h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+
+    const padL = 42, padR = 10, padT = 10, padB = 20;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const tMax = Math.max(10, state.time);
+    const tMin = Math.max(0, tMax - 10);
+
+    let maxAbs = 0;
+    for (const pt of state.history) {
+      if (pt.t < tMin - 0.1) continue;
+      const a = Math.abs(pt[field]);
+      if (a > maxAbs) maxAbs = a;
+    }
+    const yLim = niceScale(maxAbs, minFloor);
+
+    const toX = (t) => padL + ((t - tMin) / (tMax - tMin)) * plotW;
+    const toY = (v) => padT + plotH * 0.5 - (v / yLim) * (plotH * 0.45);
+
+    // Poziome linie pomocnicze i osie
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.lineWidth = 1;
+    gCtx.setLineDash([3, 3]);
+    [yLim, -yLim].forEach((v) => {
+      gCtx.beginPath();
+      gCtx.moveTo(padL, toY(v));
+      gCtx.lineTo(padL + plotW, toY(v));
+      gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#cbd5e1";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT);
+    gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(0));
+    gCtx.lineTo(padL + plotW, toY(0));
+    gCtx.stroke();
+
+    // Etykiety osi
+    gCtx.fillStyle = "#64748b";
+    gCtx.font = "10.5px sans-serif";
+    gCtx.textAlign = "right";
+    gCtx.textBaseline = "middle";
+    const digits = yLim < 10 ? 1 : 0;
+    gCtx.fillText(`+${fmt(yLim, digits)}`, padL - 5, toY(yLim));
+    gCtx.fillText("0", padL - 5, toY(0));
+    gCtx.fillText(`-${fmt(yLim, digits)}`, padL - 5, toY(-yLim));
+
+    gCtx.textAlign = "left";
+    gCtx.textBaseline = "top";
+    gCtx.fillText(`${fmt(tMin, 1)} s`, padL, padT + plotH + 4);
+    gCtx.textAlign = "right";
+    gCtx.fillText(`${fmt(tMax, 1)} s`, padL + plotW, padT + plotH + 4);
+
+    // Przebieg krzywej oraz punkt koncowy
+    if (state.history.length > 0) {
+      gCtx.strokeStyle = color;
+      gCtx.lineWidth = 2.2;
+      gCtx.beginPath();
+      let started = false;
+      let lastX = padL, lastY = toY(0);
+      for (const pt of state.history) {
+        if (pt.t < tMin) continue;
+        const x = toX(pt.t);
+        const y = toY(pt[field]);
+        if (!started) { gCtx.moveTo(x, y); started = true; }
+        else { gCtx.lineTo(x, y); }
+        lastX = x; lastY = y;
+      }
+      gCtx.stroke();
+
+      if (started) {
+        gCtx.fillStyle = color;
+        gCtx.beginPath();
+        gCtx.arc(lastX, lastY, 3, 0, Math.PI * 2);
+        gCtx.fill();
+      }
+    }
+  }
+
+  // Render wszystkich trzech wykresow kinematycznych
+  function renderGraphs() {
+    drawTimeGraph(graphPhi, ctxPhi, "phi", "#1d4ed8", 5);
+    drawTimeGraph(graphOmega, ctxOmega, "omega", "#0f766e", 5);
+    drawTimeGraph(graphEps, ctxEps, "eps", "#dc2626", 2);
+  }
+
+  // Aktualizacja biezacej probki w chwili t = 0 (gdy symulacja nie ruszyla)
+  function syncInitialHistoryPoint() {
+    if (!state.running && state.time === 0 && state.history.length <= 1) {
+      const { epsilon } = computeDynamics();
+      state.history = [{ t: 0, phi: 0, omega: 0, eps: epsilon }];
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i odczytow liczbowych
+  function updateUI() {
+    const { alpha, sinA, torque, I, epsilon } = computeDynamics();
+    const normDeg = normalizeDeg((alpha * 180) / Math.PI);
+
+    document.getElementById("lblF").textContent = `${fmt(state.F, 1)} N`;
+    document.getElementById("lblR").textContent = `${fmt(state.r, 2)} m`;
+    document.getElementById("lblAngle").textContent = `${Math.round(normDeg)}° (sin α = ${fmt(sinA, 2)})`;
+    document.getElementById("lblMass").textContent = `${fmt(state.M, 1)} kg`;
+    document.getElementById("lblRadius").textContent = `${fmt(state.R, 2)} m`;
+    document.getElementById("lblMassDist").textContent = `${fmt(state.d, 2)} m`;
+
+    document.getElementById("eqTorque").innerHTML =
+      `M = ${fmt(state.r)} &middot; ${fmt(state.F, 1)} &middot; sin(${Math.round(normDeg)}&deg;) = <span class="eq-val">${fmt(torque, 2)} N&middot;m</span>`;
+
+    let inertiaFormula = "";
+    if (state.shape === "disk") {
+      inertiaFormula = `I = &frac12; M R&sup2; = 0,5 &middot; ${fmt(state.M, 1)} &middot; ${fmt(state.R)}&sup2;`;
+    } else if (state.shape === "hoop") {
+      inertiaFormula = `I = M R&sup2; = ${fmt(state.M, 1)} &middot; ${fmt(state.R)}&sup2;`;
+    } else if (state.shape === "sphere") {
+      inertiaFormula = `I = &frac25; M R&sup2; = 0,4 &middot; ${fmt(state.M, 1)} &middot; ${fmt(state.R)}&sup2;`;
+    } else {
+      inertiaFormula = `I = 2 m d&sup2; = 2 &middot; ${fmt(state.M * 0.5, 2)} &middot; ${fmt(state.d)}&sup2;`;
+    }
+    document.getElementById("eqInertia").innerHTML =
+      `${inertiaFormula} = <span class="eq-val">${fmt(I, 2)} kg&middot;m&sup2;</span>`;
+
+    document.getElementById("eqAlpha").innerHTML =
+      `&varepsilon; = M / I = ${fmt(torque, 2)} / ${fmt(I, 2)} = <span class="eq-val">${fmt(epsilon, 2)} rad/s&sup2;</span>`;
+
+    const badge = document.getElementById("dirBadge");
+    if (Math.abs(torque) < 0.05) {
+      badge.className = "dir-badge dir-zero";
+      badge.textContent = "M = 0 (brak obrotu)";
+    } else if (torque > 0) {
+      badge.className = "dir-badge dir-ccw";
+      badge.innerHTML = "&odot; przed ekran (CCW)";
+    } else {
+      badge.className = "dir-badge dir-cw";
+      badge.innerHTML = "&otimes; za ekran (CW)";
+    }
+
+    const ek = 0.5 * I * state.omega * state.omega;
+    const L = I * state.omega;
+    const turns = state.theta / (2 * Math.PI);
+
+    document.getElementById("valPhi").textContent = `${fmt(state.theta, 2)} rad (${fmt(turns, 2)} obr.)`;
+    document.getElementById("valOmega").textContent = `${fmt(state.omega, 2)} rad/s`;
+    document.getElementById("valEk").textContent = `${fmt(ek, 2)} J`;
+    document.getElementById("valL").textContent = `${fmt(L, 2)} kg·m²/s`;
+
+    document.getElementById("gValPhi").textContent = `${fmt(state.theta, 2)} rad`;
+    document.getElementById("gValOmega").textContent = `${fmt(state.omega, 2)} rad/s`;
+    document.getElementById("gValEps").textContent = `${fmt(epsilon, 2)} rad/s²`;
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+  }
+
+  // Synchronizacja suwakow i przyciskow wyboru bryly ze stanem
+  function syncControls() {
+    slR.max = state.R.toFixed(2);
+    if (state.r > state.R) state.r = state.R;
+    slMassDist.max = state.R.toFixed(2);
+    if (state.d > state.R) state.d = state.R;
+
+    slF.value = state.F;
+    slR.value = state.r;
+    slAngle.value = Math.round(normalizeDeg(state.alphaDeg));
+    slMass.value = state.M;
+    slRadius.value = state.R;
+    slMassDist.value = state.d;
+    groupMassDist.style.display = state.shape === "bar_masses" ? "block" : "none";
+
+    shapeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.shape === state.shape);
+    });
+  }
+
+  // Przeliczenie pozycji wskaznika wzgledem plotna
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  // Wykrywanie elementu pod kursorem
+  function hitTest(mx, my) {
+    const { cx, cy, pxPerMeter, pxPerNewton } = getGeometry();
+    const { alpha } = computeDynamics();
+
+    const rpx = state.r * pxPerMeter;
+    const px = cx + rpx * Math.cos(state.theta);
+    const py = cy - rpx * Math.sin(state.theta);
+
+    const phi = state.theta + alpha;
+    const Fpx = state.F * pxPerNewton;
+    const tx = px + Fpx * Math.cos(phi);
+    const ty = py - Fpx * Math.sin(phi);
+
+    if (Math.hypot(mx - tx, my - ty) < 20) return "tip";
+    if (Math.hypot(mx - px, my - py) < 16) return "point";
+
+    if (state.shape === "bar_masses") {
+      const dpx = state.d * pxPerMeter;
+      const m1x = cx + dpx * Math.cos(state.theta);
+      const m1y = cy - dpx * Math.sin(state.theta);
+      const m2x = cx - dpx * Math.cos(state.theta);
+      const m2y = cy + dpx * Math.sin(state.theta);
+      if (Math.hypot(mx - m1x, my - m1y) < 22 || Math.hypot(mx - m2x, my - m2y) < 22) {
+        return "mass";
+      }
+    }
+    return null;
+  }
+
+  function refreshAll() {
+    syncInitialHistoryPoint();
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Obsluga przeciagania na plotnie
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    dragTarget = hitTest(pos.x, pos.y);
+    if (dragTarget) {
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!dragTarget) {
+      canvas.style.cursor = hitTest(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+
+    const { cx, cy, pxPerMeter, pxPerNewton } = getGeometry();
+    const ux = Math.cos(state.theta);
+    const uy = -Math.sin(state.theta);
+
+    if (dragTarget === "point") {
+      const projPx = (pos.x - cx) * ux + (pos.y - cy) * uy;
+      state.r = Math.max(0, Math.min(state.R, projPx / pxPerMeter));
+    } else if (dragTarget === "tip") {
+      const rpx = state.r * pxPerMeter;
+      const px = cx + rpx * ux;
+      const py = cy + rpx * uy;
+      const dx = pos.x - px;
+      const dy = -(pos.y - py);
+      const magN = Math.hypot(dx, dy) / pxPerNewton;
+      state.F = Math.max(0, Math.min(50, Math.round(magN * 2) / 2));
+
+      const worldPhi = Math.atan2(dy, dx);
+      let relAlpha = chkCoRotate.checked ? worldPhi - state.theta : worldPhi;
+      relAlpha = Math.atan2(Math.sin(relAlpha), Math.cos(relAlpha));
+      state.alphaDeg = Math.round((relAlpha * 180) / Math.PI);
+    } else if (dragTarget === "mass") {
+      const projPx = Math.abs((pos.x - cx) * ux + (pos.y - cy) * uy);
+      state.d = Math.max(0.15, Math.min(state.R, projPx / pxPerMeter));
+    }
+
+    syncControls();
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    dragTarget = null;
+    canvas.style.cursor = "default";
+  });
+
+  // Zdarzenia gornych przyciskow wyboru bryly
+  shapeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.shape = btn.dataset.shape;
+      syncControls();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia suwakow i przelacznikow
+  slF.addEventListener("input", () => { state.F = parseFloat(slF.value); refreshAll(); });
+  slR.addEventListener("input", () => { state.r = parseFloat(slR.value); refreshAll(); });
+  slAngle.addEventListener("input", () => { state.alphaDeg = parseFloat(slAngle.value); refreshAll(); });
+  slMass.addEventListener("input", () => { state.M = parseFloat(slMass.value); refreshAll(); });
+  slRadius.addEventListener("input", () => {
+    state.R = parseFloat(slRadius.value);
+    syncControls();
+    refreshAll();
+  });
+  slMassDist.addEventListener("input", () => { state.d = parseFloat(slMassDist.value); refreshAll(); });
+
+  [chkComponents, chkLeverArm, chkVectorM].forEach((el) => {
+    el.addEventListener("change", refreshAll);
+  });
+
+  // Plynne przelaczenie trybu wspolobrotu sily bez skoku kierunku wektora F
+  chkCoRotate.addEventListener("change", () => {
+    const thetaDeg = (state.theta * 180) / Math.PI;
+    if (chkCoRotate.checked) {
+      state.alphaDeg = normalizeDeg(state.alphaDeg - thetaDeg);
+    } else {
+      state.alphaDeg = normalizeDeg(state.alphaDeg + thetaDeg);
+    }
+    syncControls();
+    refreshAll();
+  });
+
+  document.querySelectorAll("button.preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetRel = parseFloat(btn.dataset.angle);
+      const thetaDeg = (state.theta * 180) / Math.PI;
+      state.alphaDeg = chkCoRotate.checked ? targetRel : normalizeDeg(targetRel + thetaDeg);
+      syncControls();
+      refreshAll();
+    });
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów ruch";
+    if (state.running) {
+      lastTimestamp = null;
+      if (state.history.length === 0) {
+        const { epsilon } = computeDynamics();
+        state.history.push({ t: state.time, phi: state.theta, omega: state.omega, eps: epsilon });
+      }
+    }
+  });
+
+  btnStopOmega.addEventListener("click", () => {
+    state.omega = 0;
+    const { epsilon } = computeDynamics();
+    state.history.push({ t: state.time, phi: state.theta, omega: 0, eps: epsilon });
+    refreshAll();
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.running = false;
+    btnPlay.textContent = "Start ruchu";
+    state.theta = 0;
+    state.omega = 0;
+    state.time = 0;
+    const { epsilon } = computeDynamics();
+    state.history = [{ t: 0, phi: 0, omega: 0, eps: epsilon }];
+    syncControls();
+    refreshAll();
+  });
+
+  // Glowna petla calkowania ruchu obrotowego
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      const subSteps = 4;
+      const subDt = dt / subSteps;
+      let lastEps = 0;
+      for (let i = 0; i < subSteps; i++) {
+        const { epsilon } = computeDynamics();
+        state.omega += epsilon * subDt;
+        state.theta += state.omega * subDt;
+        state.time += subDt;
+        lastEps = epsilon;
+      }
+
+      state.history.push({ t: state.time, phi: state.theta, omega: state.omega, eps: lastEps });
+      while (state.history.length > 0 && state.history[0].t < state.time - 11) {
+        state.history.shift();
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja poczatkowa
+  resizeCanvases();
+  syncControls();
+  const initDyn = computeDynamics();
+  state.history.push({ t: 0, phi: 0, omega: 0, eps: initDyn.epsilon });
+  updateUI();
+  renderScene();
+  renderGraphs();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

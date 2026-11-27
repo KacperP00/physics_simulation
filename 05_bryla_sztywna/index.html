@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fizyka — Interaktywne Symulacje Maturalne</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Kontener glowny strony */
+    .container {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 18px 40px;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Sekcja tematyczna dla jednego dzialu fizyki */
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+
+    .section h2 {
+      font-size: 0.94rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .section-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Siatka kart symulacji */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    a.sim-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 16px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+
+    a.sim-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.08);
+    }
+
+    .sim-tag {
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .sim-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .sim-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      flex-grow: 1;
+    }
+
+    .sim-formula {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.84rem;
+      color: var(--text);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Interaktywne symulacje — Fizyka (Matura)</h1>
+      <p class="subtitle">Zbiór mikrosymulacji uzupełniających notatki. Wybierz dział i zagadnienie:</p>
+    </header>
+
+    <!-- Dzial: Mechanika bryly sztywnej -->
+    <section class="section">
+      <div class="section-header">
+        <h2>Mechanika bryły sztywnej</h2>
+        <span class="section-count">5 symulacji</span>
+      </div>
+
+      <div class="grid">
+        <a class="sim-card" href="bryla-dynamika-obrotu.html">
+          <span class="sim-tag">Sekcja 2</span>
+          <div class="sim-title">1. Moment siły, bezwładność i &varepsilon; = M / I</div>
+          <div class="sim-desc">Rozkład wektora siły na F<sub>&perp;</sub> i F<sub>&parallel;</sub>, ramię siły r<sub>&perp;</sub>, wpływ rozkładu masy na I oraz wykresy &varphi;(t), &omega;(t) i &varepsilon;(t).</div>
+          <div class="sim-formula">M = r&middot;F&middot;sin(&alpha;), &nbsp; &varepsilon; = M / I</div>
+        </a>
+
+        <a class="sim-card" href="bryla-bloczek.html">
+          <span class="sim-tag">Sekcja 3</span>
+          <div class="sim-title">2. Ciężki bloczek, Atwood i kołowrót</div>
+          <div class="sim-desc">Krążek z ciężarkiem, maszyna Atwooda (N<sub>1</sub> &ne; N<sub>2</sub>), stół z tarciem oraz kołowrót CKE (2 promienie) z bilansem energii.</div>
+          <div class="sim-formula">(N<sub>1</sub> &minus; N<sub>2</sub>)R = I&varepsilon;, &nbsp; a = &varepsilon;R</div>
+        </a>
+
+        <a class="sim-card" href="bryla-rownia.html">
+          <span class="sim-tag">Sekcje 3 i 4</span>
+          <div class="sim-title">3. Równia pochyła, tarcie i bilans energii</div>
+          <div class="sim-desc">Wyścig brył (klocek, kula, walec, obręcz), próg poślizgu &mu;<sub>min</sub> oraz porównanie sumy energii z chwilową osią obrotu.</div>
+          <div class="sim-formula">a = g&middot;sin(&alpha;) / (1 + k), &nbsp; E<sub>k</sub> = &frac12;I<sub>O</sub>&omega;&sup2;</div>
+        </a>
+
+        <a class="sim-card" href="bryla-moment-pedu.html">
+          <span class="sim-tag">Sekcja 5</span>
+          <div class="sim-title">4. Moment pędu i zasada jego zachowania</div>
+          <div class="sim-desc">Skok na karuzelę (zgodnie, z miejsca i na czołówkę), piruet łyżwiarza (praca mięśni) oraz sprzęgło cierne dwóch tarcz.</div>
+          <div class="sim-formula">L = I&omega; = const &nbsp;|&nbsp; &Delta;E<sub>k</sub> &ne; 0</div>
+        </a>
+
+        <a class="sim-card" href="bryla-statyka.html">
+          <span class="sim-tag">Sekcja 6</span>
+          <div class="sim-title">5. Statyka: belka, drabina i wysięgnik</div>
+          <div class="sim-desc">Belka na podporach (dowolność osi O i wywrotka), drabina przy ścianie (próg &mu;<sub>min</sub> i osoba na szczeblach) oraz wysięgnik z linką.</div>
+          <div class="sim-formula">&Sigma;F = 0, &nbsp; &Sigma;M<sub>O</sub> = 0</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Szablon dla kolejnych dzialow: skopiuj blok <section class="section"> powyzej -->
+
+    <footer>
+      <span>Notatki z fizyki — Kacper Piechocki</span>
+      <span>Wszystkie symulacje działają lokalnie w przeglądarce</span>
+    </footer>
+  </div>
+</body>
+</html>

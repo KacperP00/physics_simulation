@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bryła sztywna — Równia pochyła, tarcie i bilans energii</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad 2-kolumnowy + wykresy na dole */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(330px, 0.98fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.slip {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Pasek bilansu energii pod plotnem */
+    .energy-wrap {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .energy-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .energy-bar {
+      width: 100%;
+      height: 13px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .eb-ep { background: #94a3b8; transition: width 0.06s linear; }
+    .eb-post { background: var(--blue); transition: width 0.06s linear; }
+    .eb-obr { background: var(--accent); transition: width 0.06s linear; }
+    .eb-heat { background: var(--red); transition: width 0.06s linear; }
+
+    .energy-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .inline-select-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .racers-checks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 0.82rem;
+    }
+
+    .racers-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Bryła sztywna: Równia pochyła, tarcie i bilans energii</h1>
+        <p>Wyścig brył o różnych momentach bezwładności, warunek braku poślizgu (&mu;<sub>min</sub>) oraz porównanie metod obliczania E<sub>k</sub></p>
+      </div>
+      <a class="back-link" href="index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu równi pochyłej">
+      <button type="button" class="mode-btn active" data-mode="race">
+        <span class="mode-name">1. Wyścig brył (kształt vs masa i promień)</span>
+        <span class="mode-formula">a = g&middot;sin(&alpha;) / (1 + k), &nbsp; v = &radic;(2gh / (1 + k))</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="friction">
+        <span class="mode-name">2. Dynamika, tarcie i próg poślizgu</span>
+        <span class="mode-formula">T<sub>s</sub> = k&middot;ma &nbsp;|&nbsp; brak poślizgu: &mu; &ge; [k/(1+k)]&middot;tg(&alpha;)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="icr">
+        <span class="mode-name">3. Energia: Suma ruchów vs Chwilowa Oś Obrotu</span>
+        <span class="mode-formula">&frac12;mv&sup2; + &frac12;I<sub>CM</sub>&omega;&sup2; = &frac12;(I<sub>CM</sub> + mR&sup2;)&omega;&sup2;</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena i pasek energii -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill" id="statusPill">Gotowy do startu</div>
+    </div>
+
+    <!-- Pasek bilansu energii dla aktywnej bryly -->
+    <div class="energy-wrap">
+      <div class="energy-header">
+        <span id="lblEnergyTitle">Bilans energii (Walec pełny)</span>
+        <span id="lblEnergyTotal">E<sub>c</sub> = mgh = 0,00 J</span>
+      </div>
+      <div class="energy-bar">
+        <div class="eb-ep" id="barEp" style="width: 100%;"></div>
+        <div class="eb-post" id="barPost" style="width: 0%;"></div>
+        <div class="eb-obr" id="barObr" style="width: 0%;"></div>
+        <div class="eb-heat" id="barHeat" style="width: 0%;"></div>
+      </div>
+      <div class="energy-legend">
+        <span><span class="dot" style="background:#94a3b8"></span>E<sub>p</sub>: <strong id="lblEp">0,00 J</strong></span>
+        <span><span class="dot" style="background:var(--blue)"></span>E<sub>k,post</sub>: <strong id="lblEkPost">0,00 J</strong></span>
+        <span><span class="dot" style="background:var(--accent)"></span>E<sub>k,obr</sub>: <strong id="lblEkObr">0,00 J</strong></span>
+        <span id="wrapHeat" style="display:none;"><span class="dot" style="background:var(--red)"></span>Ciepło poślizgu W<sub>T</sub>: <strong id="lblHeat">0,00 J</strong></span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Start zjazdu</button>
+      <button id="btnReset" class="danger">Resetuj na szczyt</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkForces"><input type="checkbox" id="chkForces" checked> Siły na bryle (Q, F<sub>N</sub>, T)</label>
+      <label id="wrapChkComp"><input type="checkbox" id="chkComp" checked> Składowe ciężaru (Q<sub>&parallel;</sub>, Q<sub>&perp;</sub>)</label>
+      <label id="wrapChkVel"><input type="checkbox" id="chkVel" checked> Wektory prędkości i profil v(y)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: rownania na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title" id="panelEqTitle">Równania i bilans na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel1">1. Równania dynamiki</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel2">2. Bilans energii</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Przyspieszenie a</div>
+          <div class="metric-val" id="mVal1">0,00 m/s&sup2;</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Prędkość na dole v<sub>k</sub></div>
+          <div class="metric-val" id="mVal2">0,00 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Bieżące v / &omega;R</div>
+          <div class="metric-val" id="mVal3">0,00 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Udział E<sub>k,obr</sub> w E<sub>k</sub></div>
+          <div class="metric-val" id="mVal4">33,3%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry równi i bryły</h2>
+
+      <!-- Wybor zawodnikow w trybie wyscigu -->
+      <div id="groupRacers" class="racers-checks">
+        <label><input type="checkbox" id="chkRBlock" checked> <span class="dot" style="background:#475569"></span>Klocek (k=0)</label>
+        <label><input type="checkbox" id="chkRSphere" checked> <span class="dot" style="background:#7e22ce"></span>Kula (k=2/5)</label>
+        <label><input type="checkbox" id="chkRDisk" checked> <span class="dot" style="background:#1d4ed8"></span>Walec (k=1/2)</label>
+        <label><input type="checkbox" id="chkRHoop" checked> <span class="dot" style="background:#0f766e"></span>Obręcz (k=1)</label>
+      </div>
+
+      <!-- Wybor pojedynczej bryly (tryb 2 i 3) + wybor g -->
+      <div class="inline-select-row">
+        <div id="wrapBodyShape" style="display:none;">
+          <div class="control-row"><label for="selBodyShape">Badana bryła</label></div>
+          <select id="selBodyShape">
+            <option value="sphere">Kula pełna (I = 2/5 mR&sup2;)</option>
+            <option value="disk" selected>Walec pełny (I = &frac12; mR&sup2;)</option>
+            <option value="hoop">Obręcz / rura (I = mR&sup2;)</option>
+          </select>
+        </div>
+        <div id="wrapGCol">
+          <div class="control-row"><label for="selG">Przysp. ziemskie g</label></div>
+          <select id="selG">
+            <option value="10">10 m/s&sup2; (notatka)</option>
+            <option value="9.81">9,81 m/s&sup2; (CKE)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slAlpha">Kąt nachylenia równi &alpha;</label>
+          <strong id="lblAlpha">30&deg; (L = 6,00 m)</strong>
+        </div>
+        <input type="range" id="slAlpha" min="15" max="45" step="1" value="30">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slH">Wysokość początkowa h</label>
+          <strong id="lblH">3,00 m</strong>
+        </div>
+        <input type="range" id="slH" min="1.0" max="5.0" step="0.2" value="3.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slM" id="lblMTitle">Masa walca m (sprawdź, czy przyspiesza!)</label>
+          <strong id="lblM">2,0 kg</strong>
+        </div>
+        <input type="range" id="slM" min="0.5" max="10" step="0.5" value="2.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slR" id="lblRTitle">Promień walca R (skala wizualna)</label>
+          <strong id="lblR">0,25 m</strong>
+        </div>
+        <input type="range" id="slR" min="0.12" max="0.45" step="0.01" value="0.25">
+      </div>
+
+      <!-- Wspolczynnik tarcia (tryb 2) -->
+      <div class="control-group" id="groupMu" style="display:none;">
+        <div class="control-row">
+          <label for="slMu">Współczynnik tarcia o równię &mu;</label>
+          <strong id="lblMu">0,35 (&mu;<sub>min</sub> = 0,19)</strong>
+        </div>
+        <input type="range" id="slMu" min="0" max="0.80" step="0.01" value="0.35">
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Wykresy kinematyczne i podział energii</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">s(t) [m]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; droga wzdłuż równi</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);">0,00 m</span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">v(t) [m/s]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; prędkość środka masy</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);">0,00 m/s</span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Podział E<sub>k</sub></span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; postępowa vs obrotowa</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow sterujacych
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const selBodyShape = document.getElementById("selBodyShape");
+  const selG = document.getElementById("selG");
+
+  const slAlpha = document.getElementById("slAlpha");
+  const slH = document.getElementById("slH");
+  const slM = document.getElementById("slM");
+  const slR = document.getElementById("slR");
+  const slMu = document.getElementById("slMu");
+
+  const chkRBlock = document.getElementById("chkRBlock");
+  const chkRSphere = document.getElementById("chkRSphere");
+  const chkRDisk = document.getElementById("chkRDisk");
+  const chkRHoop = document.getElementById("chkRHoop");
+
+  const chkForces = document.getElementById("chkForces");
+  const chkComp = document.getElementById("chkComp");
+  const chkVel = document.getElementById("chkVel");
+
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  // Definicje ksztaltow bryly (I_CM = k * m * R^2)
+  const SHAPES = {
+    block:  { key: "block",  name: "Klocek (bez tarcia)", short: "Klocek", k: 0.0, kStr: "0",   color: "#475569", fill: "#e2e8f0" },
+    sphere: { key: "sphere", name: "Kula pełna",          short: "Kula",   k: 0.4, kStr: "2/5", color: "#7e22ce", fill: "#ede9fe" },
+    disk:   { key: "disk",   name: "Walec pełny",         short: "Walec",  k: 0.5, kStr: "1/2", color: "#1d4ed8", fill: "#dbeafe" },
+    hoop:   { key: "hoop",   name: "Obręcz cienkościenna",short: "Obręcz", k: 1.0, kStr: "1",   color: "#0f766e", fill: "#ccfbf1" }
+  };
+
+  // Tworzenie obiektu stanu pojedynczej bryly na rowni
+  function createBodyState(shapeKey) {
+    return {
+      shapeKey,
+      s: 0,
+      v: 0,
+      omega: 0,
+      thetaVis: 0, // Wizualny kat obrotu dopasowany do promienia w pikselach
+      heat: 0,     // Energia rozproszona przez tarcie poslizgowe [J]
+      finished: false,
+      finishTime: null,
+      slipping: false
+    };
+  }
+
+  // Glowny stan aplikacji (jednostki SI)
+  const state = {
+    mode: "race",      // "race" | "friction" | "icr"
+    bodyShape: "disk", // Wybrana bryla w trybie friction i icr
+    alphaDeg: 30,
+    h: 3.0,
+    m: 2.0,
+    R: 0.25,
+    mu: 0.35,
+    g: 10.0,
+    time: 0,
+    running: false,
+    allFinished: false,
+    timeScale: 1.0,
+    enabledRacers: { block: true, sphere: true, disk: true, hoop: true },
+    racers: {
+      block: createBodyState("block"),
+      sphere: createBodyState("sphere"),
+      disk: createBodyState("disk"),
+      hoop: createBodyState("hoop")
+    },
+    single: createBodyState("disk"),
+    history: []
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function getRampGeomSI() {
+    const alphaRad = (state.alphaDeg * Math.PI) / 180;
+    const sinA = Math.sin(alphaRad);
+    const cosA = Math.cos(alphaRad);
+    const tanA = Math.tan(alphaRad);
+    const L = state.h / sinA;
+    return { alphaRad, sinA, cosA, tanA, L };
+  }
+
+  // Dynamika pojedynczej bryly na rowni (uwzglednia toczenie bez poslizgu, z poslizgiem oraz mu = 0)
+  function computeBodyDynamics(shapeKey, m, R, mu, enforcePureRolling = false, currentSlip = false) {
+    const sh = SHAPES[shapeKey];
+    const k = sh.k;
+    const { sinA, cosA, tanA, L } = getRampGeomSI();
+    const g = state.g;
+    const Icm = k * m * R * R;
+    const Io = (k + 1) * m * R * R;
+    const Q = m * g;
+    const Qpar = Q * sinA;
+    const Qperp = Q * cosA;
+    const Fn = Qperp;
+
+    // Klocek bez tarcia (k = 0)
+    if (k === 0) {
+      const a = g * sinA;
+      const vEnd = Math.sqrt(2 * g * state.h);
+      const tEnd = Math.sqrt((2 * L) / a);
+      return { k, Icm: 0, Io: 0, Q, Qpar, Qperp, Fn, T: 0, Treq: 0, Tmax: 0, muMin: 0, a, eps: 0, slipping: false, vEnd, tEnd };
+    }
+
+    const muMin = (k / (1 + k)) * tanA;
+    const Treq = (k / (1 + k)) * Qpar;
+    const Tmax = mu * Fn;
+
+    const isPure = enforcePureRolling || (!currentSlip && Treq <= Tmax + 1e-9);
+    if (isPure) {
+      const a = (g * sinA) / (1 + k);
+      const eps = a / R;
+      const vEnd = Math.sqrt((2 * g * state.h) / (1 + k));
+      const tEnd = Math.sqrt((2 * L) / a);
+      return { k, Icm, Io, Q, Qpar, Qperp, Fn, T: Treq, Treq, Tmax, muMin, a, eps, slipping: false, vEnd, tEnd };
+    }
+
+    // Toczenie z poslizgiem (lub czysty poslizg przy mu = 0)
+    const T = Tmax;
+    const a = g * (sinA - mu * cosA);
+    const eps = (mu * g * cosA) / (k * R);
+    const vEnd = Math.sqrt(2 * a * L);
+    const tEnd = a > 1e-6 ? Math.sqrt((2 * L) / a) : Infinity;
+    return { k, Icm, Io, Q, Qpar, Qperp, Fn, T, Treq, Tmax, muMin, a, eps, slipping: true, vEnd, tEnd };
+  }
+
+  // Bilans energii dla konkretnego obiektu stanu bryly
+  function computeBodyEnergies(body, shapeKey, m, R) {
+    const sh = SHAPES[shapeKey];
+    const { sinA } = getRampGeomSI();
+    const Icm = sh.k * m * R * R;
+    const y = Math.max(0, state.h - body.s * sinA);
+    const Ep = m * state.g * y;
+    const EkPost = 0.5 * m * body.v * body.v;
+    const EkObr = 0.5 * Icm * body.omega * body.omega;
+    const EkTot = EkPost + EkObr;
+    const Ec0 = m * state.g * state.h;
+    const heat = body.heat;
+    return { Ep, EkPost, EkObr, EkTot, Ec0, heat };
+  }
+
+  // Szybkie scenariusze dydaktyczne
+  const modePresets = {
+    race: [
+      { label: "Klasyczny wyścig (30°, h=3m)", apply: () => { state.alphaDeg = 30; state.h = 3.0; state.m = 2.0; state.R = 0.25; state.g = 10; } },
+      { label: "Wielki ciężki walec (m=10kg, R=0,45m)", apply: () => { state.alphaDeg = 30; state.h = 3.0; state.m = 10.0; state.R = 0.45; } },
+      { label: "Stroma równia (45°)", apply: () => { state.alphaDeg = 45; state.h = 3.0; state.m = 2.0; state.R = 0.25; } }
+    ],
+    friction: [
+      { label: "Zad. 2 i 4 z notatki (Walec, 30°, μ=0,35)", apply: () => { state.bodyShape = "disk"; state.alphaDeg = 30; state.h = 3.0; state.m = 2.0; state.R = 0.25; state.mu = 0.35; state.g = 10; } },
+      { label: "Lód (μ = 0 → brak obrotu!)", apply: () => { state.bodyShape = "disk"; state.alphaDeg = 30; state.h = 3.0; state.mu = 0.0; } },
+      { label: "Poślizg częściowy (Obręcz, μ = 0,15)", apply: () => { state.bodyShape = "hoop"; state.alphaDeg = 35; state.h = 3.0; state.mu = 0.15; } },
+      { label: "Na granicy poślizgu (Walec, 30°)", apply: () => { state.bodyShape = "disk"; state.alphaDeg = 30; state.h = 3.0; state.mu = 0.20; } }
+    ],
+    icr: [
+      { label: "Walec (dowód z notatki 4.1)", apply: () => { state.bodyShape = "disk"; state.alphaDeg = 30; state.h = 3.0; state.m = 2.0; state.R = 0.30; state.g = 10; } },
+      { label: "Obręcz (I_O = 2mR²)", apply: () => { state.bodyShape = "hoop"; state.alphaDeg = 25; state.h = 3.0; state.m = 2.0; state.R = 0.30; } },
+      { label: "Kula pełna (I_O = 7/5 mR²)", apply: () => { state.bodyShape = "sphere"; state.alphaDeg = 25; state.h = 3.0; state.m = 2.0; state.R = 0.30; } }
+    ]
+  };
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora na glownym canvasie
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.4, dashed = false) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+
+    const angle = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    if (dashed) ctx.setLineDash([4, 3]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(angle) * hl * 0.65, y2 - Math.sin(angle) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(angle - 0.5), y2 - hl * Math.sin(angle - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(angle + 0.5), y2 - hl * Math.sin(angle + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11.5px sans-serif";
+      const nx = -Math.sin(angle) * side;
+      const ny = Math.cos(angle) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 13, (y1 + y2) * 0.5 + ny * 13);
+    }
+    ctx.restore();
+  }
+
+  // Rysowanie ksztaltu bryly (klocek, kula, walec, obrecz) w danym punkcie i kacie
+  function drawRollingBody(cx, cy, rPx, shapeKey, rotAngle, slopeAngleRad) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (shapeKey === "block") {
+      ctx.rotate(slopeAngleRad);
+      const bw = rPx * 2.1;
+      const bh = rPx * 1.65;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-bw * 0.5, -rPx * 0.65, bw, bh, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    ctx.rotate(rotAngle);
+
+    if (shapeKey === "sphere") {
+      const grad = ctx.createRadialGradient(-rPx * 0.3, -rPx * 0.3, rPx * 0.1, 0, 0, rPx);
+      grad.addColorStop(0, "#f5f3ff");
+      grad.addColorStop(0.65, "#ddd6fe");
+      grad.addColorStop(1, "#8b5cf6");
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#6d28d9";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Znacznik orientacji obrotu na kuli
+      ctx.strokeStyle = "rgba(109, 40, 217, 0.55)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-rPx, 0); ctx.lineTo(rPx, 0);
+      ctx.moveTo(0, -rPx); ctx.lineTo(0, rPx);
+      ctx.stroke();
+      ctx.fillStyle = "#6d28d9";
+      ctx.beginPath();
+      ctx.arc(rPx * 0.62, 0, Math.max(2.5, rPx * 0.13), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shapeKey === "disk") {
+      ctx.fillStyle = "#dbeafe";
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(29, 78, 216, 0.3)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(rPx * Math.cos(a), rPx * Math.sin(a));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(rPx, 0);
+      ctx.stroke();
+    } else {
+      // Obrecz cienkoscienna
+      ctx.strokeStyle = "rgba(15, 118, 110, 0.35)";
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(-rPx * Math.cos(a), -rPx * Math.sin(a));
+        ctx.lineTo(rPx * Math.cos(a), rPx * Math.sin(a));
+        ctx.stroke();
+      }
+      const ringW = Math.max(4.5, rPx * 0.24);
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = ringW;
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx - ringW * 0.48, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(rPx - ringW * 0.48, 0, Math.max(2.5, ringW * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Srodek masy
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Pomocnicza geometria pojedynczej duzej rowni (tryby 2 i 3)
+  function getSingleRampCanvasGeom() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const { alphaRad, sinA, cosA, tanA, L } = getRampGeomSI();
+
+    const padL = 62, padR = 54, padT = 76, padB = 34;
+    const maxDx = w - padL - padR;
+    const maxDy = h - padT - padB;
+    const dx = Math.min(maxDx, maxDy / tanA);
+    const dy = dx * tanA;
+    const Lpx = Math.hypot(dx, dy);
+
+    const x0 = (w - dx) * 0.5 + 8;
+    const yFloor = h - padB;
+    const yTop = yFloor - dy;
+    const xEnd = x0 + dx;
+
+    const rPx = state.mode === "icr"
+      ? Math.round(34 + ((state.R - 0.12) / 0.33) * 14)
+      : Math.round(22 + ((state.R - 0.12) / 0.33) * 18);
+
+    return { w, h, x0, yTop, xEnd, yFloor, dx, dy, Lpx, L, alphaRad, sinA, cosA, rPx };
+  }
+
+  // Pomocnicza geometria 4 rownoleglych torow w trybie wyscigu
+  function getRaceLanesGeom() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const { alphaRad, sinA, cosA, tanA, L } = getRampGeomSI();
+
+    const padL = 94, padR = 72, padT = 44, padB = 26;
+    const laneGap = Math.min(54, Math.max(38, (h - padT - padB) * 0.17));
+    const maxDx = w - padL - padR;
+    const maxDy = Math.max(60, h - padT - padB - 3 * laneGap - 22);
+    const dx = Math.min(maxDx, maxDy / tanA);
+    const dy = dx * tanA;
+    const Lpx = Math.hypot(dx, dy);
+    const xStart = padL + (maxDx - dx) * 0.45;
+    const yStart0 = padT + 20;
+
+    return { w, h, xStart, yStart0, laneGap, dx, dy, Lpx, L, alphaRad, sinA, cosA };
+  }
+
+  // Render trybu 1: Wyscig 4 bryl
+  function renderRaceScene() {
+    const g = getRaceLanesGeom();
+    const order = ["block", "sphere", "disk", "hoop"];
+
+    // Obliczenie aktualnych miejsc na mecie
+    const finishedList = order
+      .filter((k) => state.enabledRacers[k] && state.racers[k].finished)
+      .sort((a, b) => state.racers[a].finishTime - state.racers[b].finishTime);
+
+    order.forEach((key, idx) => {
+      const enabled = state.enabledRacers[key];
+      const sh = SHAPES[key];
+      const body = state.racers[key];
+      const y0 = g.yStart0 + idx * g.laneGap;
+      const x1 = g.xStart + g.dx;
+      const y1 = y0 + g.dy;
+
+      // Rysowanie linii toru
+      ctx.save();
+      ctx.strokeStyle = enabled ? "#64748b" : "#e2e8f0";
+      ctx.lineWidth = enabled ? 2.2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(g.xStart, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      // Etykieta toru po lewej
+      ctx.fillStyle = enabled ? sh.color : "#cbd5e1";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sh.short, g.xStart - 10, y0 - 4);
+      ctx.font = "10.5px sans-serif";
+      ctx.fillText(`k = ${sh.kStr}`, g.xStart - 10, y0 + 9);
+
+      if (!enabled) {
+        ctx.restore();
+        return;
+      }
+
+      // Promien wizualny (dla walca skaluje sie z suwakiem R, by pokazac niezaleznosc od R!)
+      const rPx = key === "disk"
+        ? Math.round(11 + ((state.R - 0.12) / 0.33) * 11)
+        : 14;
+
+      const frac = Math.min(1, body.s / g.L);
+      const contactX = g.xStart + frac * g.dx;
+      const contactY = y0 + frac * g.dy;
+      const bx = contactX + rPx * g.sinA;
+      const by = contactY - rPx * g.cosA;
+
+      drawRollingBody(bx, by, rPx, key, body.thetaVis, g.alphaRad);
+
+      // Odznaka czasu i miejsca przy mecie
+      if (body.finished) {
+        const place = finishedList.indexOf(key) + 1;
+        ctx.fillStyle = place === 1 ? "#15803d" : "#334155";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`#${place} (${fmt(body.finishTime, 2)} s)`, x1 + 8, y1 - 2);
+      }
+      ctx.restore();
+    });
+
+    // Wspolna przerywana linia startu i mety
+    ctx.save();
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(g.xStart, g.yStart0 - 20);
+    ctx.lineTo(g.xStart, g.yStart0 + 3 * g.laneGap + 8);
+    ctx.moveTo(g.xStart + g.dx, g.yStart0 + g.dy - 20);
+    ctx.lineTo(g.xStart + g.dx, g.yStart0 + g.dy + 3 * g.laneGap + 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("START", g.xStart, g.yStart0 - 26);
+    ctx.fillText("META", g.xStart + g.dx, g.yStart0 + g.dy - 26);
+
+    // Kat i wysokosc w rogu
+    ctx.fillStyle = "#475569";
+    ctx.font = "11.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`α = ${state.alphaDeg}°, h = ${fmt(state.h, 1)} m, L = ${fmt(g.L, 2)} m`, g.w - 14, 22);
+    ctx.restore();
+  }
+
+  // Render trybu 2 (Dynamika, tarcie, poslizg) oraz trybu 3 (Chwilowa Os Obrotu)
+  function renderSingleScene() {
+    const g = getSingleRampCanvasGeom();
+    const body = state.single;
+    const isICR = state.mode === "icr";
+    const dyn = computeBodyDynamics(state.bodyShape, state.m, state.R, state.mu, isICR, body.slipping);
+
+    // Wypelniony trojkat rowni
+    ctx.save();
+    ctx.fillStyle = "#f1f5f9";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(g.x0, g.yTop);
+    ctx.lineTo(g.xEnd, g.yFloor);
+    ctx.lineTo(g.x0, g.yFloor);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Podloze poziome
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, g.yFloor);
+    ctx.lineTo(g.w - 16, g.yFloor);
+    ctx.stroke();
+
+    // Wymiar wysokosci h po lewej
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(g.x0 - 20, g.yTop);
+    ctx.lineTo(g.x0 - 20, g.yFloor);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`h = ${fmt(state.h, 1)} m`, g.x0 - 25, (g.yTop + g.yFloor) * 0.5);
+
+    // Luk kata alpha w prawym dolnym narozniku
+    const arcR = 34;
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(g.xEnd, g.yFloor, arcR, Math.PI, Math.PI + g.alphaRad, false);
+    ctx.stroke();
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`${state.alphaDeg}°`, g.xEnd - arcR - 6, g.yFloor - 8);
+    ctx.restore();
+
+    // Polozenie bryly wzdluż rowni
+    const frac = Math.min(1, body.s / g.L);
+    const contactX = g.x0 + frac * g.dx;
+    const contactY = g.yTop + frac * g.dy;
+    const bx = contactX + g.rPx * g.sinA;
+    const by = contactY - g.rPx * g.cosA;
+
+    // Rysowanie bryly
+    drawRollingBody(bx, by, g.rPx, state.bodyShape, body.thetaVis, g.alphaRad);
+
+    // Efekty dla trybu 2: wektory sil oraz sygnalizacja poslizgu
+    if (!isICR) {
+      const fScale = Math.min(82, g.h * 0.20) / Math.max(15, dyn.Q);
+
+      // Poswiata w punkcie styku przy poslizgu
+      if (dyn.slipping && (state.running || body.s > 0 || state.mu === 0)) {
+        ctx.save();
+        ctx.fillStyle = "rgba(220, 38, 38, 0.28)";
+        ctx.beginPath();
+        ctx.arc(contactX, contactY, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.arc(contactX, contactY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (chkForces.checked) {
+        // Ciezar Q pionowo w dol
+        drawArrow(bx, by, bx, by + dyn.Q * fScale, "#dc2626", "mg", 1, 2.6);
+
+        // Opcjonalne skladowe Q_par i Q_perp
+        if (chkComp.checked) {
+          const qParEndX = bx + dyn.Qpar * fScale * g.cosA;
+          const qParEndY = by + dyn.Qpar * fScale * g.sinA;
+          const qPerpEndX = bx - dyn.Qperp * fScale * g.sinA;
+          const qPerpEndY = by + dyn.Qperp * fScale * g.cosA;
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(bx, by + dyn.Q * fScale); ctx.lineTo(qParEndX, qParEndY);
+          ctx.moveTo(bx, by + dyn.Q * fScale); ctx.lineTo(qPerpEndX, qPerpEndY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawArrow(bx, by, qParEndX, qParEndY, "#ef4444", "mg·sinα", -1, 1.8, true);
+          drawArrow(bx, by, qPerpEndX, qPerpEndY, "#ef4444", "mg·cosα", 1, 1.8, true);
+        }
+
+        // Reakcja normalna F_N prostopadle do rowni od punktu styku
+        drawArrow(
+          contactX, contactY,
+          contactX + dyn.Fn * fScale * g.sinA,
+          contactY - dyn.Fn * fScale * g.cosA,
+          "#1d4ed8", "F_N", -1, 2.3
+        );
+
+        // Sila tarcia T w punkcie styku w gore rowni (to ona wywoluje obrot!)
+        if (dyn.T > 0.05) {
+          const tLabel = dyn.slipping ? "T_k (poślizg)" : "T_s (napędza obrót)";
+          drawArrow(
+            contactX, contactY,
+            contactX - dyn.T * fScale * g.cosA,
+            contactY - dyn.T * fScale * g.sinA,
+            "#d97706", tLabel, 1, 2.8
+          );
+        } else {
+          ctx.save();
+          ctx.fillStyle = "#dc2626";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("T = 0 → brak obrotu!", contactX - 10, contactY - 10);
+          ctx.restore();
+        }
+      }
+
+      // Wektor predkosci CM i obrot
+      if (chkVel.checked && body.v > 0.05) {
+        const vLen = Math.min(70, body.v * 9);
+        drawArrow(bx, by, bx + vLen * g.cosA, by + vLen * g.sinA, "#15803d", "v", -1, 2.4);
+      }
+    } else {
+      // Tryb 3: Chwilowa Os Obrotu (O w punkcie styku, przesuniecie Steinera d = R, profil predkosci 0 -> v -> 2v)
+      const topX = bx + g.rPx * g.sinA;
+      const topY = by - g.rPx * g.cosA;
+
+      // Odcinek promienia d = R miedzy O a CM (Twierdzenie Steinera)
+      ctx.save();
+      ctx.strokeStyle = "#7e22ce";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(contactX, contactY);
+      ctx.lineTo(topX, topY);
+      ctx.stroke();
+
+      // Etykieta przesuniecia Steinera d = R
+      ctx.fillStyle = "#7e22ce";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("d = R", (contactX + bx) * 0.5 - 10, (contactY + by) * 0.5 + 4);
+
+      // Pierscien chwilowej osi obrotu O w punkcie styku
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#7e22ce";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(contactX, contactY, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#7e22ce";
+      ctx.beginPath();
+      ctx.arc(contactX, contactY, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("O (chwilowa oś, v = 0)", contactX - 10, contactY + 14);
+      ctx.restore();
+
+      // Wektory predkosci: v w CM, 2v na szczycie A oraz trojkat profilu predkosci
+      if (chkVel.checked) {
+        const vRef = body.v > 0.15 ? Math.min(48, 12 + body.v * 5.2) : 34;
+        const vCmX = bx + vRef * g.cosA;
+        const vCmY = by + vRef * g.sinA;
+        const vTopX = topX + 2 * vRef * g.cosA;
+        const vTopY = topY + 2 * vRef * g.sinA;
+
+        // Trojkat liniowego rozkladu predkosci od punktu O
+        ctx.save();
+        ctx.fillStyle = "rgba(126, 34, 206, 0.08)";
+        ctx.strokeStyle = "rgba(126, 34, 206, 0.55)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(contactX, contactY);
+        ctx.lineTo(vTopX, vTopY);
+        ctx.lineTo(topX, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        const lblCm = body.v > 0.15 ? `v = ${fmt(body.v, 1)} m/s` : "v_CM = ωR";
+        const lblTop = body.v > 0.15 ? `2v = ${fmt(2 * body.v, 1)} m/s` : "v_A = 2ωR";
+        drawArrow(bx, by, vCmX, vCmY, "#1d4ed8", lblCm, 1, 2.6);
+        drawArrow(topX, topY, vTopX, vTopY, "#15803d", lblTop, -1, 2.6);
+      }
+    }
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Siatka tla
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    for (let x = 25; x < w; x += 25) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 25; y < h; y += 25) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    if (state.mode === "race") renderRaceScene();
+    else renderSingleScene();
+  }
+
+  function niceScale(maxVal, minFloor) {
+    const raw = Math.max(minFloor, maxVal * 1.15);
+    const exp = Math.pow(10, Math.floor(Math.log10(raw)));
+    const frac = raw / exp;
+    let nice = 10;
+    if (frac <= 1) nice = 1;
+    else if (frac <= 2) nice = 2;
+    else if (frac <= 5) nice = 5;
+    return nice * exp;
+  }
+
+  // Rysowanie wykresu liniowego o dodatniej osi Y (0..yMax)
+  function drawPositiveGraph(gCanvas, gCtx, seriesList, minFloor, tWindowFloor = 2.0) {
+    const w = gCanvas.clientWidth;
+    const h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+
+    const padL = 42, padR = 10, padT = 12, padB = 22;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const tMax = Math.max(tWindowFloor, state.time);
+    let yMaxRaw = 0;
+    for (const pt of state.history) {
+      for (const s of seriesList) {
+        const val = pt[s.field];
+        if (val > yMaxRaw) yMaxRaw = val;
+      }
+    }
+    const yMax = niceScale(yMaxRaw, minFloor);
+
+    const toX = (t) => padL + (t / tMax) * plotW;
+    const toY = (v) => padT + plotH - (Math.max(0, v) / yMax) * plotH;
+
+    // Linie siatki
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.lineWidth = 1;
+    gCtx.setLineDash([3, 3]);
+    [0.5, 1.0].forEach((f) => {
+      gCtx.beginPath();
+      gCtx.moveTo(padL, toY(yMax * f));
+      gCtx.lineTo(padL + plotW, toY(yMax * f));
+      gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    // Osie
+    gCtx.strokeStyle = "#cbd5e1";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT);
+    gCtx.lineTo(padL, padT + plotH);
+    gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    // Etykiety osi
+    gCtx.fillStyle = "#64748b";
+    gCtx.font = "10.5px sans-serif";
+    gCtx.textAlign = "right";
+    gCtx.textBaseline = "middle";
+    const d = yMax < 10 ? 1 : 0;
+    gCtx.fillText(fmt(yMax, d), padL - 5, toY(yMax));
+    gCtx.fillText(fmt(yMax * 0.5, d), padL - 5, toY(yMax * 0.5));
+    gCtx.fillText("0", padL - 5, toY(0));
+
+    gCtx.textAlign = "left";
+    gCtx.textBaseline = "top";
+    gCtx.fillText("0 s", padL, padT + plotH + 4);
+    gCtx.textAlign = "right";
+    gCtx.fillText(`${fmt(tMax, 1)} s`, padL + plotW, padT + plotH + 4);
+
+    // Serie danych
+    if (state.history.length > 0) {
+      for (const s of seriesList) {
+        gCtx.strokeStyle = s.color;
+        gCtx.lineWidth = s.width || 2.1;
+        if (s.dashed) gCtx.setLineDash([5, 3]);
+        else gCtx.setLineDash([]);
+
+        gCtx.beginPath();
+        let lx = padL, ly = toY(0);
+        state.history.forEach((pt, idx) => {
+          const x = toX(pt.t);
+          const y = toY(pt[s.field]);
+          if (idx === 0) gCtx.moveTo(x, y);
+          else gCtx.lineTo(x, y);
+          lx = x; ly = y;
+        });
+        gCtx.stroke();
+        gCtx.setLineDash([]);
+
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath();
+        gCtx.arc(lx, ly, 2.7, 0, Math.PI * 2);
+        gCtx.fill();
+      }
+    }
+  }
+
+  // Wykres slupkowy udzialu E_k,post vs E_k,obr dla 4 ksztaltow (wykres 3 w trybie wyscigu)
+  function drawRaceEnergySplitChart() {
+    const w = graph3.clientWidth;
+    const h = graph3.clientHeight;
+    gctx3.clearRect(0, 0, w, h);
+
+    const rows = ["block", "sphere", "disk", "hoop"];
+    const padL = 56, padR = 12, padT = 10, padB = 22;
+    const barW = w - padL - padR;
+    const rowH = (h - padT - padB) / rows.length;
+
+    rows.forEach((key, idx) => {
+      const sh = SHAPES[key];
+      const y = padT + idx * rowH + rowH * 0.18;
+      const bh = rowH * 0.62;
+      const fracPost = 1 / (1 + sh.k);
+      const fracObr = sh.k / (1 + sh.k);
+
+      // Etykieta ksztaltu
+      gctx3.fillStyle = state.enabledRacers[key] ? "#1e293b" : "#94a3b8";
+      gctx3.font = "bold 11px sans-serif";
+      gctx3.textAlign = "right";
+      gctx3.textBaseline = "middle";
+      gctx3.fillText(sh.short, padL - 7, y + bh * 0.5);
+
+      // Pasek E_k,post
+      gctx3.globalAlpha = state.enabledRacers[key] ? 1.0 : 0.3;
+      gctx3.fillStyle = "#1d4ed8";
+      gctx3.fillRect(padL, y, barW * fracPost, bh);
+
+      // Pasek E_k,obr
+      if (fracObr > 0) {
+        gctx3.fillStyle = "#0f766e";
+        gctx3.fillRect(padL + barW * fracPost, y, barW * fracObr, bh);
+      }
+
+      // Opisy procentowe wewnatrz paskow
+      gctx3.fillStyle = "#ffffff";
+      gctx3.font = "bold 10px sans-serif";
+      gctx3.textAlign = "center";
+      gctx3.fillText(`${Math.round(fracPost * 100)}%`, padL + barW * fracPost * 0.5, y + bh * 0.5);
+      if (fracObr >= 0.2) {
+        gctx3.fillText(`${Math.round(fracObr * 100)}%`, padL + barW * (fracPost + fracObr * 0.5), y + bh * 0.5);
+      }
+      gctx3.globalAlpha = 1.0;
+    });
+
+    // Legenda u dolu
+    gctx3.font = "10.5px sans-serif";
+    gctx3.textAlign = "left";
+    gctx3.textBaseline = "bottom";
+    gctx3.fillStyle = "#1d4ed8";
+    gctx3.fillText("■ E_k,post (szybkość zjazdu)", padL, h - 3);
+    gctx3.fillStyle = "#0f766e";
+    gctx3.textAlign = "right";
+    gctx3.fillText("■ E_k,obr (rozkręcenie)", w - padR, h - 3);
+  }
+
+  function renderGraphs() {
+    const { L } = getRampGeomSI();
+    if (state.mode === "race") {
+      const sSeries = [];
+      const vSeries = [];
+      ["block", "sphere", "disk", "hoop"].forEach((key) => {
+        if (!state.enabledRacers[key]) return;
+        sSeries.push({ field: `s_${key}`, color: SHAPES[key].color });
+        vSeries.push({ field: `v_${key}`, color: SHAPES[key].color });
+      });
+      drawPositiveGraph(graph1, gctx1, sSeries, Math.ceil(L));
+      drawPositiveGraph(graph2, gctx2, vSeries, 6);
+      drawRaceEnergySplitChart();
+    } else {
+      const eMax = Math.max(10, state.m * state.g * state.h);
+      const eSeries = [
+        { field: "Ep", color: "#64748b", dashed: true },
+        { field: "EkPost", color: "#1d4ed8" },
+        { field: "EkObr", color: "#0f766e" }
+      ];
+      if (state.mode === "friction") {
+        eSeries.push({ field: "heat", color: "#dc2626", dashed: true });
+      }
+      drawPositiveGraph(graph1, gctx1, eSeries, eMax);
+      drawPositiveGraph(graph2, gctx2, [
+        { field: "v", color: "#1d4ed8", width: 2.5 },
+        { field: "wR", color: "#d97706", dashed: true, width: 2.3 }
+      ], 6);
+      drawPositiveGraph(graph3, gctx3, [
+        { field: "s", color: "#7e22ce" }
+      ], Math.ceil(L));
+    }
+  }
+
+  // Aktualizacja rownan, etykiet, bilansu energii i metryk
+  function updateUI() {
+    const { L } = getRampGeomSI();
+    const isRace = state.mode === "race";
+    const isFric = state.mode === "friction";
+    const isICR = state.mode === "icr";
+
+    document.getElementById("lblAlpha").textContent = `${state.alphaDeg}° (L = ${fmt(L, 2)} m)`;
+    document.getElementById("lblH").textContent = `${fmt(state.h, 1)} m`;
+    document.getElementById("lblM").textContent = `${fmt(state.m, 1)} kg`;
+    document.getElementById("lblR").textContent = `${fmt(state.R, 2)} m`;
+
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    note.className = "callout";
+
+    // Obiekt analizowany na pasku energii
+    let focusBody, focusShapeKey;
+    if (isRace) {
+      focusShapeKey = state.enabledRacers.disk ? "disk" : (["sphere", "hoop", "block"].find((k) => state.enabledRacers[k]) || "disk");
+      focusBody = state.racers[focusShapeKey];
+    } else {
+      focusShapeKey = state.bodyShape;
+      focusBody = state.single;
+    }
+
+    const focusSh = SHAPES[focusShapeKey];
+    const dyn = computeBodyDynamics(focusShapeKey, state.m, state.R, state.mu, !isFric, focusBody.slipping);
+    const en = computeBodyEnergies(focusBody, focusShapeKey, state.m, state.R);
+
+    if (isFric) {
+      document.getElementById("lblMu").innerHTML = `${fmt(state.mu, 2)} (&mu;<sub>min</sub> = ${fmt(dyn.muMin, 2)})`;
+    }
+
+    if (isRace) {
+      const dBlock = computeBodyDynamics("block", state.m, state.R, 1, true);
+      const dSphere = computeBodyDynamics("sphere", state.m, state.R, 1, true);
+      const dDisk = computeBodyDynamics("disk", state.m, state.R, 1, true);
+      const dHoop = computeBodyDynamics("hoop", state.m, state.R, 1, true);
+
+      eqLabel1.textContent = "1. Przyspieszenie staczania (nie zależy od m i R!)";
+      eqBox1.innerHTML =
+        `a = g&middot;sin(&alpha;) / (1 + k) &rArr; ` +
+        `Klocek: <strong>${fmt(dBlock.a, 2)}</strong>, Kula: <strong>${fmt(dSphere.a, 2)}</strong>, ` +
+        `Walec: <span class="eq-val">${fmt(dDisk.a, 2)}</span>, Obręcz: <strong>${fmt(dHoop.a, 2)}</strong> m/s&sup2;`;
+
+      eqLabel2.textContent = "2. Prędkość końcowa na dole z zasady zachowania energii";
+      eqBox2.innerHTML =
+        `mgh = &frac12;mv&sup2;(1 + k) &rArr; v<sub>k</sub> = &radic;(2gh / (1 + k))<br>` +
+        `Klocek: <strong>${fmt(dBlock.vEnd, 2)}</strong>, Kula: <strong>${fmt(dSphere.vEnd, 2)}</strong>, ` +
+        `Walec: <span class="eq-val">${fmt(dDisk.vEnd, 2)}</span>, Obręcz: <strong>${fmt(dHoop.vEnd, 2)}</strong> m/s`;
+
+      note.innerHTML =
+        "<strong>Kluczowy wniosek maturalny:</strong> masa m oraz promień R skracają się w równaniach! Zmień masę i promień walca suwakami — wielki ciężki walec nadal przegra z małą kulą, bo decyduje wyłącznie współczynnik kształtu <strong>k</strong>.";
+
+      document.getElementById("mLabel1").innerHTML = `Przysp. (${focusSh.short})`;
+      document.getElementById("mVal1").textContent = `${fmt(dyn.a, 2)} m/s²`;
+      document.getElementById("mLabel2").innerHTML = `v na mecie (${focusSh.short})`;
+      document.getElementById("mVal2").textContent = `${fmt(dyn.vEnd, 2)} m/s`;
+      document.getElementById("mLabel3").innerHTML = `Czas zjazdu (${focusSh.short})`;
+      document.getElementById("mVal3").textContent = `${fmt(dyn.tEnd, 2)} s`;
+      document.getElementById("mLabel4").innerHTML = `Udział E<sub>k,obr</sub> (${focusSh.short})`;
+      document.getElementById("mVal4").textContent = `${fmt((focusSh.k / (1 + focusSh.k)) * 100, 1)}%`;
+    } else if (isFric) {
+      eqLabel1.textContent = `1. Dynamika (${focusSh.name}, I = ${focusSh.kStr} mR²)`;
+      if (!dyn.slipping) {
+        eqBox1.innerHTML =
+          `mg&middot;sin&alpha; &minus; T<sub>s</sub> = ma, &nbsp; T<sub>s</sub>R = I&varepsilon; (&varepsilon; = a/R)<br>` +
+          `a = g&middot;sin&alpha;/(1 + k) = <span class="eq-val">${fmt(dyn.a, 2)} m/s&sup2;</span>, &nbsp; T<sub>s</sub> = <span class="eq-val">${fmt(dyn.T, 2)} N</span> &le; T<sub>max</sub> (${fmt(dyn.Tmax, 2)} N)`;
+      } else {
+        eqBox1.innerHTML =
+          `T<sub>k</sub> = &mu;mg&middot;cos&alpha; = <span class="eq-val">${fmt(dyn.T, 2)} N</span> &lt; T<sub>wymagane</sub> (${fmt(dyn.Treq, 2)} N)<br>` +
+          `a = g(sin&alpha; &minus; &mu;cos&alpha;) = <span class="eq-val">${fmt(dyn.a, 2)} m/s&sup2;</span>, &nbsp; &varepsilon;R = <span class="eq-val">${fmt(dyn.eps * state.R, 2)} m/s&sup2;</span>`;
+      }
+
+      eqLabel2.textContent = "2. Warunek braku poślizgu i bilans energii";
+      eqBox2.innerHTML =
+        `&mu;<sub>min</sub> = [k/(1+k)]&middot;tg(&alpha;) = <span class="eq-val">${fmt(dyn.muMin, 3)}</span> &nbsp;|&nbsp; aktualne &mu; = <strong>${fmt(state.mu, 2)}</strong><br>` +
+        `E<sub>p</sub> + E<sub>k,post</sub> + E<sub>k,obr</sub> + W<sub>T</sub> = ${fmt(en.Ep + en.EkTot + en.heat, 1)} J = mgh`;
+
+      if (state.mu === 0) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Brak tarcia (&mu; = 0):</strong> brak momentu siły (T = 0 &rArr; &varepsilon; = 0). Bryła w ogóle się <strong>nie obraca</strong> — zsuwa się w dół jak klocek z przyspieszeniem a = g&middot;sin(&alpha;)!";
+      } else if (dyn.slipping) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Toczenie z poślizgiem (&mu; &lt; &mu;<sub>min</sub>):</strong> prędkość środka masy rośnie szybciej niż obrót (v &gt; &omega;R — spójrz na rozjechanie się krzywych na środkowym wykresie!). Tarcie kinetyczne rozprasza energię w ciepło W<sub>T</sub>.`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Czyste toczenie bez poślizgu (v = &omega;R):</strong> tarcie statyczne T<sub>s</sub> nie wykonuje pracy rozpraszającej (punkt styku chwilowo spoczywa), więc całkowita energia mechaniczna jest zachowana (W<sub>T</sub> = 0).";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Przyspieszenie a";
+      document.getElementById("mVal1").textContent = `${fmt(dyn.a, 2)} m/s²`;
+      document.getElementById("mLabel2").innerHTML = "Siła tarcia T";
+      document.getElementById("mVal2").textContent = `${fmt(dyn.T, 2)} N`;
+      document.getElementById("mLabel3").innerHTML = "v / &omega;R (poślizg = różnica)";
+      document.getElementById("mVal3").textContent = `${fmt(focusBody.v, 2)} / ${fmt(focusBody.omega * state.R, 2)} m/s`;
+      document.getElementById("mLabel4").innerHTML = "Ciepło poślizgu W<sub>T</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(en.heat, 2)} J`;
+    } else {
+      // Tryb 3: Porownanie Metod 1 i 2 (Chwilowa Os Obrotu)
+      const ekMethod2 = 0.5 * dyn.Io * focusBody.omega * focusBody.omega;
+      eqLabel1.textContent = "Metoda 1 (Klasyczna): ruch postępowy CM + obrót wokół CM";
+      eqBox1.innerHTML =
+        `I<sub>CM</sub> = ${focusSh.kStr}&middot;mR&sup2; = ${fmt(dyn.Icm, 4)} kg&middot;m&sup2;<br>` +
+        `E<sub>k</sub> = &frac12;mv&sup2; + &frac12;I<sub>CM</sub>&omega;&sup2; = ${fmt(en.EkPost, 2)} + ${fmt(en.EkObr, 2)} = <span class="eq-val">${fmt(en.EkTot, 2)} J</span>`;
+
+      eqLabel2.textContent = "Metoda 2 (Chwilowa Oś Obrotu O — Twierdzenie Steinera)";
+      eqBox2.innerHTML =
+        `I<sub>O</sub> = I<sub>CM</sub> + mR&sup2; = (${fmt(focusSh.k + 1, 1)})mR&sup2; = ${fmt(dyn.Io, 4)} kg&middot;m&sup2;<br>` +
+        `E<sub>k</sub> = &frac12;I<sub>O</sub>&omega;&sup2; = 0,5 &middot; ${fmt(dyn.Io, 4)} &middot; ${fmt(focusBody.omega, 2)}&sup2; = <span class="eq-val">${fmt(ekMethod2, 2)} J</span>`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Równoważność obu metod:</strong> ponieważ punkt styku O chwilowo spoczywa (v<sub>O</sub> = 0), cały ruch bryły można potraktować jak czysty obrót wokół O z prędkością kątową &omega;. Wzór &frac12;I<sub>O</sub>&omega;&sup2; daje dokładnie ten sam wynik!";
+
+      document.getElementById("mLabel1").innerHTML = "Stosunek I<sub>O</sub> / I<sub>CM</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(dyn.Io / dyn.Icm, 2)}×`;
+      document.getElementById("mLabel2").innerHTML = "Prędkość na szczycie v<sub>A</sub> = 2v";
+      document.getElementById("mVal2").textContent = `${fmt(2 * focusBody.v, 2)} m/s`;
+      document.getElementById("mLabel3").innerHTML = "Prędkość kątowa &omega;";
+      document.getElementById("mVal3").textContent = `${fmt(focusBody.omega, 2)} rad/s`;
+      document.getElementById("mLabel4").innerHTML = "Udział E<sub>k,obr</sub> / E<sub>k,post</sub>";
+      document.getElementById("mVal4").textContent = `${Math.round((focusSh.k / (1 + focusSh.k)) * 100)}% / ${Math.round((1 / (1 + focusSh.k)) * 100)}%`;
+    }
+
+    // Aktualizacja paska bilansu energii pod plotnem
+    document.getElementById("lblEnergyTitle").textContent = `Bilans energii (${focusSh.name}, m = ${fmt(state.m, 1)} kg)`;
+    document.getElementById("lblEnergyTotal").innerHTML = `E<sub>c,0</sub> = mgh = ${fmt(en.Ec0, 2)} J`;
+    document.getElementById("lblEp").textContent = `${fmt(en.Ep, 2)} J`;
+    document.getElementById("lblEkPost").textContent = `${fmt(en.EkPost, 2)} J`;
+    document.getElementById("lblEkObr").textContent = `${fmt(en.EkObr, 2)} J`;
+    document.getElementById("lblHeat").textContent = `${fmt(en.heat, 2)} J`;
+    document.getElementById("wrapHeat").style.display = isFric ? "inline" : "none";
+
+    const denomE = Math.max(1e-6, en.Ec0);
+    document.getElementById("barEp").style.width = `${(en.Ep / denomE) * 100}%`;
+    document.getElementById("barPost").style.width = `${(en.EkPost / denomE) * 100}%`;
+    document.getElementById("barObr").style.width = `${(en.EkObr / denomE) * 100}%`;
+    document.getElementById("barHeat").style.width = `${(en.heat / denomE) * 100}%`;
+
+    // Naglowki i biezace wartosci wykresow
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+    if (isRace) {
+      document.getElementById("graphsTitle").textContent = "Porównanie wyścigu: droga s(t), prędkość v(t) i podział energii";
+      document.getElementById("gTitle1").innerHTML = "s(t) [m]";
+      document.getElementById("gSub1").innerHTML = " &mdash; wyścig wszystkich brył";
+      document.getElementById("gVal1").textContent = `L = ${fmt(L, 2)} m`;
+
+      document.getElementById("gTitle2").innerHTML = "v(t) [m/s]";
+      document.getElementById("gSub2").innerHTML = " &mdash; nachylenie = a";
+      document.getElementById("gVal2").textContent = `${focusSh.short}: ${fmt(focusBody.v, 2)} m/s`;
+
+      document.getElementById("gTitle3").innerHTML = "Podział E<sub>k</sub> na mecie";
+      document.getElementById("gSub3").innerHTML = " &mdash; postępowa vs obrotowa";
+      document.getElementById("gVal3").textContent = "";
+    } else {
+      document.getElementById("graphsTitle").textContent = "Przemiany energii w czasie oraz weryfikacja warunku v = ωR";
+      document.getElementById("gTitle1").innerHTML = "Energie E(t) [J]";
+      document.getElementById("gSub1").innerHTML = isFric ? " &mdash; E_p, E_k,post, E_k,obr, W_T" : " &mdash; E_p, E_k,post, E_k,obr";
+      document.getElementById("gVal1").textContent = `E_k = ${fmt(en.EkTot, 1)} J`;
+
+      document.getElementById("gTitle2").innerHTML = "v(t) vs &omega;R(t) [m/s]";
+      document.getElementById("gSub2").innerHTML = " &mdash; niebieski v, pomarańcz. &omega;R";
+      document.getElementById("gVal2").textContent = `${fmt(focusBody.v, 2)} / ${fmt(focusBody.omega * state.R, 2)} m/s`;
+
+      document.getElementById("gTitle3").innerHTML = "s(t) [m]";
+      document.getElementById("gSub3").innerHTML = " &mdash; droga wzdłuż równi";
+      document.getElementById("gVal3").textContent = `${fmt(focusBody.s, 2)} m`;
+    }
+
+    // Status pill na plotnie
+    const pill = document.getElementById("statusPill");
+    if (state.allFinished) {
+      pill.className = "status-pill warn";
+      pill.textContent = "Koniec zjazdu — kliknij Resetuj na szczyt";
+    } else if (isFric && dyn.slipping) {
+      pill.className = "status-pill slip";
+      pill.textContent = state.mu === 0 ? "Czysty poślizg (μ = 0, brak obrotu)" : "POŚLIZG! v > ωR (μ < μ_min)";
+    } else if (state.running) {
+      pill.className = "status-pill ok";
+      pill.textContent = state.timeScale < 1 ? `Toczenie bez poślizgu (${state.timeScale}×)` : "Toczenie bez poślizgu (v = ωR)";
+    } else {
+      pill.className = "status-pill";
+      pill.textContent = state.time > 0 ? "Pauza" : "Gotowy do startu";
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        resetMotion();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isRace = state.mode === "race";
+    const isFric = state.mode === "friction";
+    const isICR = state.mode === "icr";
+
+    document.getElementById("groupRacers").style.display = isRace ? "grid" : "none";
+    document.getElementById("wrapBodyShape").style.display = isRace ? "none" : "block";
+    document.getElementById("groupMu").style.display = isFric ? "block" : "none";
+
+    document.getElementById("wrapChkForces").style.display = isFric ? "inline-flex" : "none";
+    document.getElementById("wrapChkComp").style.display = isFric ? "inline-flex" : "none";
+    document.getElementById("wrapChkVel").style.display = isRace ? "none" : "inline-flex";
+    document.getElementById("togglesBar").style.display = isRace ? "none" : "flex";
+
+    document.getElementById("lblMTitle").textContent = isRace
+      ? "Masa walca m (sprawdź, czy przyspiesza!)"
+      : "Masa bryły m";
+    document.getElementById("lblRTitle").textContent = isRace
+      ? "Promień walca R (skala wizualna na torze)"
+      : "Promień bryły R";
+
+    selBodyShape.value = state.bodyShape;
+    selG.value = String(state.g);
+    slAlpha.value = state.alphaDeg;
+    slH.value = state.h;
+    slM.value = state.m;
+    slR.value = state.R;
+    slMu.value = state.mu;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function pushHistorySample() {
+    if (state.mode === "race") {
+      state.history.push({
+        t: state.time,
+        s_block: state.racers.block.s, v_block: state.racers.block.v,
+        s_sphere: state.racers.sphere.s, v_sphere: state.racers.sphere.v,
+        s_disk: state.racers.disk.s, v_disk: state.racers.disk.v,
+        s_hoop: state.racers.hoop.s, v_hoop: state.racers.hoop.v
+      });
+    } else {
+      const b = state.single;
+      const en = computeBodyEnergies(b, state.bodyShape, state.m, state.R);
+      state.history.push({
+        t: state.time,
+        Ep: en.Ep,
+        EkPost: en.EkPost,
+        EkObr: en.EkObr,
+        heat: en.heat,
+        v: b.v,
+        wR: b.omega * state.R,
+        s: b.s
+      });
+    }
+  }
+
+  function resetMotion() {
+    state.running = false;
+    state.allFinished = false;
+    state.time = 0;
+    ["block", "sphere", "disk", "hoop"].forEach((k) => {
+      state.racers[k] = createBodyState(k);
+    });
+    state.single = createBodyState(state.bodyShape);
+    state.history = [];
+    pushHistorySample();
+    btnPlay.textContent = "Start zjazdu";
+  }
+
+  function refreshAll() {
+    if (state.time === 0) {
+      state.history = [];
+      pushHistorySample();
+    }
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow w gornym pasku
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      resetMotion();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  selBodyShape.addEventListener("change", () => {
+    state.bodyShape = selBodyShape.value;
+    resetMotion();
+    refreshAll();
+  });
+  selG.addEventListener("change", () => { state.g = parseFloat(selG.value); refreshAll(); });
+  slAlpha.addEventListener("input", () => {
+    state.alphaDeg = parseFloat(slAlpha.value);
+    if (state.allFinished) resetMotion();
+    refreshAll();
+  });
+  slH.addEventListener("input", () => {
+    state.h = parseFloat(slH.value);
+    if (state.allFinished) resetMotion();
+    refreshAll();
+  });
+  slM.addEventListener("input", () => { state.m = parseFloat(slM.value); refreshAll(); });
+  slR.addEventListener("input", () => { state.R = parseFloat(slR.value); refreshAll(); });
+  slMu.addEventListener("input", () => { state.mu = parseFloat(slMu.value); refreshAll(); });
+
+  [
+    [chkRBlock, "block"],
+    [chkRSphere, "sphere"],
+    [chkRDisk, "disk"],
+    [chkRHoop, "hoop"]
+  ].forEach(([el, key]) => {
+    el.addEventListener("change", () => {
+      state.enabledRacers[key] = el.checked;
+      refreshAll();
+    });
+  });
+
+  [chkForces, chkComp, chkVel].forEach((el) => {
+    el.addEventListener("change", renderScene);
+  });
+
+  btnPlay.addEventListener("click", () => {
+    if (state.allFinished) resetMotion();
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów zjazd";
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnReset.addEventListener("click", () => {
+    resetMotion();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+    updateUI();
+  });
+
+  // Krok calkowania pojedynczej bryly z zachowaniem zgodnosci wizualnego obrotu bez poslizgu
+  function stepBody(body, shapeKey, m, R, mu, enforcePure, subDt, L, Lpx, rPx) {
+    if (body.finished) return;
+
+    const slipVel = body.v - body.omega * R;
+    const currentlySlipping = !enforcePure && slipVel > 1e-4;
+    const dyn = computeBodyDynamics(shapeKey, m, R, mu, enforcePure, currentlySlipping);
+    body.slipping = dyn.slipping;
+
+    const prevV = body.v;
+    const prevOmega = body.omega;
+    body.v += dyn.a * subDt;
+    body.omega += dyn.eps * subDt;
+
+    // Jesli w trakcie ruchu zwiekszono tarcie i predkosci sie zrownaly, przejscie do czystego toczenia
+    if (!enforcePure && body.slipping && body.v - body.omega * R <= 0 && dyn.Treq <= dyn.Tmax + 1e-9) {
+      const avgV = (body.v + body.omega * R) * 0.5;
+      body.v = avgV;
+      body.omega = avgV / R;
+      body.slipping = false;
+    }
+
+    const vMid = 0.5 * (prevV + body.v);
+    const omegaMid = 0.5 * (prevOmega + body.omega);
+    let ds = vMid * subDt;
+
+    // Domkniecie dokladnie na koncu rowni
+    if (body.s + ds >= L) {
+      const fracStep = ds > 1e-9 ? (L - body.s) / ds : 0;
+      const effDt = subDt * fracStep;
+      body.s = L;
+      body.v = prevV + dyn.a * effDt;
+      body.omega = prevOmega + dyn.eps * effDt;
+      if (body.slipping) {
+        const vSlipMid = Math.max(0, 0.5 * (prevV + body.v) - 0.5 * (prevOmega + body.omega) * R);
+        body.heat += dyn.T * vSlipMid * effDt;
+      }
+      const dThetaVis = ((0.5 * (prevOmega + body.omega) * R) * (Lpx / L) / rPx) * effDt;
+      body.thetaVis += dThetaVis;
+      body.finished = true;
+      body.finishTime = state.time + effDt;
+      return;
+    }
+
+    body.s += ds;
+    if (body.slipping) {
+      const vSlipMid = Math.max(0, vMid - omegaMid * R);
+      body.heat += dyn.T * vSlipMid * subDt;
+    }
+
+    // Wizualny kat obrotu zsynchronizowany z pikselami toru (zero sztucznego poslizgu graficznego)
+    const dThetaVis = ((omegaMid * R) * (Lpx / L) / rPx) * subDt;
+    body.thetaVis += dThetaVis;
+  }
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      const subSteps = 4;
+      const subDt = dt / subSteps;
+      const { L } = getRampGeomSI();
+
+      if (state.mode === "race") {
+        const rg = getRaceLanesGeom();
+        const activeKeys = ["block", "sphere", "disk", "hoop"].filter((k) => state.enabledRacers[k]);
+        for (let i = 0; i < subSteps; i++) {
+          for (const key of activeKeys) {
+            const rPx = key === "disk" ? Math.round(11 + ((state.R - 0.12) / 0.33) * 11) : 14;
+            stepBody(state.racers[key], key, state.m, state.R, 1.0, true, subDt, L, rg.Lpx, rPx);
+          }
+          state.time += subDt;
+          if (activeKeys.length > 0 && activeKeys.every((k) => state.racers[k].finished)) {
+            state.allFinished = true;
+            break;
+          }
+        }
+      } else {
+        const sg = getSingleRampCanvasGeom();
+        const isPure = state.mode === "icr";
+        for (let i = 0; i < subSteps; i++) {
+          stepBody(state.single, state.bodyShape, state.m, state.R, state.mu, isPure, subDt, L, sg.Lpx, sg.rPx);
+          state.time += subDt;
+          if (state.single.finished) {
+            state.allFinished = true;
+            break;
+          }
+        }
+      }
+
+      pushHistorySample();
+
+      if (state.allFinished) {
+        state.running = false;
+        btnPlay.textContent = "Start od nowa";
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.race[0].apply();
+  resetMotion();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
