@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fale mechaniczne — Superpozycja, interferencja 2D i dyfrakcja</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad 2-kolumnowy + wykresy na dole */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 10 / 7;
+      min-height: 310px;
+      max-height: 510px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.cancel {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.81rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Fale mechaniczne: Superpozycja, interferencja 2D i dyfrakcja na szczelinie</h1>
+        <p>Dodawanie amplitud (I<sub>wyp</sub> = 4I<sub>0</sub>!), analiza różnicy dróg &Delta;r = |r<sub>2</sub> &minus; r<sub>1</sub>| z przesuwanym mikrofonem oraz ugięcie fali (d vs &lambda;)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu interferencji i dyfrakcji">
+      <button type="button" class="mode-btn active" data-mode="super1d">
+        <span class="mode-name">1. Superpozycja 1D i pułapka 4I<sub>0</sub></span>
+        <span class="mode-formula">y<sub>wyp</sub> = y<sub>1</sub> + y<sub>2</sub> &nbsp;|&nbsp; I &prop; A&sup2; &rArr; (2A<sub>0</sub>)&sup2; = 4I<sub>0</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="interf2d">
+        <span class="mode-name">2. Interferencja 2D: 2 głośniki (Zad. 3 i 4)</span>
+        <span class="mode-formula">&Delta;r = n&lambda; (wzmocnienie) &nbsp;|&nbsp; &Delta;r = (n+&frac12;)&lambda; (wygaszenie)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="diffraction">
+        <span class="mode-name">3. Dyfrakcja na szczelinie (wanienka)</span>
+        <span class="mode-formula">d &gg; &lambda; (słabe ugięcie) &nbsp;vs&nbsp; d &lesssim; &lambda; (fala kolista)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: glowne plotno 1D lub 2D -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Wzmocnienie konstruktywne</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Zmieniaj przesunięcie fazowe &Delta;&varphi; i obserwuj, jak amplituda wypadkowa zmienia się od 2A<sub>0</sub> do 0, a natężenie od 4I<sub>0</sub> do 0.</span>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Zamróź czas (Pauza)</button>
+      <button id="btnReset" class="danger">Resetuj animację</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkComponents"><input type="checkbox" id="chkComponents" checked> Fale składowe y<sub>1</sub> i y<sub>2</sub></label>
+      <label id="wrapChkIntensityMap" style="display:none;"><input type="checkbox" id="chkIntensityMap"> Mapa natężenia I(x,y) zamiast fal</label>
+      <label id="wrapChkHyperbolas" style="display:none;"><input type="checkbox" id="chkHyperbolas" checked> Linie wzmocnień (n&lambda;) i wygaszeń</label>
+      <label id="wrapChkRays2D" style="display:none;"><input type="checkbox" id="chkRays2D" checked> Promienie r<sub>1</sub>, r<sub>2</sub> do mikrofonu P</label>
+      <label id="wrapChkShadow" style="display:none;"><input type="checkbox" id="chkShadow" checked> Granice cienia geometrycznego</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: rownania na zywo i parametry -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Analiza fizyczna na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Warunek interferencji</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--purple);">
+        <div class="eq-label" id="eqLabel2">2. Amplituda i natężenie wypadkowe</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Amplituda A<sub>wyp</sub></div>
+          <div class="metric-val" id="mVal1">2,00 A₀</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Natężenie I<sub>wyp</sub></div>
+          <div class="metric-val" id="mVal2">4,00 I₀</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Różnica dróg &Delta;r / &lambda;</div>
+          <div class="metric-val" id="mVal3">0,00 &lambda;</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Długość fali &lambda;</div>
+          <div class="metric-val" id="mVal4">2,00 m</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Superpozycja 1D -->
+      <div id="ctrlSuper1D">
+        <div class="sub-switch">
+          <button type="button" class="sub-btn active" id="btnSubHarmonic">Fale sinusoidalne (&Delta;&varphi;)</button>
+          <button type="button" class="sub-btn" id="btnSubPulses">Zderzenie 2 impulsów</button>
+        </div>
+
+        <div id="groupHarmonic">
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slPhi">Przesunięcie fazowe &Delta;&varphi; (&Delta;r / &lambda;)</label>
+              <strong id="lblPhi">0&deg; (0,00 &lambda;)</strong>
+            </div>
+            <input type="range" id="slPhi" min="0" max="360" step="1" value="0">
+          </div>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slA1">Amplituda fali 1 (A<sub>1</sub>)</label>
+              <strong id="lblA1">1,00</strong>
+            </div>
+            <input type="range" id="slA1" min="0.2" max="1.2" step="0.05" value="1.0">
+          </div>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slA2">Amplituda fali 2 (A<sub>2</sub>)</label>
+              <strong id="lblA2">1,00</strong>
+            </div>
+            <input type="range" id="slA2" min="0.2" max="1.2" step="0.05" value="1.0">
+          </div>
+        </div>
+
+        <div id="groupPulses" style="display:none;">
+          <div class="sub-switch" style="margin-bottom:8px;">
+            <button type="button" class="sub-btn active" id="btnPulseSame">Zgodne znaki (+ i +)</button>
+            <button type="button" class="sub-btn" id="btnPulseOpp">Przeciwne znaki (+ i &minus;)</button>
+          </div>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slPulseW">Szerokość impulsów</label>
+              <strong id="lblPulseW">0,70 m</strong>
+            </div>
+            <input type="range" id="slPulseW" min="0.35" max="1.20" step="0.05" value="0.70">
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Interferencja 2D -->
+      <div id="ctrlInterf2D" style="display:none;">
+        <div class="sub-switch">
+          <button type="button" class="sub-btn active" id="btnSrcInPhase">Źródła w zgodnej fazie (0&deg;)</button>
+          <button type="button" class="sub-btn" id="btnSrcAntiPhase">Źródła w przeciwfazie (180&deg;)</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slF2D">Częstotliwość dźwięku f (v = 340 m/s)</label>
+            <strong id="lblF2D">226,7 Hz (&lambda; = 1,50 m)</strong>
+          </div>
+          <input type="range" id="slF2D" min="85" max="680" step="0.5" value="226.7">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSep">Odległość między głośnikami d<sub>z</sub></label>
+            <strong id="lblSep">3,00 m</strong>
+          </div>
+          <input type="range" id="slSep" min="1.6" max="5.4" step="0.1" value="3.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Dyfrakcja na szczelinie -->
+      <div id="ctrlDiff" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSlitD">Szerokość szczeliny d</label>
+            <strong id="lblSlitD">1,00 cm</strong>
+          </div>
+          <input type="range" id="slSlitD" min="0.40" max="4.80" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slDiffLam">Długość fali &lambda;</label>
+            <strong id="lblDiffLam">1,00 cm</strong>
+          </div>
+          <input type="range" id="slDiffLam" min="0.45" max="2.20" step="0.05" value="1.00">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Zależność amplitudy i natężenia od różnicy faz oraz oscyloskop</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">I &prop; A&sup2;</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">Oscyloskop w punkcie P</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; y₁, y₂ oraz y_wyp</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">A<sub>wyp</sub>(&Delta;&varphi;)</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; amplituda wypadkowa</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">I<sub>wyp</sub> / I<sub>0</sub></span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; kwadrat amplitudy (max 4I₀!)</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow sterujacych
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  // Podtryby i suwaki
+  const btnSubHarmonic = document.getElementById("btnSubHarmonic");
+  const btnSubPulses = document.getElementById("btnSubPulses");
+  const btnPulseSame = document.getElementById("btnPulseSame");
+  const btnPulseOpp = document.getElementById("btnPulseOpp");
+  const btnSrcInPhase = document.getElementById("btnSrcInPhase");
+  const btnSrcAntiPhase = document.getElementById("btnSrcAntiPhase");
+
+  const slPhi = document.getElementById("slPhi");
+  const slA1 = document.getElementById("slA1");
+  const slA2 = document.getElementById("slA2");
+  const slPulseW = document.getElementById("slPulseW");
+  const slF2D = document.getElementById("slF2D");
+  const slSep = document.getElementById("slSep");
+  const slSlitD = document.getElementById("slSlitD");
+  const slDiffLam = document.getElementById("slDiffLam");
+
+  const chkComponents = document.getElementById("chkComponents");
+  const chkIntensityMap = document.getElementById("chkIntensityMap");
+  const chkHyperbolas = document.getElementById("chkHyperbolas");
+  const chkRays2D = document.getElementById("chkRays2D");
+  const chkShadow = document.getElementById("chkShadow");
+
+  // Offscreen bufor 2D dla szybkiego renderowania pola falowego
+  const FIELD_W = 200;
+  const FIELD_H = 140;
+  const offCanvas = document.createElement("canvas");
+  offCanvas.width = FIELD_W;
+  offCanvas.height = FIELD_H;
+  const offCtx = offCanvas.getContext("2d");
+  const imgData = offCtx.createImageData(FIELD_W, FIELD_H);
+  const fieldCos = new Float32Array(FIELD_W * FIELD_H);
+  const fieldSin = new Float32Array(FIELD_W * FIELD_H);
+  const fieldAmp = new Float32Array(FIELD_W * FIELD_H);
+  let fieldDirty = true;
+
+  // Wymiary fizyczne planszy 2D (10 x 7 m w trybie 2D; 10 x 7 cm w dyfrakcji)
+  const WORLD_W = 10.0;
+  const WORLD_H = 7.0;
+  const SRC_X = 1.6;
+  const SLIT_X = 2.5;
+  const V_SOUND = 340.0;
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "super1d",    // "super1d" | "interf2d" | "diffraction"
+    sub1D: "harmonic",  // "harmonic" | "pulses"
+    pulseSign: 1,       // +1 zgodne impulsy, -1 przeciwne impulsy
+    pulseW: 0.70,
+    pulsePhase: 0,      // Postep zderzenia impulsow [0..1]
+
+    // Tryb 1: Superpozycja 1D
+    phiDeg: 0,
+    A1: 1.0,
+    A2: 1.0,
+
+    // Tryb 2: Interferencja 2D (dwa glosniki i mikrofon P)
+    f2D: 226.7,
+    sep: 3.0,
+    antiPhase: false,
+    pX: 5.685,
+    pY: 1.025,
+
+    // Tryb 3: Dyfrakcja na szczelinie (wanienka cm)
+    slitD: 1.0,
+    diffLam: 1.0,
+
+    time: 0,
+    running: true,
+    timeScale: 1.0
+  };
+
+  let draggingProbe = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  // Szybkie scenariusze dydaktyczne (w tym Zad. 3 i Zad. 4 z notatki)
+  const modePresets = {
+    super1d: [
+      { label: "Wzmocnienie (Δφ = 0° → 4I₀)", apply: () => { state.sub1D = "harmonic"; state.phiDeg = 0; state.A1 = 1.0; state.A2 = 1.0; } },
+      { label: "Wygaszenie (Δφ = 180° → 0)", apply: () => { state.sub1D = "harmonic"; state.phiDeg = 180; state.A1 = 1.0; state.A2 = 1.0; } },
+      { label: "Przesunięcie 90° (I = 2I₀)", apply: () => { state.sub1D = "harmonic"; state.phiDeg = 90; state.A1 = 1.0; state.A2 = 1.0; } },
+      { label: "Zderzenie przeciwnych impulsów", apply: () => { state.sub1D = "pulses"; state.pulseSign = -1; state.pulsePhase = 0.08; } }
+    ],
+    interf2d: [
+      { label: "Zad. 3: Wzmocnienie (f = 226,7 Hz)", apply: () => { state.sep = 3.0; state.f2D = 226.7; state.antiPhase = false; state.pX = 5.685; state.pY = 1.025; } },
+      { label: "Zad. 3: Wygaszenie (f = 113,3 Hz)", apply: () => { state.sep = 3.0; state.f2D = 113.3; state.antiPhase = false; state.pX = 5.685; state.pY = 1.025; } },
+      { label: "Zad. 4: Symetralna (r₁=r₂=6 m → 4I₀)", apply: () => { state.sep = 3.0; state.f2D = 226.7; state.antiPhase = false; state.pX = 7.409; state.pY = 3.5; } },
+      { label: "Źródła w przeciwfazie (symetralna = 0!)", apply: () => { state.sep = 3.0; state.f2D = 226.7; state.antiPhase = true; state.pX = 7.409; state.pY = 3.5; } }
+    ],
+    diffraction: [
+      { label: "Silne ugięcie (d = λ = 1,0 cm)", apply: () => { state.slitD = 1.0; state.diffLam = 1.0; } },
+      { label: "Bardzo wąska szczelina (d = 0,5λ)", apply: () => { state.slitD = 0.6; state.diffLam = 1.2; } },
+      { label: "Szeroka szczelina (d = 4,5λ — cień)", apply: () => { state.slitD = 3.6; state.diffLam = 0.8; } },
+      { label: "Przypadek pośredni (d = 2λ)", apply: () => { state.slitD = 2.0; state.diffLam = 1.0; } }
+    ]
+  };
+
+  // Obliczenia analityczne dla aktywnego punktu P w trybie 2D
+  function computeInterf2DAt(px, py) {
+    const y1 = WORLD_H * 0.5 - state.sep * 0.5;
+    const y2 = WORLD_H * 0.5 + state.sep * 0.5;
+    const r1 = Math.hypot(px - SRC_X, py - y1);
+    const r2 = Math.hypot(px - SRC_X, py - y2);
+    const dr = Math.abs(r2 - r1);
+    const lam = V_SOUND / state.f2D;
+    const ratio = dr / lam;
+    const srcPhi = state.antiPhase ? Math.PI : 0;
+    const dPhi = (2 * Math.PI * (r2 - r1)) / lam + srcPhi;
+    const cosHalf = Math.cos(dPhi * 0.5);
+    const ampRatio = 2 * Math.abs(cosHalf);
+    const intRatio = ampRatio * ampRatio;
+    return { y1, y2, r1, r2, dr, lam, ratio, dPhi, ampRatio, intRatio };
+  }
+
+  // Przeliczenie bufora fazowego 2D (wykonywane tylko przy zmianie parametrow)
+  function rebuildField2D() {
+    fieldDirty = false;
+    if (state.mode === "interf2d") {
+      const lam = V_SOUND / state.f2D;
+      const k = (2 * Math.PI) / lam;
+      const y1 = WORLD_H * 0.5 - state.sep * 0.5;
+      const y2 = WORLD_H * 0.5 + state.sep * 0.5;
+      const phi0 = state.antiPhase ? Math.PI : 0;
+
+      for (let j = 0; j < FIELD_H; j++) {
+        const wy = ((j + 0.5) / FIELD_H) * WORLD_H;
+        const dy1 = wy - y1;
+        const dy2 = wy - y2;
+        for (let i = 0; i < FIELD_W; i++) {
+          const wx = ((i + 0.5) / FIELD_W) * WORLD_W;
+          const dx = wx - SRC_X;
+          const r1 = Math.hypot(dx, dy1);
+          const r2 = Math.hypot(dx, dy2);
+          const att1 = 1.0 / Math.pow(Math.max(0.45, r1), 0.25);
+          const att2 = 1.0 / Math.pow(Math.max(0.45, r2), 0.25);
+          const p1 = k * r1;
+          const p2 = k * r2 + phi0;
+          const c = att1 * Math.cos(p1) + att2 * Math.cos(p2);
+          const s = att1 * Math.sin(p1) + att2 * Math.sin(p2);
+          const idx = j * FIELD_W + i;
+          fieldCos[idx] = c * 0.52;
+          fieldSin[idx] = s * 0.52;
+          fieldAmp[idx] = Math.hypot(c, s) * 0.52;
+        }
+      }
+    } else if (state.mode === "diffraction") {
+      const lam = state.diffLam;
+      const k = (2 * Math.PI) / lam;
+      const d = state.slitD;
+      const yc = WORLD_H * 0.5;
+      const nSrc = Math.max(9, Math.min(25, Math.round((d / lam) * 8) + 7));
+      const srcY = new Float32Array(nSrc);
+      for (let m = 0; m < nSrc; m++) {
+        srcY[m] = yc - d * 0.5 + ((m + 0.5) / nSrc) * d;
+      }
+
+      // Obliczenie pola Huygensa-Fresnela za szczelina
+      let refMaxAmp = 0.01;
+      for (let j = 0; j < FIELD_H; j++) {
+        const wy = ((j + 0.5) / FIELD_H) * WORLD_H;
+        for (let i = 0; i < FIELD_W; i++) {
+          const wx = ((i + 0.5) / FIELD_W) * WORLD_W;
+          const idx = j * FIELD_W + i;
+
+          if (wx <= SLIT_X) {
+            const p = k * (wx - SLIT_X);
+            fieldCos[idx] = Math.cos(p);
+            fieldSin[idx] = Math.sin(p);
+            fieldAmp[idx] = 1.0;
+          } else {
+            const dx = wx - SLIT_X;
+            let sumC = 0, sumS = 0;
+            for (let m = 0; m < nSrc; m++) {
+              const dy = wy - srcY[m];
+              const r = Math.hypot(dx, dy);
+              const cosTh = dx / Math.max(0.05, r);
+              const obliquity = 0.5 * (1.0 + cosTh);
+              const wgt = obliquity / Math.sqrt(Math.max(0.18, r));
+              const ph = k * r;
+              sumC += wgt * Math.cos(ph);
+              sumS += wgt * Math.sin(ph);
+            }
+            fieldCos[idx] = sumC;
+            fieldSin[idx] = sumS;
+            const amp = Math.hypot(sumC, sumS);
+            fieldAmp[idx] = amp;
+            if (dx > 0.7 && dx < 3.5 && amp > refMaxAmp) refMaxAmp = amp;
+          }
+        }
+      }
+
+      // Normalizacja amplitudy po prawej stronie dla czytelnego kontrastu
+      const scaleRight = 0.96 / refMaxAmp;
+      for (let j = 0; j < FIELD_H; j++) {
+        for (let i = 0; i < FIELD_W; i++) {
+          const wx = ((i + 0.5) / FIELD_W) * WORLD_W;
+          if (wx > SLIT_X) {
+            const idx = j * FIELD_W + i;
+            fieldCos[idx] *= scaleRight;
+            fieldSin[idx] *= scaleRight;
+            fieldAmp[idx] *= scaleRight;
+          }
+        }
+      }
+    }
+  }
+
+  // Wypelnienie pikseli bufora ImageData dla biezacej chwili t
+  function renderFieldToOffscreen() {
+    if (fieldDirty) rebuildField2D();
+    const data = imgData.data;
+    const omegaT = state.time * 4.2;
+    const cosT = Math.cos(omegaT);
+    const sinT = Math.sin(omegaT);
+    const showIntensity = chkIntensityMap.checked;
+
+    for (let idx = 0; idx < FIELD_W * FIELD_H; idx++) {
+      const p = idx * 4;
+      if (showIntensity) {
+        const a = Math.min(1.0, fieldAmp[idx]);
+        const I = a * a;
+        data[p]     = Math.round(15 + I * 235);
+        data[p + 1] = Math.round(28 + Math.pow(I, 0.75) * 205);
+        data[p + 2] = Math.round(52 + Math.sin(I * Math.PI * 0.85) * 145);
+        data[p + 3] = 255;
+      } else {
+        const v = Math.max(-1, Math.min(1, fieldCos[idx] * cosT + fieldSin[idx] * sinT));
+        if (v >= 0) {
+          data[p]     = Math.round(235 - v * 215);
+          data[p + 1] = Math.round(244 - v * 102);
+          data[p + 2] = Math.round(250 - v * 116);
+        } else {
+          const nv = -v;
+          data[p]     = Math.round(235 - nv * 200);
+          data[p + 1] = Math.round(244 - nv * 185);
+          data[p + 2] = Math.round(250 - nv * 110);
+        }
+        data[p + 3] = 255;
+      }
+    }
+    offCtx.putImageData(imgData, 0, 0);
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Render Trybu 1: Superpozycja 1D (fale harmoniczne lub zderzenie impulsow)
+  function renderSuper1D(w, h) {
+    const padL = 44, padR = 20, padT = 34, padB = 26;
+    const plotW = w - padL - padR;
+    const midY = padT + (h - padT - padB) * 0.52;
+    const yScale = Math.min((h - padT - padB) * 0.20, 74);
+
+    ctx.save();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1;
+    [-2, -1, 1, 2].forEach((lvl) => {
+      const yy = midY - lvl * yScale;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
+    });
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB);
+    ctx.moveTo(padL, midY); ctx.lineTo(padL + plotW, midY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("+2A₀", padL - 6, midY - 2 * yScale);
+    ctx.fillText("+A₀", padL - 6, midY - yScale);
+    ctx.fillText("0", padL - 6, midY);
+    ctx.fillText("−A₀", padL - 6, midY + yScale);
+    ctx.fillText("−2A₀", padL - 6, midY + 2 * yScale);
+    ctx.restore();
+
+    const N = 240;
+    const XSPAN = 10.0;
+
+    if (state.sub1D === "harmonic") {
+      const lam = 3.0;
+      const k = (2 * Math.PI) / lam;
+      const omT = state.time * 3.0;
+      const phiRad = (state.phiDeg * Math.PI) / 180;
+
+      const evalY1 = (x) => state.A1 * Math.sin(k * x - omT);
+      const evalY2 = (x) => state.A2 * Math.sin(k * x - omT + phiRad);
+
+      if (chkComponents.checked) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(29, 78, 216, 0.72)";
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = (i / N) * XSPAN;
+          const px = padL + (i / N) * plotW;
+          const py = midY - evalY1(x) * yScale;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.78)";
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = (i / N) * XSPAN;
+          const px = padL + (i / N) * plotW;
+          const py = midY - evalY2(x) * yScale;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Fala wypadkowa y1 + y2
+      ctx.save();
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const x = (i / N) * XSPAN;
+        const px = padL + (i / N) * plotW;
+        const py = midY - (evalY1(x) + evalY2(x)) * yScale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Punkt pomiarowy na srodku osi
+      const xm = 5.0;
+      const pmx = padL + 0.5 * plotW;
+      const y1m = evalY1(xm), y2m = evalY2(xm);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(pmx, padT + 10); ctx.lineTo(pmx, h - padB); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(pmx, midY - (y1m + y2m) * yScale, 6.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else {
+      // Podtryb: zderzenie i przenikanie dwoch impulsow Gaussa
+      const c1 = 1.2 + state.pulsePhase * 7.6;
+      const c2 = 8.8 - state.pulsePhase * 7.6;
+      const sig = state.pulseW;
+      const evalP1 = (x) => 1.0 * Math.exp(-Math.pow((x - c1) / sig, 2));
+      const evalP2 = (x) => state.pulseSign * 1.0 * Math.exp(-Math.pow((x - c2) / sig, 2));
+
+      if (chkComponents.checked) {
+        ctx.save();
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "rgba(29, 78, 216, 0.72)";
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = (i / N) * XSPAN;
+          const px = padL + (i / N) * plotW;
+          const py = midY - evalP1(x) * yScale;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.78)";
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const x = (i / N) * XSPAN;
+          const px = padL + (i / N) * plotW;
+          const py = midY - evalP2(x) * yScale;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const x = (i / N) * XSPAN;
+        const px = padL + (i / N) * plotW;
+        const py = midY - (evalP1(x) + evalP2(x)) * yScale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1d4ed8"; ctx.fillText("- - Fala 1 (y₁)", w - 18, 20);
+    ctx.fillStyle = "#d97706"; ctx.fillText("- - Fala 2 (y₂)", w - 115, 20);
+    ctx.fillStyle = "#0f766e"; ctx.fillText("— Wypadkowa (y₁ + y₂)", w - 215, 20);
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Interferencja 2D (2 glosniki + hiperbole + mikrofon P)
+  function renderInterf2D(w, h) {
+    renderFieldToOffscreen();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offCanvas, 0, 0, w, h);
+
+    const toPxX = (wx) => (wx / WORLD_W) * w;
+    const toPxY = (wy) => (wy / WORLD_H) * h;
+    const info = computeInterf2DAt(state.pX, state.pY);
+
+    // Hiperbole wzmocnien i wygaszen
+    if (chkHyperbolas.checked) {
+      const yMid = WORLD_H * 0.5;
+      const cHalf = state.sep * 0.5;
+      const maxOrder = Math.floor(state.sep / info.lam);
+
+      const drawOrderBranch = (drSigned, color, dashed) => {
+        const a = Math.abs(drSigned) * 0.5;
+        if (a >= cHalf - 0.02) return;
+        const b = Math.sqrt(Math.max(1e-6, cHalf * cHalf - a * a));
+        const sgn = Math.sign(drSigned);
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        let started = false;
+        for (let step = 0; step <= 60; step++) {
+          const x = SRC_X + (step / 60) * (WORLD_W - SRC_X);
+          const dx = x - SRC_X;
+          const y = sgn === 0
+            ? yMid
+            : yMid - sgn * a * Math.sqrt(1 + (dx * dx) / (b * b));
+          if (y < 0 || y > WORLD_H) continue;
+          const px = toPxX(x), py = toPxY(y);
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const maxCol = "rgba(255, 255, 255, 0.72)";
+      const minCol = "rgba(254, 202, 202, 0.65)";
+
+      if (!state.antiPhase) {
+        drawOrderBranch(0, maxCol, false);
+        for (let n = 1; n <= maxOrder; n++) {
+          drawOrderBranch(n * info.lam, maxCol, false);
+          drawOrderBranch(-n * info.lam, maxCol, false);
+        }
+        for (let n = 0; n <= maxOrder; n++) {
+          drawOrderBranch((n + 0.5) * info.lam, minCol, true);
+          drawOrderBranch(-(n + 0.5) * info.lam, minCol, true);
+        }
+      } else {
+        drawOrderBranch(0, minCol, true);
+        for (let n = 1; n <= maxOrder; n++) {
+          drawOrderBranch(n * info.lam, minCol, true);
+          drawOrderBranch(-n * info.lam, minCol, true);
+        }
+        for (let n = 0; n <= maxOrder; n++) {
+          drawOrderBranch((n + 0.5) * info.lam, maxCol, false);
+          drawOrderBranch(-(n + 0.5) * info.lam, maxCol, false);
+        }
+      }
+    }
+
+    const z1x = toPxX(SRC_X), z1y = toPxY(info.y1);
+    const z2x = toPxX(SRC_X), z2y = toPxY(info.y2);
+    const px = toPxX(state.pX), py = toPxY(state.pY);
+
+    // Promienie r1 i r2 do mikrofonu P
+    if (chkRays2D.checked) {
+      ctx.save();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(z1x, z1y); ctx.lineTo(px, py);
+      ctx.moveTo(z2x, z2y); ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const drawTag = (lx, ly, txt) => {
+        ctx.font = "bold 11px sans-serif";
+        const tw = ctx.measureText(txt).width + 10;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+        ctx.beginPath(); ctx.roundRect(lx - tw * 0.5, ly - 9, tw, 18, 4); ctx.fill();
+        ctx.fillStyle = "#fef08a";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(txt, lx, ly);
+      };
+      drawTag((z1x + px) * 0.5, (z1y + py) * 0.5 - 10, `r₁ = ${fmt(info.r1, 2)} m`);
+      drawTag((z2x + px) * 0.5, (z2y + py) * 0.5 + 12, `r₂ = ${fmt(info.r2, 2)} m`);
+      ctx.restore();
+    }
+
+    // Punkty zrodel Z1 i Z2
+    [[z1x, z1y, "Z₁"], [z2x, z2y, "Z₂"]].forEach(([sx, sy, lbl]) => {
+      ctx.save();
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(lbl, sx, sy);
+      ctx.restore();
+    });
+
+    // Przesuwany mikrofon P z poswiata odpowiadajaca natezeniu I_wyp
+    const glowR = 14 + (info.intRatio / 4) * 14;
+    ctx.save();
+    ctx.fillStyle = info.intRatio > 2.8 ? "rgba(34, 197, 94, 0.35)" : (info.intRatio < 0.6 ? "rgba(239, 68, 68, 0.32)" : "rgba(250, 204, 21, 0.32)");
+    ctx.beginPath(); ctx.arc(px, py, glowR, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(px, py, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("P", px, py);
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Dyfrakcja na szczelinie w wanience z woda
+  function renderDiffraction(w, h) {
+    renderFieldToOffscreen();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offCanvas, 0, 0, w, h);
+
+    const toPxX = (wx) => (wx / WORLD_W) * w;
+    const toPxY = (wy) => (wy / WORLD_H) * h;
+    const bx = toPxX(SLIT_X);
+    const yTop = toPxY(WORLD_H * 0.5 - state.slitD * 0.5);
+    const yBot = toPxY(WORLD_H * 0.5 + state.slitD * 0.5);
+
+    // Granice cienia geometrycznego
+    if (chkShadow.checked) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+      ctx.lineWidth = 1.7;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(bx, yTop); ctx.lineTo(w, yTop);
+      ctx.moveTo(bx, yBot); ctx.lineTo(w, yBot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "right";
+      if (yTop > 30) ctx.fillText("Obszar cienia geometrycznego", w - 12, Math.max(22, yTop * 0.5));
+      if (h - yBot > 30) ctx.fillText("Obszar cienia geometrycznego", w - 12, (h + yBot) * 0.5);
+      ctx.restore();
+    }
+
+    // Przeslona ze szczelina o szerokosci d
+    ctx.save();
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(bx - 5, 0, 10, yTop);
+    ctx.strokeRect(bx - 5, 0, 10, yTop);
+    ctx.fillRect(bx - 5, yBot, 10, h - yBot);
+    ctx.strokeRect(bx - 5, yBot, 10, h - yBot);
+
+    const drawBadge = (x, y, txt) => {
+      ctx.font = "bold 11px sans-serif";
+      const tw = ctx.measureText(txt).width + 10;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.beginPath(); ctx.roundRect(x - tw * 0.5, y - 9, tw, 18, 4); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(txt, x, y);
+    };
+    drawBadge(bx + 36, (yTop + yBot) * 0.5, `d = ${fmt(state.slitD, 2)} cm`);
+
+    // Odcinek dlugosci fali lambda po lewej stronie przeslony
+    const lamPx = (state.diffLam / WORLD_W) * w;
+    const lx1 = Math.max(18, bx - lamPx - 24);
+    const lx2 = lx1 + lamPx;
+    const ly = h - 22;
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(lx1, ly); ctx.lineTo(lx2, ly); ctx.stroke();
+    drawBadge((lx1 + lx2) * 0.5, ly - 16, `λ = ${fmt(state.diffLam, 2)} cm`);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "super1d") renderSuper1D(w, h);
+    else if (state.mode === "interf2d") renderInterf2D(w, h);
+    else renderDiffraction(w, h);
+  }
+
+  // Oscyloskop dwoch fal skladowych i fali wypadkowej (Wykres 1 dla Trybu 1 i 2)
+  function drawOscilloscope(gCanvas, gCtx, A1, A2, dPhiRad) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 36, padR = 10, padT = 12, padB = 20;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const yLim = Math.max(2.2, A1 + A2 + 0.2);
+
+    const toX = (u) => padL + u * plotW;
+    const toY = (v) => padT + plotH * 0.5 - (v / yLim) * (plotH * 0.45);
+
+    gCtx.strokeStyle = "#cbd5e1";
+    gCtx.lineWidth = 1;
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(0)); gCtx.lineTo(padL + plotW, toY(0));
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b";
+    gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText("+2", padL - 4, toY(2));
+    gCtx.fillText("0", padL - 4, toY(0));
+    gCtx.fillText("-2", padL - 4, toY(-2));
+
+    const phShift = state.time * 3.2;
+    const drawCurve = (fn, col, lw, dashed) => {
+      gCtx.save();
+      gCtx.strokeStyle = col;
+      gCtx.lineWidth = lw;
+      if (dashed) gCtx.setLineDash([4, 3]);
+      gCtx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const u = i / 140;
+        const ang = u * 4 * Math.PI - phShift;
+        const px = toX(u), py = toY(fn(ang));
+        if (i === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      }
+      gCtx.stroke();
+      gCtx.restore();
+    };
+
+    drawCurve((a) => A1 * Math.sin(a), "rgba(29, 78, 216, 0.7)", 1.5, true);
+    drawCurve((a) => A2 * Math.sin(a + dPhiRad), "rgba(217, 119, 6, 0.75)", 1.5, true);
+    drawCurve((a) => A1 * Math.sin(a) + A2 * Math.sin(a + dPhiRad), "#0f766e", 2.4, false);
+  }
+
+  // Rysowanie dolnych 3 wykresow dopasowanych do trybu
+  function renderGraphs() {
+    if (state.mode === "super1d") {
+      const phiRad = (state.phiDeg * Math.PI) / 180;
+      const A1 = state.sub1D === "harmonic" ? state.A1 : 1.0;
+      const A2 = state.sub1D === "harmonic" ? state.A2 : 1.0;
+      const effPhi = state.sub1D === "harmonic" ? phiRad : (state.pulseSign > 0 ? 0 : Math.PI);
+      const effDeg = state.sub1D === "harmonic" ? state.phiDeg : (state.pulseSign > 0 ? 0 : 180);
+
+      drawOscilloscope(graph1, gctx1, A1, A2, effPhi);
+
+      // Wykres 2: A_wyp(Delta phi)
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const yMax = Math.max(2.2, A1 + A2 + 0.2);
+        const toX = (deg) => padL + (deg / 360) * plotW;
+        const toY = (v) => padT + plotH - (v / yMax) * plotH;
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText(fmt(A1 + A2, 1), padL - 4, toY(A1 + A2));
+        gctx2.fillText("0", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText("0°", padL, padT + plotH + 4);
+        gctx2.textAlign = "center";
+        gctx2.fillText("180°", toX(180), padT + plotH + 4);
+        gctx2.textAlign = "right";
+        gctx2.fillText("360°", padL + plotW, padT + plotH + 4);
+
+        gctx2.strokeStyle = "#1d4ed8"; gctx2.lineWidth = 2.3;
+        gctx2.beginPath();
+        for (let deg = 0; deg <= 360; deg += 4) {
+          const r = (deg * Math.PI) / 180;
+          const aw = Math.sqrt(A1 * A1 + A2 * A2 + 2 * A1 * A2 * Math.cos(r));
+          const px = toX(deg), py = toY(aw);
+          if (deg === 0) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+
+        const curA = Math.sqrt(A1 * A1 + A2 * A2 + 2 * A1 * A2 * Math.cos(effPhi));
+        gctx2.fillStyle = "#dc2626";
+        gctx2.beginPath(); gctx2.arc(toX(effDeg), toY(curA), 4.2, 0, Math.PI * 2); gctx2.fill();
+      }
+
+      // Wykres 3: Natezenie I_wyp / I_1 = (A_wyp / A_1)^2
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const maxI = Math.max(4.4, Math.pow((A1 + A2) / A1, 2) * 1.08);
+        const toX = (deg) => padL + (deg / 360) * plotW;
+        const toY = (v) => padT + plotH - (v / maxI) * plotH;
+
+        gctx3.strokeStyle = "rgba(220, 38, 38, 0.45)";
+        gctx3.setLineDash([4, 3]);
+        gctx3.beginPath(); gctx3.moveTo(padL, toY(2)); gctx3.lineTo(padL + plotW, toY(2)); gctx3.stroke();
+        gctx3.setLineDash([]);
+        gctx3.fillStyle = "#dc2626"; gctx3.font = "9.5px sans-serif"; gctx3.textAlign = "left";
+        gctx3.fillText("2I₀ (błędna suma)", padL + 4, toY(2) - 9);
+
+        gctx3.strokeStyle = "#cbd5e1";
+        gctx3.beginPath();
+        gctx3.moveTo(padL, padT); gctx3.lineTo(padL, padT + plotH); gctx3.lineTo(padL + plotW, padT + plotH);
+        gctx3.stroke();
+
+        gctx3.fillStyle = "#64748b"; gctx3.font = "10px sans-serif";
+        gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+        gctx3.fillText("4I₀", padL - 4, toY(4));
+        gctx3.fillText("2I₀", padL - 4, toY(2));
+        gctx3.fillText("0", padL - 4, toY(0));
+        gctx3.textAlign = "left"; gctx3.textBaseline = "top";
+        gctx3.fillText("0°", padL, padT + plotH + 4);
+        gctx3.textAlign = "center";
+        gctx3.fillText("180°", toX(180), padT + plotH + 4);
+        gctx3.textAlign = "right";
+        gctx3.fillText("360°", padL + plotW, padT + plotH + 4);
+
+        gctx3.strokeStyle = "#7e22ce"; gctx3.lineWidth = 2.4;
+        gctx3.beginPath();
+        for (let deg = 0; deg <= 360; deg += 4) {
+          const r = (deg * Math.PI) / 180;
+          const Irel = (A1 * A1 + A2 * A2 + 2 * A1 * A2 * Math.cos(r)) / (A1 * A1);
+          const px = toX(deg), py = toY(Irel);
+          if (deg === 0) gctx3.moveTo(px, py); else gctx3.lineTo(px, py);
+        }
+        gctx3.stroke();
+
+        const curI = (A1 * A1 + A2 * A2 + 2 * A1 * A2 * Math.cos(effPhi)) / (A1 * A1);
+        gctx3.fillStyle = "#dc2626";
+        gctx3.beginPath(); gctx3.arc(toX(effDeg), toY(curI), 4.2, 0, Math.PI * 2); gctx3.fill();
+      }
+    } else if (state.mode === "interf2d") {
+      const info = computeInterf2DAt(state.pX, state.pY);
+      drawOscilloscope(graph1, gctx1, 1.0, 1.0, info.dPhi);
+
+      // Wykres 2: Profil natezenia I(y)/I0 wzdluz pionowej linii x = pX
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const toX = (wy) => padL + (wy / WORLD_H) * plotW;
+        const toY = (I) => padT + plotH - (I / 4.4) * plotH;
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText("4I₀", padL - 4, toY(4));
+        gctx2.fillText("1I₀", padL - 4, toY(1));
+        gctx2.fillText("0", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText("y = 0 m", padL, padT + plotH + 4);
+        gctx2.textAlign = "right";
+        gctx2.fillText(`${WORLD_H} m`, padL + plotW, padT + plotH + 4);
+
+        gctx2.strokeStyle = "#0f766e"; gctx2.lineWidth = 2.2;
+        gctx2.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const wy = (i / 140) * WORLD_H;
+          const pt = computeInterf2DAt(state.pX, wy);
+          const px = toX(wy), py = toY(pt.intRatio);
+          if (i === 0) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+
+        const cx = toX(state.pY);
+        gctx2.strokeStyle = "rgba(15, 23, 42, 0.3)"; gctx2.setLineDash([3, 3]);
+        gctx2.beginPath(); gctx2.moveTo(cx, padT); gctx2.lineTo(cx, padT + plotH); gctx2.stroke();
+        gctx2.setLineDash([]);
+        gctx2.fillStyle = "#dc2626";
+        gctx2.beginPath(); gctx2.arc(cx, toY(info.intRatio), 4.2, 0, Math.PI * 2); gctx2.fill();
+      }
+
+      // Wykres 3: Slupki porownujace 1 glosnik vs 2 glosniki w punkcie P
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 70, padR = 46, padT = 14, padB = 16;
+        const barW = w - padL - padR;
+        const rows = [
+          { label: "A (1 głoś.)", val: 1.0, max: 2.0, txt: "1,00 A₀", col: "#64748b" },
+          { label: "A_wyp (2)",   val: info.ampRatio, max: 2.0, txt: `${fmt(info.ampRatio, 2)} A₀`, col: "#1d4ed8" },
+          { label: "I (1 głoś.)", val: 1.0, max: 4.0, txt: "1,00 I₀", col: "#64748b" },
+          { label: "I_wyp (2)",   val: info.intRatio, max: 4.0, txt: `${fmt(info.intRatio, 2)} I₀`, col: "#7e22ce" }
+        ];
+        const rowH = (h - padT - padB) / rows.length;
+        rows.forEach((r, idx) => {
+          const y = padT + idx * rowH + rowH * 0.16;
+          const bh = rowH * 0.64;
+          gctx3.fillStyle = "#334155"; gctx3.font = "bold 10.5px sans-serif";
+          gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+          gctx3.fillText(r.label, padL - 7, y + bh * 0.5);
+
+          gctx3.fillStyle = "#e2e8f0"; gctx3.fillRect(padL, y, barW, bh);
+          gctx3.fillStyle = r.col; gctx3.fillRect(padL, y, barW * Math.min(1, r.val / r.max), bh);
+
+          gctx3.fillStyle = "#1e293b"; gctx3.textAlign = "left";
+          gctx3.fillText(r.txt, padL + barW + 5, y + bh * 0.5);
+        });
+      }
+    } else {
+      // Tryb 3: Dyfrakcja na szczelinie
+      const ratio = state.slitD / state.diffLam;
+
+      // Wykres 1: Rozklad natezenia I(theta) na odleglym ekranie (sinc^2)
+      {
+        const w = graph1.clientWidth, h = graph1.clientHeight;
+        gctx1.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const toX = (deg) => padL + ((deg + 90) / 180) * plotW;
+        const toY = (v) => padT + plotH - (v / 1.1) * plotH;
+
+        gctx1.strokeStyle = "#cbd5e1";
+        gctx1.beginPath();
+        gctx1.moveTo(padL, padT); gctx1.lineTo(padL, padT + plotH); gctx1.lineTo(padL + plotW, padT + plotH);
+        gctx1.moveTo(toX(0), padT); gctx1.lineTo(toX(0), padT + plotH);
+        gctx1.stroke();
+
+        gctx1.fillStyle = "#64748b"; gctx1.font = "10px sans-serif";
+        gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+        gctx1.fillText("1,0", padL - 4, toY(1));
+        gctx1.fillText("0", padL - 4, toY(0));
+        gctx1.textAlign = "left"; gctx1.textBaseline = "top";
+        gctx1.fillText("-90°", padL, padT + plotH + 4);
+        gctx1.textAlign = "center"; gctx1.fillText("0°", toX(0), padT + plotH + 4);
+        gctx1.textAlign = "right"; gctx1.fillText("+90°", padL + plotW, padT + plotH + 4);
+
+        gctx1.strokeStyle = "#0f766e"; gctx1.lineWidth = 2.3;
+        gctx1.beginPath();
+        for (let deg = -89; deg <= 89; deg += 1) {
+          const beta = Math.PI * ratio * Math.sin((deg * Math.PI) / 180);
+          const sinc = Math.abs(beta) < 1e-4 ? 1.0 : Math.sin(beta) / beta;
+          const px = toX(deg), py = toY(sinc * sinc);
+          if (deg === -89) gctx1.moveTo(px, py); else gctx1.lineTo(px, py);
+        }
+        gctx1.stroke();
+      }
+
+      // Wykres 2: Kat pierwszego minimum dyfrakcyjnego theta1(d/lambda)
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const rMax = 5.0;
+        const toX = (r) => padL + (r / rMax) * plotW;
+        const toY = (deg) => padT + plotH - (deg / 95) * plotH;
+
+        gctx2.fillStyle = "rgba(15, 118, 110, 0.12)";
+        gctx2.fillRect(padL, padT, toX(1.0) - padL, plotH);
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText("90°", padL - 4, toY(90));
+        gctx2.fillText("45°", padL - 4, toY(45));
+        gctx2.fillText("0°", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText("d/λ = 0", padL, padT + plotH + 4);
+        gctx2.textAlign = "right"; gctx2.fillText("5", padL + plotW, padT + plotH + 4);
+
+        gctx2.strokeStyle = "#1d4ed8"; gctx2.lineWidth = 2.3;
+        gctx2.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const r = (i / 100) * rMax;
+          const th = r <= 1.0 ? 90 : (Math.asin(1 / r) * 180) / Math.PI;
+          const px = toX(r), py = toY(th);
+          if (i === 0) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+
+        const curTh = ratio <= 1.0 ? 90 : (Math.asin(1 / ratio) * 180) / Math.PI;
+        const cx = toX(Math.min(rMax, ratio));
+        gctx2.fillStyle = "#dc2626";
+        gctx2.beginPath(); gctx2.arc(cx, toY(curTh), 4.2, 0, Math.PI * 2); gctx2.fill();
+      }
+
+      // Wykres 3: Porownanie skali d vs lambda
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 74, padR = 52, padT = 26, padB = 26;
+        const barW = w - padL - padR;
+        const maxVal = Math.max(state.slitD, state.diffLam, 2.0);
+        const rows = [
+          { label: "Szczelina d", val: state.slitD, txt: `${fmt(state.slitD, 2)} cm`, col: "#1e293b" },
+          { label: "Długość λ",   val: state.diffLam, txt: `${fmt(state.diffLam, 2)} cm`, col: "#0f766e" }
+        ];
+        const rowH = (h - padT - padB) / 2;
+        rows.forEach((r, idx) => {
+          const y = padT + idx * rowH + rowH * 0.16;
+          const bh = rowH * 0.62;
+          gctx3.fillStyle = "#334155"; gctx3.font = "bold 11px sans-serif";
+          gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+          gctx3.fillText(r.label, padL - 8, y + bh * 0.5);
+
+          gctx3.fillStyle = "#e2e8f0"; gctx3.fillRect(padL, y, barW, bh);
+          gctx3.fillStyle = r.col; gctx3.fillRect(padL, y, barW * (r.val / maxVal), bh);
+
+          gctx3.fillStyle = "#1e293b"; gctx3.textAlign = "left";
+          gctx3.fillText(r.txt, padL + barW + 6, y + bh * 0.5);
+        });
+      }
+    }
+  }
+
+  // Aktualizacja panelu wzorow, etykiet i statusow
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("lblPhi").textContent = `${state.phiDeg}° (${fmt(state.phiDeg / 360, 2)} λ)`;
+    document.getElementById("lblA1").textContent = fmt(state.A1, 2);
+    document.getElementById("lblA2").textContent = fmt(state.A2, 2);
+    document.getElementById("lblPulseW").textContent = `${fmt(state.pulseW, 2)} m`;
+    document.getElementById("lblF2D").textContent = `${fmt(state.f2D, 1)} Hz (λ = ${fmt(V_SOUND / state.f2D, 2)} m)`;
+    document.getElementById("lblSep").textContent = `${fmt(state.sep, 2)} m`;
+    document.getElementById("lblSlitD").textContent = `${fmt(state.slitD, 2)} cm`;
+    document.getElementById("lblDiffLam").textContent = `${fmt(state.diffLam, 2)} cm`;
+
+    if (state.mode === "super1d") {
+      if (state.sub1D === "harmonic") {
+        const phiRad = (state.phiDeg * Math.PI) / 180;
+        const Aw = Math.sqrt(state.A1 * state.A1 + state.A2 * state.A2 + 2 * state.A1 * state.A2 * Math.cos(phiRad));
+        const Irel = (Aw * Aw) / (state.A1 * state.A1);
+
+        eqLabel1.textContent = "1. Zasada superpozycji fal spójnych";
+        eqBox1.innerHTML =
+          `y<sub>wyp</sub>(x,t) = y<sub>1</sub> + y<sub>2</sub> &nbsp;|&nbsp; &Delta;&varphi; = <span class="eq-val">${state.phiDeg}&deg;</span> (&Delta;r = ${fmt(state.phiDeg / 360, 2)}&lambda;)`;
+
+        eqLabel2.textContent = "2. Amplituda i natężenie wypadkowe (I ∝ A²)";
+        eqBox2.innerHTML =
+          `A<sub>wyp</sub> = &radic;(A<sub>1</sub>&sup2; + A<sub>2</sub>&sup2; + 2A<sub>1</sub>A<sub>2</sub>cos&Delta;&varphi;) = <span class="eq-val">${fmt(Aw, 2)}</span><br>` +
+          `I<sub>wyp</sub> / I<sub>1</sub> = (A<sub>wyp</sub> / A<sub>1</sub>)&sup2; = <span class="eq-val">${fmt(Irel, 2)} I<sub>1</sub></span>`;
+
+        if (state.phiDeg <= 10 || state.phiDeg >= 350) {
+          note.className = "callout ok";
+          note.innerHTML = "<strong>Pułapka maturalna (4I₀, a nie 2I₀!):</strong> dodajemy amplitudy (A<sub>1</sub> + A<sub>2</sub> = 2A<sub>0</sub>), a ponieważ natężenie rośnie z kwadratem amplitudy, w punkcie wzmocnienia otrzymujemy <strong>4I<sub>0</sub></strong>!";
+          pill.className = "status-pill ok";
+          pill.textContent = `Maksymalne wzmocnienie (A = ${fmt(Aw, 2)}, I = ${fmt(Irel, 2)} I₁)`;
+        } else if (Math.abs(state.phiDeg - 180) <= 10) {
+          note.className = "callout alert";
+          note.innerHTML = "<strong>Wygaszenie destruktywne (&Delta;&varphi; = 180&deg;):</strong> fale spotykają się w przeciwfazie. Dla A<sub>1</sub> = A<sub>2</sub> fala wypadkowa znika całkowicie (A<sub>wyp</sub> = 0, I<sub>wyp</sub> = 0).";
+          pill.className = "status-pill cancel";
+          pill.textContent = `Wygaszenie (A_wyp = ${fmt(Aw, 2)}, I = ${fmt(Irel, 2)} I₁)`;
+        } else {
+          note.innerHTML = "<strong>Interferencja pośrednia:</strong> zwróć uwagę na trzeci wykres — dopiero dla &Delta;&varphi; = 90&deg; natężenie wynosi dokładnie 2I₀, a dla zgodnej fazy sięga aż 4I₀.";
+          pill.className = "status-pill warn";
+          pill.textContent = `Superpozycja (Δφ = ${state.phiDeg}°, I = ${fmt(Irel, 2)} I₁)`;
+        }
+
+        document.getElementById("mLabel1").innerHTML = "Amplituda A<sub>wyp</sub>";
+        document.getElementById("mVal1").textContent = fmt(Aw, 2);
+        document.getElementById("mLabel2").innerHTML = "Natężenie I<sub>wyp</sub>";
+        document.getElementById("mVal2").textContent = `${fmt(Irel, 2)} I₁`;
+        document.getElementById("mLabel3").innerHTML = "Równoważne &Delta;r";
+        document.getElementById("mVal3").textContent = `${fmt(state.phiDeg / 360, 2)} λ`;
+        document.getElementById("mLabel4").innerHTML = "Kąt fazowy &Delta;&varphi;";
+        document.getElementById("mVal4").textContent = `${state.phiDeg}°`;
+
+        document.getElementById("gVal1").textContent = `A_wyp = ${fmt(Aw, 2)}`;
+        document.getElementById("gVal2").textContent = fmt(Aw, 2);
+        document.getElementById("gVal3").textContent = `${fmt(Irel, 2)} I₁`;
+      } else {
+        eqLabel1.textContent = "1. Zasada niezależności przenikania się fal";
+        eqBox1.innerHTML = `y<sub>wyp</sub>(x,t) = y<sub>1</sub>(x,t) + y<sub>2</sub>(x,t) &nbsp;(impulsy po minięciu nie zmieniają kształtu!)`;
+        eqLabel2.textContent = "2. Chwilowy wynik w miejscu spotkania";
+        eqBox2.innerHTML = state.pulseSign > 0
+          ? `Zgodne znaki: w chwili nałożenia powstaje chwilowy grzbiet o wysokości <span class="eq-val">2A<sub>0</sub></span>.`
+          : `Przeciwne znaki: w chwili idealnego nałożenia sznur jest płaski (<span class="eq-val">y = 0</span>), ale energia jest w ruchu (E<sub>k</sub> &gt; 0), więc impulsy biegną dalej!`;
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Ważne zjawisko:</strong> fale nie „odbijają się” od siebie w pustej przestrzeni — po chwilowym wzmocnieniu lub wygaszeniu przenikają przez siebie bez żadnych zniekształceń.";
+        pill.className = "status-pill ok";
+        pill.textContent = state.pulseSign > 0 ? "Przenikanie zgodnych impulsów" : "Przenikanie przeciwnych impulsów";
+
+        document.getElementById("mVal1").textContent = state.pulseSign > 0 ? "max 2,00 A₀" : "min 0,00 A₀";
+        document.getElementById("mVal2").textContent = state.pulseSign > 0 ? "chwil. 4I₀" : "chwil. 0";
+        document.getElementById("mVal3").textContent = "—";
+        document.getElementById("mVal4").textContent = state.pulseSign > 0 ? "0°" : "180°";
+      }
+
+      document.getElementById("graphsTitle").textContent = "Oscyloskop w punkcie pomiarowym oraz zależność A_wyp i I_wyp od fazy";
+      document.getElementById("gTitle1").innerHTML = "Oscyloskop w x = 5 m";
+      document.getElementById("gSub1").textContent = " — y₁, y₂ i y_wyp";
+      document.getElementById("gTitle2").innerHTML = "A<sub>wyp</sub>(&Delta;&varphi;)";
+      document.getElementById("gSub2").textContent = " — amplituda wypadkowa";
+      document.getElementById("gTitle3").innerHTML = "I<sub>wyp</sub>(&Delta;&varphi;) / I<sub>1</sub>";
+      document.getElementById("gSub3").textContent = " — pułapka 4I₀";
+      document.getElementById("graphStatus").innerHTML = "I &prop; A&sup2;";
+    } else if (state.mode === "interf2d") {
+      const info = computeInterf2DAt(state.pX, state.pY);
+      const frac = info.ratio - Math.floor(info.ratio);
+      const isMax = !state.antiPhase ? (frac < 0.08 || frac > 0.92) : (Math.abs(frac - 0.5) < 0.08);
+      const isMin = !state.antiPhase ? (Math.abs(frac - 0.5) < 0.08) : (frac < 0.08 || frac > 0.92);
+
+      eqLabel1.textContent = "1. Różnica dróg geometrycznych do mikrofonu P";
+      eqBox1.innerHTML =
+        `&Delta;r = |r<sub>2</sub> &minus; r<sub>1</sub>| = |${fmt(info.r2, 2)} &minus; ${fmt(info.r1, 2)}| = <span class="eq-val">${fmt(info.dr, 2)} m</span><br>` +
+        `&Delta;r / &lambda; = ${fmt(info.dr, 2)} / ${fmt(info.lam, 2)} = <span class="eq-val">${fmt(info.ratio, 2)} &lambda;</span> &nbsp;(f = ${fmt(state.f2D, 1)} Hz)`;
+
+      eqLabel2.textContent = "2. Amplituda i natężenie w punkcie P (względem 1 głośnika)";
+      eqBox2.innerHTML =
+        `A<sub>wyp</sub> = <span class="eq-val">${fmt(info.ampRatio, 2)} A<sub>0</sub></span> &nbsp;&rArr;&nbsp; ` +
+        `I<sub>wyp</sub> = (A<sub>wyp</sub>/A<sub>0</sub>)&sup2; I<sub>0</sub> = <span class="eq-val">${fmt(info.intRatio, 2)} I<sub>0</sub></span>`;
+
+      if (isMax) {
+        note.className = "callout ok";
+        note.innerHTML = state.antiPhase
+          ? `<strong>Wzmocnienie przy źródłach w przeciwfazie (&Delta;r = ${fmt(info.ratio, 2)}&lambda;):</strong> różnica dróg półcałkowita kompensuje początkową przeciwfazę głośników, dając <strong>4I<sub>0</sub></strong>!`
+          : `<strong>Maksymalne wzmocnienie (&Delta;r = ${fmt(info.ratio, 2)}&lambda; &approx; n&lambda;):</strong> fale docierają do mikrofonu w zgodnej fazie — amplituda podwaja się (2A<sub>0</sub>), a natężenie rośnie czterokrotnie (<strong>4I<sub>0</sub></strong>)!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `WZMOCNIENIE w P: Δr = ${fmt(info.ratio, 2)}λ → I = ${fmt(info.intRatio, 2)} I₀`;
+      } else if (isMin) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Maksymalne wygaszenie (&Delta;r = ${fmt(info.ratio, 2)}&lambda;):</strong> fale docierają do mikrofonu w przeciwfazie i znoszą się wzajemnie — w punkcie P panuje cisza (I &approx; 0)!`;
+        pill.className = "status-pill cancel";
+        pill.textContent = `WYGASZENIE w P: Δr = ${fmt(info.ratio, 2)}λ → I ≈ 0`;
+      } else {
+        note.innerHTML = "<strong>Punkt pośredni:</strong> przeciągnij mikrofon <strong>P</strong> na białą hiperbolę wzmocnień (I = 4I₀) lub czerwoną przerywaną linię wygaszeń (I = 0).";
+        pill.className = "status-pill warn";
+        pill.textContent = `Mikrofon P: Δr = ${fmt(info.ratio, 2)}λ → I = ${fmt(info.intRatio, 2)} I₀`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Amplituda w P";
+      document.getElementById("mVal1").textContent = `${fmt(info.ampRatio, 2)} A₀`;
+      document.getElementById("mLabel2").innerHTML = "Natężenie w P";
+      document.getElementById("mVal2").textContent = `${fmt(info.intRatio, 2)} I₀`;
+      document.getElementById("mLabel3").innerHTML = "Różnica dróg &Delta;r / &lambda;";
+      document.getElementById("mVal3").textContent = `${fmt(info.ratio, 2)} λ`;
+      document.getElementById("mLabel4").innerHTML = "Długość fali &lambda;";
+      document.getElementById("mVal4").textContent = `${fmt(info.lam, 2)} m`;
+
+      document.getElementById("graphsTitle").textContent = "Oscyloskop mikrofonu P, przekrój pasm I(y) oraz porównanie 1 vs 2 głośniki";
+      document.getElementById("gTitle1").innerHTML = "Oscyloskop w P";
+      document.getElementById("gSub1").textContent = " — y₁, y₂ oraz y_wyp";
+      document.getElementById("gVal1").textContent = `A = ${fmt(info.ampRatio, 2)} A₀`;
+      document.getElementById("gTitle2").innerHTML = "Profil I(y) / I<sub>0</sub>";
+      document.getElementById("gSub2").textContent = ` — przekrój w x = ${fmt(state.pX, 1)} m`;
+      document.getElementById("gVal2").textContent = `I = ${fmt(info.intRatio, 2)} I₀`;
+      document.getElementById("gTitle3").innerHTML = "1 głośnik vs 2 głośniki";
+      document.getElementById("gSub3").textContent = " — w punkcie P";
+      document.getElementById("gVal3").textContent = `${fmt(info.intRatio, 2)}×`;
+      document.getElementById("graphStatus").innerHTML = `Δr = ${fmt(info.dr, 2)} m, λ = ${fmt(info.lam, 2)} m`;
+    } else {
+      // Tryb 3: Dyfrakcja na szczelinie
+      const ratio = state.slitD / state.diffLam;
+      const th1 = ratio <= 1.0 ? 90 : (Math.asin(1 / ratio) * 180) / Math.PI;
+
+      eqLabel1.textContent = "1. Kryterium siły dyfrakcji (stosunek d / λ)";
+      eqBox1.innerHTML =
+        `d / &lambda; = ${fmt(state.slitD, 2)} / ${fmt(state.diffLam, 2)} = <span class="eq-val">${fmt(ratio, 2)}</span>`;
+
+      eqLabel2.textContent = "2. Rozbieżność wiązki za szczeliną (pierwsze minimum sin θ₁ = λ / d)";
+      eqBox2.innerHTML = ratio <= 1.0
+        ? `d &le; &lambda; &rArr; brak minimów bocznych! Cała wiązka rozchodzi się szeroko (<strong>&theta;<sub>1</sub> = 90&deg;</strong>) jak z punktu.`
+        : `sin(&theta;<sub>1</sub>) = &lambda; / d = ${fmt(1 / ratio, 3)} &rArr; &theta;<sub>1</sub> = <span class="eq-val">${fmt(th1, 1)}&deg;</span>`;
+
+      if (ratio <= 1.15) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Silna dyfrakcja (d &lesssim; &lambda;):</strong> szczelina zachowuje się zgodnie z zasadą Huygensa jak punktowe źródło fali kolistej — fala wyraźnie wnika w obszar cienia geometrycznego!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Silna dyfrakcja: d / λ = ${fmt(ratio, 2)} (fala kolista)`;
+      } else if (ratio >= 3.0) {
+        note.className = "callout";
+        note.innerHTML = "<strong>Słaba dyfrakcja (d &gg; &lambda;):</strong> fala przechodzi za szczelinę niemal prostoliniowo z wyraźnym cieniem geometrycznym; lekkie ugięcie widać tylko przy krawędziach przesłony.";
+        pill.className = "status-pill warn";
+        pill.textContent = `Słabe ugięcie: d / λ = ${fmt(ratio, 2)} (cień geometryczny)`;
+      } else {
+        note.innerHTML = "<strong>Dyfrakcja pośrednia:</strong> wiązka rozszerza się za szczeliną i pojawiają się boczne prążki dyfrakcyjne (zobacz wykres I(&theta;) poniżej).";
+        pill.className = "status-pill warn";
+        pill.textContent = `Dyfrakcja pośrednia: d / λ = ${fmt(ratio, 2)}`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Stosunek d / &lambda;";
+      document.getElementById("mVal1").textContent = fmt(ratio, 2);
+      document.getElementById("mLabel2").innerHTML = "Kąt rozbieżności &theta;<sub>1</sub>";
+      document.getElementById("mVal2").textContent = ratio <= 1.0 ? "90° (pełny)" : `${fmt(th1, 1)}°`;
+      document.getElementById("mLabel3").innerHTML = "Szerokość szczeliny d";
+      document.getElementById("mVal3").textContent = `${fmt(state.slitD, 2)} cm`;
+      document.getElementById("mLabel4").innerHTML = "Długość fali &lambda;";
+      document.getElementById("mVal4").textContent = `${fmt(state.diffLam, 2)} cm`;
+
+      document.getElementById("graphsTitle").textContent = "Rozkład kątowy natężenia dyfrakcyjnego oraz szerokość wiązki w funkcji d / λ";
+      document.getElementById("gTitle1").innerHTML = "Natężenie I(&theta;) / I<sub>max</sub>";
+      document.getElementById("gSub1").textContent = " — rozkład na ekranie";
+      document.getElementById("gVal1").textContent = ratio <= 1 ? "szeroki łuk" : `θ₁ = ±${fmt(th1, 0)}°`;
+      document.getElementById("gTitle2").innerHTML = "Kąt rozbieżności &theta;<sub>1</sub>(d/&lambda;)";
+      document.getElementById("gSub2").textContent = " — sin θ₁ = λ / d";
+      document.getElementById("gVal2").textContent = `${fmt(th1, 1)}°`;
+      document.getElementById("gTitle3").innerHTML = "Skala: d vs &lambda;";
+      document.getElementById("gSub3").textContent = " — warunek silnego ugięcia";
+      document.getElementById("gVal3").textContent = `d/λ = ${fmt(ratio, 2)}`;
+      document.getElementById("graphStatus").textContent = ratio <= 1.15 ? "Reżim dyfrakcji falowej (d ≲ λ)" : "Reżim optyki geometrycznej (d > λ)";
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        fieldDirty = true;
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const is1D = state.mode === "super1d";
+    const is2D = state.mode === "interf2d";
+    const isDiff = state.mode === "diffraction";
+
+    document.getElementById("ctrlSuper1D").style.display = is1D ? "block" : "none";
+    document.getElementById("ctrlInterf2D").style.display = is2D ? "block" : "none";
+    document.getElementById("ctrlDiff").style.display = isDiff ? "block" : "none";
+
+    document.getElementById("groupHarmonic").style.display = state.sub1D === "harmonic" ? "block" : "none";
+    document.getElementById("groupPulses").style.display = state.sub1D === "pulses" ? "block" : "none";
+
+    document.getElementById("wrapChkComponents").style.display = is1D ? "inline-flex" : "none";
+    document.getElementById("wrapChkIntensityMap").style.display = !is1D ? "inline-flex" : "none";
+    document.getElementById("wrapChkHyperbolas").style.display = is2D ? "inline-flex" : "none";
+    document.getElementById("wrapChkRays2D").style.display = is2D ? "inline-flex" : "none";
+    document.getElementById("wrapChkShadow").style.display = isDiff ? "inline-flex" : "none";
+
+    const hints = {
+      super1d: state.sub1D === "harmonic"
+        ? "Zmieniaj przesunięcie fazowe Δφ i obserwuj, jak amplituda wypadkowa zmienia się od 2A₀ do 0, a natężenie od 4I₀ do 0."
+        : "Obserwuj przenikanie się dwóch impulsów — po chwilowym wzmocnieniu lub wygaszeniu każdy z nich biegnie dalej bez zmian.",
+      interf2d: "Chwyć myszką biały mikrofon P i przesuwaj go po planszy! Zobaczysz na żywo r₁, r₂, Δr / λ oraz przejście między 4I₀ a ciszą.",
+      diffraction: "Zmniejszaj szerokość szczeliny d względem długości fali λ i obserwuj, kiedy fala zaczyna mocno wnikać w cień geometryczny."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    btnSubHarmonic.classList.toggle("active", state.sub1D === "harmonic");
+    btnSubPulses.classList.toggle("active", state.sub1D === "pulses");
+    btnPulseSame.classList.toggle("active", state.pulseSign > 0);
+    btnPulseOpp.classList.toggle("active", state.pulseSign < 0);
+    btnSrcInPhase.classList.toggle("active", !state.antiPhase);
+    btnSrcAntiPhase.classList.toggle("active", state.antiPhase);
+
+    slPhi.value = state.phiDeg;
+    slA1.value = state.A1;
+    slA2.value = state.A2;
+    slPulseW.value = state.pulseW;
+    slF2D.value = state.f2D;
+    slSep.value = state.sep;
+    slSlitD.value = state.slitD;
+    slDiffLam.value = state.diffLam;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow w gornym pasku
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      fieldDirty = true;
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Podtryby i przelaczniki
+  btnSubHarmonic.addEventListener("click", () => { state.sub1D = "harmonic"; syncControlsVisibility(); refreshAll(); });
+  btnSubPulses.addEventListener("click", () => { state.sub1D = "pulses"; state.pulsePhase = 0; syncControlsVisibility(); refreshAll(); });
+  btnPulseSame.addEventListener("click", () => { state.pulseSign = 1; state.pulsePhase = 0; syncControlsVisibility(); refreshAll(); });
+  btnPulseOpp.addEventListener("click", () => { state.pulseSign = -1; state.pulsePhase = 0; syncControlsVisibility(); refreshAll(); });
+  btnSrcInPhase.addEventListener("click", () => { state.antiPhase = false; fieldDirty = true; syncControlsVisibility(); refreshAll(); });
+  btnSrcAntiPhase.addEventListener("click", () => { state.antiPhase = true; fieldDirty = true; syncControlsVisibility(); refreshAll(); });
+
+  // Zdarzenia suwakow
+  slPhi.addEventListener("input", () => { state.phiDeg = parseFloat(slPhi.value); refreshAll(); });
+  slA1.addEventListener("input", () => { state.A1 = parseFloat(slA1.value); refreshAll(); });
+  slA2.addEventListener("input", () => { state.A2 = parseFloat(slA2.value); refreshAll(); });
+  slPulseW.addEventListener("input", () => { state.pulseW = parseFloat(slPulseW.value); refreshAll(); });
+
+  slF2D.addEventListener("input", () => { state.f2D = parseFloat(slF2D.value); fieldDirty = true; refreshAll(); });
+  slSep.addEventListener("input", () => { state.sep = parseFloat(slSep.value); fieldDirty = true; refreshAll(); });
+  slSlitD.addEventListener("input", () => { state.slitD = parseFloat(slSlitD.value); fieldDirty = true; refreshAll(); });
+  slDiffLam.addEventListener("input", () => { state.diffLam = parseFloat(slDiffLam.value); fieldDirty = true; refreshAll(); });
+
+  [chkComponents, chkIntensityMap, chkHyperbolas, chkRays2D, chkShadow].forEach((el) => {
+    el.addEventListener("change", renderScene);
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Zamróź czas (Pauza)" : "Wznów ruch";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.time = 0;
+    state.pulsePhase = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Przeciaganie mikrofonu P myszka w trybie Interferencja 2D
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverProbe(mx, my) {
+    if (state.mode !== "interf2d") return false;
+    const px = (state.pX / WORLD_W) * canvas.clientWidth;
+    const py = (state.pY / WORLD_H) * canvas.clientHeight;
+    return Math.hypot(mx - px, my - py) < 28;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverProbe(pos.x, pos.y)) {
+      draggingProbe = true;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    } else if (state.mode === "interf2d") {
+      // Klikniecie w dowolne miejsce planszy przestawia mikrofon P
+      state.pX = Math.max(SRC_X + 0.5, Math.min(WORLD_W - 0.3, (pos.x / canvas.clientWidth) * WORLD_W));
+      state.pY = Math.max(0.3, Math.min(WORLD_H - 0.3, (pos.y / canvas.clientHeight) * WORLD_H));
+      draggingProbe = true;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+      refreshAll();
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingProbe) {
+      canvas.style.cursor = isOverProbe(pos.x, pos.y) ? "grab" : (state.mode === "interf2d" ? "crosshair" : "default");
+      return;
+    }
+    state.pX = Math.max(SRC_X + 0.5, Math.min(WORLD_W - 0.3, (pos.x / canvas.clientWidth) * WORLD_W));
+    state.pY = Math.max(0.3, Math.min(WORLD_H - 0.3, (pos.y / canvas.clientHeight) * WORLD_H));
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingProbe = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+      state.time += dt;
+
+      if (state.mode === "super1d" && state.sub1D === "pulses") {
+        state.pulsePhase = (state.pulsePhase + dt * 0.28) % 1.0;
+      }
+
+      renderScene();
+      if (state.mode !== "diffraction") {
+        if (state.mode === "super1d") {
+          const effPhi = state.sub1D === "harmonic" ? (state.phiDeg * Math.PI) / 180 : (state.pulseSign > 0 ? 0 : Math.PI);
+          drawOscilloscope(graph1, gctx1, state.sub1D === "harmonic" ? state.A1 : 1, state.sub1D === "harmonic" ? state.A2 : 1, effPhi);
+        } else {
+          const info = computeInterf2DAt(state.pX, state.pY);
+          drawOscilloscope(graph1, gctx1, 1.0, 1.0, info.dPhi);
+        }
+      }
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.super1d[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

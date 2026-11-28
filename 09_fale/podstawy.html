@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fale mechaniczne — Podstawy, y(x) vs y(t) i zwrot prędkości</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 490px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .dir-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .dir-btn {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .dir-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 zsynchronizowane wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Fale mechaniczne: Podstawy ruchu falowego, y(x) oraz y(t)</h1>
+        <p>Fale poprzeczne i podłużne, zależność &lambda; = v / f, zamrażanie czasu vs przestrzeni oraz zwrot prędkości punktu ośrodka</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu wizualizacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu symulacji fal">
+      <button type="button" class="mode-btn active" data-mode="transverse">
+        <span class="mode-name">1. Fala poprzeczna (sznur)</span>
+        <span class="mode-formula">drgania &perp; v &nbsp;|&nbsp; v = &lambda; / T = &lambda;&middot;f</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="longitudinal">
+        <span class="mode-name">2. Fala podłużna (dźwięk w powietrzu)</span>
+        <span class="mode-formula">drgania &parallel; v &nbsp;|&nbsp; zagęszczenia i rozrzedzenia</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="compare">
+        <span class="mode-name">3. Pułapka CKE: zwrot v<sub>y</sub> i faza (P<sub>1</sub>, P<sub>2</sub>)</span>
+        <span class="mode-formula">duch fali (t + &Delta;t) &nbsp;|&nbsp; &Delta;&varphi; = 2&pi;&middot;&Delta;x / &lambda;</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji fali -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Fala w ruchu</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Chwyć myszką czerwony punkt <strong>P</strong>, aby przesunąć go wzdłuż osi x. Kliknij „Zamróź czas”, aby odczytać &lambda;.</span>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Fala w chwili t</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Chwila t + &Delta;t</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>v<sub>drg</sub> cząsteczki</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Zamróź czas (Pauza)</button>
+      <button id="btnStep">Krok +&Delta;t</button>
+      <button id="btnReset" class="danger">Resetuj (t = 0)</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkVel" checked> Wektor prędkości drgań cząsteczki</label>
+      <label id="wrapChkGhost"><input type="checkbox" id="chkGhost"> Duch fali (chwila t + &Delta;t)</label>
+      <label><input type="checkbox" id="chkLambda" checked> Zaznacz długość fali &lambda;</label>
+      <label id="wrapChkPressure" style="display:none;"><input type="checkbox" id="chkPressure" checked> Mapa zagęszczeń (ciśnienie)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label">1. Związek między źródłem (f), ośrodkiem (v) i długością fali (&lambda;)</div>
+        <div class="eq-math" id="eqWave">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Równanie fali i stan punktu P</div>
+        <div class="eq-math" id="eqPoint">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Długość fali &lambda;</div>
+          <div class="metric-val" id="mVal1">4,00 m</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Okres drgań T</div>
+          <div class="metric-val" id="mVal2">2,00 s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Prędkość drgań P (v<sub>drg</sub>)</div>
+          <div class="metric-val" id="mVal3">0,00 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Maks. prędkość drgań v<sub>max</sub></div>
+          <div class="metric-val" id="mVal4">2,51 m/s</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry źródła i ośrodka</h2>
+
+      <div class="control-row" style="margin-bottom:5px;">
+        <span>Kierunek rozchodzenia się fali</span>
+      </div>
+      <div class="dir-switch">
+        <button type="button" class="dir-btn active" id="btnDirRight">W prawo (+x) &rarr;</button>
+        <button type="button" class="dir-btn" id="btnDirLeft">&larr; W lewo (&minus;x)</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slF">Częstotliwość źródła f</label>
+          <strong id="lblF">0,50 Hz (T = 2,00 s)</strong>
+        </div>
+        <input type="range" id="slF" min="0.20" max="2.00" step="0.05" value="0.50">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slV">Prędkość fali w ośrodku v</label>
+          <strong id="lblV">2,0 m/s (&lambda; = 4,00 m)</strong>
+        </div>
+        <input type="range" id="slV" min="0.6" max="5.0" step="0.1" value="2.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slA">Amplituda drgań A</label>
+          <strong id="lblA">0,80 m</strong>
+        </div>
+        <input type="range" id="slA" min="0.20" max="1.20" step="0.05" value="0.80">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slXp" id="lblXpTitle">Położenie punktu P (x<sub>P</sub>)</label>
+          <strong id="lblXp">2,50 m</strong>
+        </div>
+        <input type="range" id="slXp" min="0.5" max="9.5" step="0.1" value="2.5">
+      </div>
+
+      <div class="control-group" id="groupXp2" style="display:none;">
+        <div class="control-row">
+          <label for="slXp2">Położenie punktu P<sub>2</sub> (x<sub>2</sub>)</label>
+          <strong id="lblXp2">6,50 m</strong>
+        </div>
+        <input type="range" id="slXp2" min="0.5" max="9.5" step="0.1" value="6.5">
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" style="margin:0;">Wykres przestrzenny y(x), wykres czasowy y(t) oraz prędkość drgań cząsteczki</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">y(x) dla t = const</span>
+            <span class="graph-box-sub"> &mdash; zdjęcie fali (widać &lambda;)</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--accent);">&lambda; = 4,00 m</span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">y(t) dla x = x<sub>P</sub></span>
+            <span class="graph-box-sub"> &mdash; historia punktu P (widać T)</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--blue);">T = 2,00 s</span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">v<sub>drg</sub>(t) punktu P [m/s]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; nie myl ze stałą prędkością fali v!</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--green);">0,00 m/s</span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i kontrolek
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnDirRight = document.getElementById("btnDirRight");
+  const btnDirLeft = document.getElementById("btnDirLeft");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStep = document.getElementById("btnStep");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slF = document.getElementById("slF");
+  const slV = document.getElementById("slV");
+  const slA = document.getElementById("slA");
+  const slXp = document.getElementById("slXp");
+  const slXp2 = document.getElementById("slXp2");
+  const groupXp2 = document.getElementById("groupXp2");
+
+  const chkVel = document.getElementById("chkVel");
+  const chkGhost = document.getElementById("chkGhost");
+  const chkLambda = document.getElementById("chkLambda");
+  const chkPressure = document.getElementById("chkPressure");
+
+  const X_MAX = 10.0; // Dlugosc widocznego obszaru osi x [m]
+
+  // Stan symulacji w jednostkach SI
+  const state = {
+    mode: "transverse", // "transverse" | "longitudinal" | "compare"
+    dir: 1,             // +1 = bieg w prawo (+x), -1 = bieg w lewo (-x)
+    f: 0.50,
+    v: 2.0,
+    A: 0.80,
+    xP: 2.5,
+    xP2: 6.5,
+    time: 0,
+    running: true,
+    timeScale: 1.0
+  };
+
+  let dragTarget = null; // "p1" | "p2" | null
+  let lastTimestamp = null;
+
+  // Formatowanie liczb w polskiej notacji dziesietnej
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Parametry pochodne fali: okres T, dlugosc lambda, maks. predkosc drgan
+  function getWaveParams() {
+    const T = 1.0 / state.f;
+    const lambda = state.v / state.f;
+    const omega = 2 * Math.PI * state.f;
+    const k = (2 * Math.PI) / lambda;
+    const vMaxOsc = omega * state.A;
+    return { T, lambda, omega, k, vMaxOsc };
+  }
+
+  // Faza fali phi(x, t) = 2*pi*(x/lambda - dir * t/T)
+  function wavePhase(x, t) {
+    const { T, lambda } = getWaveParams();
+    return 2 * Math.PI * (x / lambda - state.dir * (t / T));
+  }
+
+  // Wychylenie punktu osrodka y(x, t)
+  function waveDisp(x, t) {
+    return state.A * Math.sin(wavePhase(x, t));
+  }
+
+  // Predkosc drgan punktu osrodka dy/dt
+  function waveOscVel(x, t) {
+    const { omega } = getWaveParams();
+    return -state.dir * omega * state.A * Math.cos(wavePhase(x, t));
+  }
+
+  // Wzgledna zmiana gestosci (zageszczenie > 0, rozrzedzenie < 0) w fali podluznej
+  function waveCompression(x, t) {
+    return -Math.cos(wavePhase(x, t));
+  }
+
+  // Presety dydaktyczne dopasowane do trybow
+  const modePresets = {
+    transverse: [
+      { label: "Domyślna (λ = 4 m, T = 2 s)", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.80; state.dir = 1; state.xP = 2.5; } },
+      { label: "2× wyższe f (λ spada 2×)", apply: () => { state.f = 1.00; state.v = 2.0; state.A = 0.80; state.dir = 1; } },
+      { label: "2× szybszy ośrodek (λ rośnie 2×)", apply: () => { state.f = 0.50; state.v = 4.0; state.A = 0.80; state.dir = 1; } }
+    ],
+    longitudinal: [
+      { label: "Klasyczna fala (λ = 4 m)", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.85; state.dir = 1; state.xP = 3.0; } },
+      { label: "Wysoki ton (krótsze λ)", apply: () => { state.f = 0.90; state.v = 2.0; state.A = 0.80; state.dir = 1; } },
+      { label: "Fala biegnąca w lewo", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.85; state.dir = -1; } }
+    ],
+    compare: [
+      { label: "Zgodna faza (Δx = λ)", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.80; state.dir = 1; state.xP = 2.0; state.xP2 = 6.0; state.time = 0; state.running = false; } },
+      { label: "Przeciwfaza (Δx = ½λ)", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.80; state.dir = 1; state.xP = 2.0; state.xP2 = 4.0; state.time = 0; state.running = false; } },
+      { label: "Pułapka CKE: kierunek w lewo", apply: () => { state.f = 0.50; state.v = 2.0; state.A = 0.80; state.dir = -1; state.xP = 2.0; state.xP2 = 5.0; state.time = 0; state.running = false; } }
+    ]
+  };
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(targetCtx, x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.6) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+
+    const angle = Math.atan2(dy, dx);
+    const hl = Math.min(11, Math.max(6, len * 0.25));
+
+    targetCtx.save();
+    targetCtx.strokeStyle = color;
+    targetCtx.fillStyle = color;
+    targetCtx.lineWidth = lineWidth;
+    targetCtx.lineCap = "round";
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(x1, y1);
+    targetCtx.lineTo(x2 - Math.cos(angle) * hl * 0.65, y2 - Math.sin(angle) * hl * 0.65);
+    targetCtx.stroke();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(x2, y2);
+    targetCtx.lineTo(x2 - hl * Math.cos(angle - 0.5), y2 - hl * Math.sin(angle - 0.5));
+    targetCtx.lineTo(x2 - hl * Math.cos(angle + 0.5), y2 - hl * Math.sin(angle + 0.5));
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    if (label) {
+      targetCtx.font = "bold 11.5px sans-serif";
+      const nx = -Math.sin(angle) * side;
+      const ny = Math.cos(angle) * side;
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      targetCtx.fillText(label, (x1 + x2) * 0.5 + nx * 16, (y1 + y2) * 0.5 + ny * 16);
+    }
+    targetCtx.restore();
+  }
+
+  // Rysowanie dwustronnej klamry wymiarowej (np. dla lambda lub T)
+  function drawSpanArrow(targetCtx, x1, x2, y, label, color = "#dc2626", labelDy = -10) {
+    if (Math.abs(x2 - x1) < 12) return;
+    targetCtx.save();
+    targetCtx.strokeStyle = color;
+    targetCtx.fillStyle = color;
+    targetCtx.lineWidth = 1.8;
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(x1, y);
+    targetCtx.lineTo(x2, y);
+    targetCtx.stroke();
+
+    const hl = 6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(x1, y);
+    targetCtx.lineTo(x1 + hl, y - 3.5);
+    targetCtx.lineTo(x1 + hl, y + 3.5);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(x2, y);
+    targetCtx.lineTo(x2 - hl, y - 3.5);
+    targetCtx.lineTo(x2 - hl, y + 3.5);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.font = "bold 11.5px sans-serif";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText(label, (x1 + x2) * 0.5, y + labelDy);
+    targetCtx.restore();
+  }
+
+  // Geometria glownej osi x na plotnie
+  function getSceneGeom() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const padL = 46, padR = 24;
+    const plotW = w - padL - padR;
+    const toX = (x) => padL + (x / X_MAX) * plotW;
+    const fromX = (px) => ((px - padL) / plotW) * X_MAX;
+    return { w, h, padL, padR, plotW, toX, fromX };
+  }
+
+  // Znalezienie dwoch sasiadujacych grzbietow widocznych w [0, X_MAX]
+  function findVisibleCrests(t, phaseOffset = Math.PI / 2) {
+    const { T, lambda } = getWaveParams();
+    const shift = state.dir * (t / T);
+    const nStart = Math.floor(-shift - phaseOffset / (2 * Math.PI)) - 1;
+    const crests = [];
+    for (let n = nStart; n < nStart + 25; n++) {
+      const x = lambda * (shift + phaseOffset / (2 * Math.PI) + n);
+      if (x >= 0.15 && x <= X_MAX - 0.15) crests.push(x);
+    }
+    return crests;
+  }
+
+  // Render Trybu 1 (Poprzeczna) oraz Trybu 3 (Pulapka CKE z P1 i P2)
+  function renderTransverseOrCompare() {
+    const g = getSceneGeom();
+    const { T, lambda, vMaxOsc } = getWaveParams();
+    const isCompare = state.mode === "compare";
+    const midY = g.h * 0.53;
+    const yScale = Math.min(g.h * 0.25, 105) / 1.2;
+
+    // Os pozioma x z podzialka co 1 m
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(g.padL, midY);
+    ctx.lineTo(g.padL + g.plotW, midY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let m = 0; m <= X_MAX; m++) {
+      const px = g.toX(m);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(px, 38);
+      ctx.lineTo(px, g.h - 26);
+      ctx.stroke();
+      ctx.fillText(`${m} m`, px, g.h - 20);
+    }
+
+    // Etykiety osi pionowej y
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`+${fmt(state.A, 1)}`, g.padL - 6, midY - state.A * yScale);
+    ctx.fillText("0", g.padL - 6, midY);
+    ctx.fillText(`-${fmt(state.A, 1)}`, g.padL - 6, midY + state.A * yScale);
+    ctx.restore();
+
+    // Strzalka kierunku rozchodzenia sie fali u gory
+    const vxMid = g.w * 0.52;
+    drawArrow(
+      ctx,
+      vxMid - state.dir * 38, 28,
+      vxMid + state.dir * 38, 28,
+      "#0f766e",
+      `Kierunek fali v = ${fmt(state.v, 1)} m/s`,
+      -1, 2.4
+    );
+
+    // Opcjonalny duch fali w chwili t + dt (krok 8% okresu)
+    if (chkGhost.checked) {
+      const dtGhost = T * 0.08;
+      ctx.save();
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const x = (i / 200) * X_MAX;
+        const px = g.toX(x);
+        const py = midY - waveDisp(x, state.time + dtGhost) * yScale;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ciagla krzywa fali w biezacej chwili t
+    ctx.save();
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 220; i++) {
+      const x = (i / 220) * X_MAX;
+      const px = g.toX(x);
+      const py = midY - waveDisp(x, state.time) * yScale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Czasteczki osrodka w rownych odstepach x
+    const count = 41;
+    for (let i = 0; i < count; i++) {
+      const x = (i / (count - 1)) * X_MAX;
+      const px = g.toX(x);
+      const py = midY - waveDisp(x, state.time) * yScale;
+      ctx.fillStyle = "rgba(15, 118, 110, 0.25)";
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Zaznaczenie dlugosci fali lambda miedzy dwoma sasiednimi grzbietami
+    if (chkLambda.checked) {
+      const crests = findVisibleCrests(state.time, Math.PI / 2);
+      if (crests.length >= 2) {
+        const c1 = crests[0];
+        const c2 = crests[1];
+        const yCrest = midY - state.A * yScale;
+        ctx.save();
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(g.toX(c1), yCrest); ctx.lineTo(g.toX(c1), yCrest - 20);
+        ctx.moveTo(g.toX(c2), yCrest); ctx.lineTo(g.toX(c2), yCrest - 20);
+        ctx.stroke();
+        ctx.restore();
+        drawSpanArrow(ctx, g.toX(c1), g.toX(c2), yCrest - 16, `λ = ${fmt(lambda, 2)} m`, "#dc2626", -10);
+      }
+    }
+
+    // Rysowanie sledzonego punktu P1 lub P2 z torem drgan i wektorem v_y
+    function drawTrackedPoint(xVal, color, label) {
+      const px = g.toX(xVal);
+      const yVal = waveDisp(xVal, state.time);
+      const py = midY - yVal * yScale;
+      const vy = waveOscVel(xVal, state.time);
+
+      // Pionowy tor drgan punktu
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(px, midY - state.A * yScale - 6);
+      ctx.lineTo(px, midY + state.A * yScale + 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Wektor predkosci drgan czasteczki v_y
+      if (chkVel.checked) {
+        const vNorm = vMaxOsc > 1e-6 ? vy / vMaxOsc : 0;
+        const vLenPx = vNorm * 56;
+        if (Math.abs(vLenPx) > 4) {
+          const dirTxt = vy > 0 ? "↑" : "↓";
+          drawArrow(ctx, px, py, px, py - vLenPx, "#15803d", `v_y ${dirTxt}`, 1, 2.8);
+        } else {
+          ctx.save();
+          ctx.fillStyle = "#15803d";
+          ctx.font = "bold 10.5px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("v_y = 0", px + 11, py);
+          ctx.restore();
+        }
+      }
+
+      // Znacznik punktu
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, px, py);
+      ctx.restore();
+    }
+
+    // Klamra roznicy polozen Delta x w trybie 3
+    if (isCompare) {
+      const dx = Math.abs(state.xP2 - state.xP);
+      const ySpan = midY + state.A * yScale + 24;
+      drawSpanArrow(
+        ctx,
+        g.toX(Math.min(state.xP, state.xP2)),
+        g.toX(Math.max(state.xP, state.xP2)),
+        ySpan,
+        `Δx = ${fmt(dx, 2)} m = ${fmt(dx / lambda, 2)}·λ`,
+        "#7e22ce",
+        13
+      );
+      drawTrackedPoint(state.xP2, "#1d4ed8", "P₂");
+    }
+
+    drawTrackedPoint(state.xP, "#dc2626", isCompare ? "P₁" : "P");
+  }
+
+  // Render Trybu 2: Fala podluzna (rura z czasteczkami + wykres Delta x i cisnienia)
+  function renderLongitudinal() {
+    const g = getSceneGeom();
+    const { lambda, vMaxOsc } = getWaveParams();
+
+    const tubeTop = 44;
+    const tubeH = g.h * 0.44;
+    const tubeBot = tubeTop + tubeH;
+    const tubeMidY = tubeTop + tubeH * 0.5;
+
+    // Strzalka kierunku fali u gory
+    const vxMid = g.w * 0.52;
+    drawArrow(
+      ctx,
+      vxMid - state.dir * 38, 22,
+      vxMid + state.dir * 38, 22,
+      "#0f766e",
+      `Kierunek fali dźwiękowej v = ${fmt(state.v, 1)} m/s`,
+      -1, 2.3
+    );
+
+    // Mapa gestosci (zageszczenia i rozrzedzenia) w tle rury
+    if (chkPressure.checked) {
+      const strips = 120;
+      const stripW = g.plotW / strips;
+      for (let i = 0; i < strips; i++) {
+        const x = ((i + 0.5) / strips) * X_MAX;
+        const comp = waveCompression(x, state.time);
+        if (comp > 0) {
+          ctx.fillStyle = `rgba(15, 118, 110, ${(comp * 0.24).toFixed(3)})`;
+        } else {
+          ctx.fillStyle = `rgba(217, 119, 6, ${(-comp * 0.14).toFixed(3)})`;
+        }
+        ctx.fillRect(g.padL + i * stripW, tubeTop, stripW + 0.6, tubeH);
+      }
+    }
+
+    // Obrys rury
+    ctx.save();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(g.padL, tubeTop, g.plotW, tubeH);
+    ctx.restore();
+
+    // Ograniczenie wizualnego wychylenia poziomego, by czasteczki nie przechodzily przez siebie
+    const visAmpM = Math.min(0.115 * lambda, 0.26 * state.A);
+    const cols = 46;
+    const rows = 5;
+
+    for (let r = 0; r < rows; r++) {
+      const yRow = tubeTop + ((r + 0.85) / (rows + 0.7)) * tubeH;
+      for (let c = 0; c < cols; c++) {
+        const x0 = ((c + 0.5) / cols) * X_MAX;
+        const disp = visAmpM * Math.sin(wavePhase(x0, state.time));
+        const xCur = x0 + disp;
+        if (xCur < 0.05 || xCur > X_MAX - 0.05) continue;
+        const px = g.toX(xCur);
+
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.arc(px, yRow, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Zaznaczenie dlugosci fali lambda miedzy sasiednimi zageszczeniami (faza = pi)
+    if (chkLambda.checked) {
+      const comps = findVisibleCrests(state.time, Math.PI);
+      if (comps.length >= 2) {
+        drawSpanArrow(ctx, g.toX(comps[0]), g.toX(comps[1]), tubeTop + 14, `λ = ${fmt(lambda, 2)} m (zagęszczenie → zagęszczenie)`, "#dc2626", 13);
+      }
+    }
+
+    // Wyrozniona czerwona czasteczka P drgajaca poziomo
+    const dispPVis = visAmpM * Math.sin(wavePhase(state.xP, state.time));
+    const pxEq = g.toX(state.xP);
+    const pxCur = g.toX(state.xP + dispPVis);
+    const ampPx = g.toX(state.xP + visAmpM) - pxEq;
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(220, 38, 38, 0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(pxEq - ampPx, tubeMidY);
+    ctx.lineTo(pxEq + ampPx, tubeMidY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(pxEq, tubeTop);
+    ctx.lineTo(pxEq, g.h - 24);
+    ctx.stroke();
+    ctx.restore();
+
+    // Wektor predkosci poziomej czasteczki P
+    if (chkVel.checked) {
+      const vx = waveOscVel(state.xP, state.time);
+      const vLenPx = (vMaxOsc > 1e-6 ? vx / vMaxOsc : 0) * 52;
+      if (Math.abs(vLenPx) > 4) {
+        drawArrow(ctx, pxCur, tubeMidY - 18, pxCur + vLenPx, tubeMidY - 18, "#15803d", "v_x", -1, 2.6);
+      }
+    }
+
+    ctx.save();
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(pxCur, tubeMidY, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 9.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("P", pxCur, tubeMidY);
+    ctx.restore();
+
+    // Dolna czesc plotna: wykres wychylenia Delta x(x) i nadcisnienia Delta p(x)
+    const graphTop = tubeBot + 18;
+    const graphH = g.h - graphTop - 24;
+    const gMidY = graphTop + graphH * 0.52;
+    const gScale = (graphH * 0.40) / 1.2;
+
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(g.padL, gMidY);
+    ctx.lineTo(g.padL + g.plotW, gMidY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let m = 0; m <= X_MAX; m++) {
+      ctx.fillText(`${m} m`, g.toX(m), g.h - 17);
+    }
+
+    // Krzywa zageszczenia/nadcisnienia Delta p(x)
+    if (chkPressure.checked) {
+      ctx.strokeStyle = "rgba(126, 34, 206, 0.7)";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const x = (i / 200) * X_MAX;
+        const py = gMidY - waveCompression(x, state.time) * state.A * gScale;
+        if (i === 0) ctx.moveTo(g.toX(x), py);
+        else ctx.lineTo(g.toX(x), py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Krzywa wychylenia poziomego Delta x(x)
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const x = (i / 200) * X_MAX;
+      const py = gMidY - waveDisp(x, state.time) * gScale;
+      if (i === 0) ctx.moveTo(g.toX(x), py);
+      else ctx.lineTo(g.toX(x), py);
+    }
+    ctx.stroke();
+
+    const pyP = gMidY - waveDisp(state.xP, state.time) * gScale;
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.arc(pxEq, pyP, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#0f766e";
+    ctx.fillText("— Wychylenie Δx(x)", g.padL + 6, graphTop - 2);
+    if (chkPressure.checked) {
+      ctx.fillStyle = "#7e22ce";
+      ctx.fillText("- - Zagęszczenie / nadciśnienie Δp(x)", g.padL + 132, graphTop - 2);
+    }
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "longitudinal") renderLongitudinal();
+    else renderTransverseOrCompare();
+  }
+
+  // Rysowanie dolnych 3 wykresow zsynchronizowanych
+  function renderGraphs() {
+    const { T, lambda, vMaxOsc } = getWaveParams();
+    const isCompare = state.mode === "compare";
+
+    // Wykres 1: Profil przestrzenny y(x) w biezacej chwili t
+    {
+      const w = graph1.clientWidth, h = graph1.clientHeight;
+      gctx1.clearRect(0, 0, w, h);
+      const padL = 38, padR = 10, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const yLim = 1.35;
+      const toX = (x) => padL + (x / X_MAX) * plotW;
+      const toY = (y) => padT + plotH * 0.5 - (y / yLim) * (plotH * 0.44);
+
+      gctx1.strokeStyle = "#cbd5e1";
+      gctx1.lineWidth = 1;
+      gctx1.beginPath();
+      gctx1.moveTo(padL, padT); gctx1.lineTo(padL, padT + plotH);
+      gctx1.moveTo(padL, toY(0)); gctx1.lineTo(padL + plotW, toY(0));
+      gctx1.stroke();
+
+      gctx1.fillStyle = "#64748b";
+      gctx1.font = "10px sans-serif";
+      gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+      gctx1.fillText(`+${fmt(state.A, 1)}`, padL - 4, toY(state.A));
+      gctx1.fillText("0", padL - 4, toY(0));
+      gctx1.fillText(`-${fmt(state.A, 1)}`, padL - 4, toY(-state.A));
+      gctx1.textAlign = "left"; gctx1.textBaseline = "top";
+      gctx1.fillText("0 m", padL, padT + plotH + 4);
+      gctx1.textAlign = "right";
+      gctx1.fillText(`${X_MAX} m`, padL + plotW, padT + plotH + 4);
+
+      gctx1.strokeStyle = "#0f766e";
+      gctx1.lineWidth = 2.2;
+      gctx1.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const x = (i / 160) * X_MAX;
+        const px = toX(x), py = toY(waveDisp(x, state.time));
+        if (i === 0) gctx1.moveTo(px, py); else gctx1.lineTo(px, py);
+      }
+      gctx1.stroke();
+
+      const crests = findVisibleCrests(state.time, Math.PI / 2);
+      if (crests.length >= 2) {
+        drawSpanArrow(gctx1, toX(crests[0]), toX(crests[1]), toY(state.A) - 8, "λ", "#dc2626", -7);
+      }
+
+      const drawDot = (xv, col) => {
+        gctx1.fillStyle = col;
+        gctx1.beginPath();
+        gctx1.arc(toX(xv), toY(waveDisp(xv, state.time)), 4, 0, Math.PI * 2);
+        gctx1.fill();
+      };
+      if (isCompare) drawDot(state.xP2, "#1d4ed8");
+      drawDot(state.xP, "#dc2626");
+    }
+
+    // Wykres 2: Wykres czasowy y(t) dla ustalonego x_P (okno 6 s)
+    {
+      const w = graph2.clientWidth, h = graph2.clientHeight;
+      gctx2.clearRect(0, 0, w, h);
+      const padL = 38, padR = 10, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const yLim = 1.35;
+      const tWin = 6.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+
+      const toX = (t) => padL + ((t - tStart) / tWin) * plotW;
+      const toY = (y) => padT + plotH * 0.5 - (y / yLim) * (plotH * 0.44);
+
+      gctx2.strokeStyle = "#cbd5e1";
+      gctx2.lineWidth = 1;
+      gctx2.beginPath();
+      gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH);
+      gctx2.moveTo(padL, toY(0)); gctx2.lineTo(padL + plotW, toY(0));
+      gctx2.stroke();
+
+      gctx2.fillStyle = "#64748b";
+      gctx2.font = "10px sans-serif";
+      gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+      gctx2.fillText(`+${fmt(state.A, 1)}`, padL - 4, toY(state.A));
+      gctx2.fillText("0", padL - 4, toY(0));
+      gctx2.fillText(`-${fmt(state.A, 1)}`, padL - 4, toY(-state.A));
+      gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+      gctx2.fillText(`${fmt(tStart, 1)} s`, padL, padT + plotH + 4);
+      gctx2.textAlign = "right";
+      gctx2.fillText(`${fmt(tEnd, 1)} s`, padL + plotW, padT + plotH + 4);
+
+      const plotSeriesT = (xPos, col, dashed) => {
+        gctx2.save();
+        gctx2.strokeStyle = col;
+        gctx2.lineWidth = 2.2;
+        if (dashed) gctx2.setLineDash([5, 3]);
+        gctx2.beginPath();
+        for (let i = 0; i <= 160; i++) {
+          const tt = tStart + (i / 160) * (tEnd - tStart);
+          const px = toX(tt);
+          const py = toY(waveDisp(xPos, tt));
+          if (i === 0) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+        gctx2.restore();
+
+        gctx2.fillStyle = col;
+        gctx2.beginPath();
+        gctx2.arc(toX(state.time), toY(waveDisp(xPos, state.time)), 4, 0, Math.PI * 2);
+        gctx2.fill();
+      };
+
+      gctx2.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      gctx2.setLineDash([3, 3]);
+      gctx2.beginPath();
+      gctx2.moveTo(toX(state.time), padT);
+      gctx2.lineTo(toX(state.time), padT + plotH);
+      gctx2.stroke();
+      gctx2.setLineDash([]);
+
+      if (isCompare) plotSeriesT(state.xP2, "#1d4ed8", true);
+      plotSeriesT(state.xP, "#dc2626", false);
+
+      // Zaznaczenie okresu T miedzy dwoma sasiednimi maksimami y(xP, t)
+      const peaksT = [];
+      const base = state.xP / lambda - 0.25;
+      const nCenter = Math.round(base - state.dir * (tStart / T));
+      for (let n = nCenter - 20; n <= nCenter + 20; n++) {
+        const tp = state.dir * T * (base - n);
+        if (tp >= tStart + 0.08 && tp <= tEnd - 0.08) peaksT.push(tp);
+      }
+      peaksT.sort((a, b) => a - b);
+      if (peaksT.length >= 2) {
+        drawSpanArrow(gctx2, toX(peaksT[0]), toX(peaksT[1]), toY(state.A) - 8, "T", "#1d4ed8", -7);
+      }
+    }
+
+    // Wykres 3: Predkosc drgan czasteczki v_drg(t) vs stala predkosc fali v
+    {
+      const w = graph3.clientWidth, h = graph3.clientHeight;
+      gctx3.clearRect(0, 0, w, h);
+      const padL = 42, padR = 10, padT = 16, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const tWin = 6.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const yLim = Math.max(2.5, Math.ceil(Math.max(vMaxOsc, state.v) * 1.2));
+
+      const toX = (t) => padL + ((t - tStart) / tWin) * plotW;
+      const toY = (v) => padT + plotH * 0.5 - (v / yLim) * (plotH * 0.44);
+
+      gctx3.strokeStyle = "#cbd5e1";
+      gctx3.lineWidth = 1;
+      gctx3.beginPath();
+      gctx3.moveTo(padL, padT); gctx3.lineTo(padL, padT + plotH);
+      gctx3.moveTo(padL, toY(0)); gctx3.lineTo(padL + plotW, toY(0));
+      gctx3.stroke();
+
+      gctx3.fillStyle = "#64748b";
+      gctx3.font = "10px sans-serif";
+      gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+      gctx3.fillText(`+${fmt(yLim, 0)}`, padL - 4, toY(yLim));
+      gctx3.fillText("0", padL - 4, toY(0));
+      gctx3.fillText(`-${fmt(yLim, 0)}`, padL - 4, toY(-yLim));
+      gctx3.textAlign = "left"; gctx3.textBaseline = "top";
+      gctx3.fillText(`${fmt(tStart, 1)} s`, padL, padT + plotH + 4);
+      gctx3.textAlign = "right";
+      gctx3.fillText(`${fmt(tEnd, 1)} s`, padL + plotW, padT + plotH + 4);
+
+      // Pozioma linia stalej predkosci fali v
+      const yWaveV = toY(state.v);
+      gctx3.save();
+      gctx3.strokeStyle = "rgba(15, 118, 110, 0.55)";
+      gctx3.lineWidth = 1.5;
+      gctx3.setLineDash([5, 4]);
+      gctx3.beginPath();
+      gctx3.moveTo(padL, yWaveV);
+      gctx3.lineTo(padL + plotW, yWaveV);
+      gctx3.stroke();
+      gctx3.fillStyle = "#0f766e";
+      gctx3.font = "bold 9.5px sans-serif";
+      gctx3.textAlign = "left";
+      gctx3.fillText(`v fali = ${fmt(state.v, 1)} m/s = const`, padL + 5, yWaveV - 10);
+      gctx3.restore();
+
+      gctx3.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      gctx3.setLineDash([3, 3]);
+      gctx3.beginPath();
+      gctx3.moveTo(toX(state.time), padT);
+      gctx3.lineTo(toX(state.time), padT + plotH);
+      gctx3.stroke();
+      gctx3.setLineDash([]);
+
+      gctx3.strokeStyle = "#15803d";
+      gctx3.lineWidth = 2.2;
+      gctx3.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const tt = tStart + (i / 160) * tWin;
+        const px = toX(tt);
+        const py = toY(waveOscVel(state.xP, tt));
+        if (i === 0) gctx3.moveTo(px, py); else gctx3.lineTo(px, py);
+      }
+      gctx3.stroke();
+
+      gctx3.fillStyle = "#15803d";
+      gctx3.beginPath();
+      gctx3.arc(toX(state.time), toY(waveOscVel(state.xP, state.time)), 4, 0, Math.PI * 2);
+      gctx3.fill();
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusu
+  function updateUI() {
+    const { T, lambda, vMaxOsc } = getWaveParams();
+    const yP = waveDisp(state.xP, state.time);
+    const vP = waveOscVel(state.xP, state.time);
+    const isLong = state.mode === "longitudinal";
+    const isCompare = state.mode === "compare";
+    const sym = isLong ? "&Delta;x" : "y";
+    const signEq = state.dir === 1 ? "&minus;" : "+";
+
+    document.getElementById("lblF").textContent = `${fmt(state.f, 2)} Hz (T = ${fmt(T, 2)} s)`;
+    document.getElementById("lblV").textContent = `${fmt(state.v, 1)} m/s (λ = ${fmt(lambda, 2)} m)`;
+    document.getElementById("lblA").textContent = `${fmt(state.A, 2)} m`;
+    document.getElementById("lblXp").textContent = `${fmt(state.xP, 2)} m`;
+    document.getElementById("lblXp2").textContent = `${fmt(state.xP2, 2)} m`;
+
+    document.getElementById("eqWave").innerHTML =
+      `v = &lambda;&middot;f &rArr; &lambda; = v / f = ${fmt(state.v, 1)} / ${fmt(state.f, 2)} = <span class="eq-val">${fmt(lambda, 2)} m</span>, &nbsp; ` +
+      `T = 1/f = <span class="eq-val">${fmt(T, 2)} s</span>`;
+
+    const note = document.getElementById("physicsNote");
+    note.className = "callout";
+
+    if (isCompare) {
+      const dx = Math.abs(state.xP2 - state.xP);
+      const ratio = dx / lambda;
+      const fracMod = ratio - Math.floor(ratio);
+      const dPhiDeg = Math.round(fracMod * 360);
+      const vP2 = waveOscVel(state.xP2, state.time);
+
+      const dirTxt = (vVal) => Math.abs(vVal) < 0.08 * vMaxOsc
+        ? "chwilowy spoczynek (zwrot)"
+        : (vVal > 0 ? "W GÓRĘ (&uarr;)" : "W DÓŁ (&darr;)");
+
+      document.getElementById("eqLabel2").textContent = "2. Różnica faz i zwrot prędkości punktów P₁ i P₂";
+      document.getElementById("eqPoint").innerHTML =
+        `&Delta;x / &lambda; = ${fmt(dx, 2)} / ${fmt(lambda, 2)} = <span class="eq-val">${fmt(ratio, 2)}</span> &nbsp;(&Delta;&varphi; = ${dPhiDeg}&deg;)<br>` +
+        `P<sub>1</sub>: <strong>${dirTxt(vP)}</strong> &nbsp;|&nbsp; P<sub>2</sub>: <strong>${dirTxt(vP2)}</strong>`;
+
+      if (fracMod < 0.04 || fracMod > 0.96) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Punkty w ZGODNEJ FAZIE (&Delta;x = n&lambda;):</strong> P₁ i P₂ zawsze mają takie samo wychylenie i poruszają się w tę samą stronę (na środkowym wykresie y(t) ich krzywe się pokrywają!).";
+      } else if (Math.abs(fracMod - 0.5) < 0.04) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Punkty w PRZECIWFAZIE (&Delta;x = (n + &frac12;)&lambda;):</strong> P₁ i P₂ zawsze mają przeciwne wychylenia i przeciwne zwroty prędkości!";
+      } else {
+        note.innerHTML = "<strong>Metoda ducha fali (CKE):</strong> wyobraź sobie przesunięcie wykresu o krok w stronę biegu fali (pomarańczowa krzywa t + &Delta;t) — natychmiast widać, czy punkt P musi pójść w górę, czy w dół!";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Długość fali &lambda;";
+      document.getElementById("mVal1").textContent = `${fmt(lambda, 2)} m`;
+      document.getElementById("mLabel2").innerHTML = "Odległość &Delta;x / &lambda;";
+      document.getElementById("mVal2").textContent = `${fmt(ratio, 2)} λ`;
+      document.getElementById("mLabel3").innerHTML = "Różnica faz &Delta;&varphi;";
+      document.getElementById("mVal3").textContent = `${dPhiDeg}° (${fmt(fracMod * 2, 2)}π rad)`;
+      document.getElementById("mLabel4").innerHTML = "Prędkość v<sub>y</sub>(P₁)";
+      document.getElementById("mVal4").textContent = `${fmtSigned(vP, 2)} m/s`;
+    } else {
+      document.getElementById("eqLabel2").innerHTML = `2. Równanie fali i stan wybranej cząsteczki P (x<sub>P</sub> = ${fmt(state.xP, 2)} m)`;
+      document.getElementById("eqPoint").innerHTML =
+        `${sym}(x,t) = A&middot;sin[2&pi;(x/&lambda; ${signEq} t/T)]<br>` +
+        `${sym}(P) = <span class="eq-val">${fmtSigned(yP, 2)} m</span>, &nbsp; ` +
+        `v<sub>drg</sub>(P) = <span class="eq-val">${fmtSigned(vP, 2)} m/s</span>`;
+
+      if (isLong) {
+        const comp = waveCompression(state.xP, state.time);
+        const stateTxt = comp > 0.35 ? "w obszarze ZAGĘSZCZENIA" : (comp < -0.35 ? "w obszarze ROZRZEDZENIA" : "między zagęszczeniem a rozrzedzeniem");
+        note.innerHTML = `<strong>Fala podłużna (np. dźwięk):</strong> cząsteczka P drga wyłącznie <strong>w lewo i w prawo</strong> (nie płynie z falą!). W tej chwili znajduje się ${stateTxt}. Maksimum zagęszczenia występuje tam, gdzie wychylenie &Delta;x = 0.`;
+      } else {
+        note.innerHTML = "<strong>Fala nie przenosi materii:</strong> obserwuj czerwoną kulkę P — wykonuje ona wyłącznie pionowy ruch harmoniczny z prędkością zmienną v<sub>y</sub>(t), podczas gdy grzbiety fali przesuwają się poziomo ze stałą prędkością v = &lambda;f.";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Długość fali &lambda;";
+      document.getElementById("mVal1").textContent = `${fmt(lambda, 2)} m`;
+      document.getElementById("mLabel2").innerHTML = "Okres drgań T";
+      document.getElementById("mVal2").textContent = `${fmt(T, 2)} s`;
+      document.getElementById("mLabel3").innerHTML = isLong ? "Prędkość drgań P (v<sub>x</sub>)" : "Prędkość drgań P (v<sub>y</sub>)";
+      document.getElementById("mVal3").textContent = `${fmtSigned(vP, 2)} m/s`;
+      document.getElementById("mLabel4").innerHTML = "Maks. v<sub>drg</sub> = 2&pi;A/T";
+      document.getElementById("mVal4").textContent = `${fmt(vMaxOsc, 2)} m/s`;
+    }
+
+    document.getElementById("gTitle1").innerHTML = isLong ? "&Delta;x(x) dla t = const" : "y(x) dla t = const";
+    document.getElementById("gTitle2").innerHTML = isLong ? "&Delta;x(t) dla x = x<sub>P</sub>" : (isCompare ? "y(t) dla P<sub>1</sub> i P<sub>2</sub>" : "y(t) dla x = x<sub>P</sub>");
+    document.getElementById("gTitle3").innerHTML = isLong ? "v<sub>x</sub>(t) punktu P [m/s]" : "v<sub>y</sub>(t) punktu P [m/s]";
+
+    document.getElementById("gVal1").textContent = `λ = ${fmt(lambda, 2)} m`;
+    document.getElementById("gVal2").textContent = `T = ${fmt(T, 2)} s`;
+    document.getElementById("gVal3").textContent = `${fmtSigned(vP, 2)} m/s`;
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+
+    const pill = document.getElementById("statusPill");
+    if (!state.running) {
+      pill.className = "status-pill warn";
+      pill.textContent = `Czas zamrożony: t = ${fmt(state.time, 2)} s (profil y(x))`;
+    } else {
+      pill.className = "status-pill ok";
+      const dirLabel = state.dir === 1 ? "→" : "←";
+      pill.textContent = `Fala w ruchu ${dirLabel} ${state.timeScale < 1 ? `(${state.timeScale}×)` : ""}`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isLong = state.mode === "longitudinal";
+    const isCompare = state.mode === "compare";
+
+    groupXp2.style.display = isCompare ? "block" : "none";
+    document.getElementById("wrapChkGhost").style.display = isLong ? "none" : "inline-flex";
+    document.getElementById("wrapChkPressure").style.display = isLong ? "inline-flex" : "none";
+    document.getElementById("lblXpTitle").innerHTML = isCompare ? "Położenie punktu P<sub>1</sub> (x<sub>1</sub>)" : "Położenie punktu P (x<sub>P</sub>)";
+
+    const hints = {
+      transverse: "Chwyć myszką czerwony punkt P, aby przesunąć go wzdłuż osi x. Kliknij „Zamróź czas”, aby odczytać λ.",
+      longitudinal: "Chwyć myszką czerwoną cząsteczkę P w rurze z powietrzem. Zauważ, że zagęszczenia przesuwają się z prędkością v, a cząsteczka drga w miejscu!",
+      compare: "Przeciągaj punkty P₁ (czerwony) i P₂ (niebieski). Pomarańczowy duch fali (t + Δt) natychmiast pokazuje kierunek ruchu każdego punktu."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slF.value = state.f;
+    slV.value = state.v;
+    slA.value = state.A;
+    slXp.value = state.xP;
+    slXp2.value = state.xP2;
+
+    btnDirRight.classList.toggle("active", state.dir === 1);
+    btnDirLeft.classList.toggle("active", state.dir === -1);
+    btnPlay.textContent = state.running ? "Zamróź czas (Pauza)" : "Wznów ruch";
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow w gornym pasku
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      if (state.mode === "compare") {
+        chkGhost.checked = true;
+        modePresets.compare[0].apply();
+      } else {
+        chkGhost.checked = false;
+        state.running = true;
+        modePresets[state.mode][0].apply();
+      }
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  btnDirRight.addEventListener("click", () => { state.dir = 1; syncControlsVisibility(); refreshAll(); });
+  btnDirLeft.addEventListener("click", () => { state.dir = -1; syncControlsVisibility(); refreshAll(); });
+
+  slF.addEventListener("input", () => { state.f = parseFloat(slF.value); refreshAll(); });
+  slV.addEventListener("input", () => { state.v = parseFloat(slV.value); refreshAll(); });
+  slA.addEventListener("input", () => { state.A = parseFloat(slA.value); refreshAll(); });
+  slXp.addEventListener("input", () => { state.xP = parseFloat(slXp.value); refreshAll(); });
+  slXp2.addEventListener("input", () => { state.xP2 = parseFloat(slXp2.value); refreshAll(); });
+
+  [chkVel, chkGhost, chkLambda, chkPressure].forEach((el) => {
+    el.addEventListener("change", renderScene);
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Zamróź czas (Pauza)" : "Wznów ruch";
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnStep.addEventListener("click", () => {
+    const { T } = getWaveParams();
+    state.running = false;
+    btnPlay.textContent = "Wznów ruch";
+    state.time += T / 16;
+    refreshAll();
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.time = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+    updateUI();
+  });
+
+  // Przeciaganie punktow P1 i P2 myszka na plotnie
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function hitTest(mx, my) {
+    const g = getSceneGeom();
+    if (state.mode === "longitudinal") {
+      const { lambda } = getWaveParams();
+      const visAmpM = Math.min(0.115 * lambda, 0.26 * state.A);
+      const px = g.toX(state.xP + visAmpM * Math.sin(wavePhase(state.xP, state.time)));
+      const py = 44 + g.h * 0.22;
+      if (Math.hypot(mx - px, my - py) < 26) return "p1";
+      return null;
+    }
+
+    const midY = g.h * 0.53;
+    const yScale = Math.min(g.h * 0.25, 105) / 1.2;
+    const p1x = g.toX(state.xP);
+    const p1y = midY - waveDisp(state.xP, state.time) * yScale;
+    if (Math.hypot(mx - p1x, my - p1y) < 24) return "p1";
+
+    if (state.mode === "compare") {
+      const p2x = g.toX(state.xP2);
+      const p2y = midY - waveDisp(state.xP2, state.time) * yScale;
+      if (Math.hypot(mx - p2x, my - p2y) < 24) return "p2";
+    }
+    return null;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    dragTarget = hitTest(pos.x, pos.y);
+    if (dragTarget) {
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!dragTarget) {
+      canvas.style.cursor = hitTest(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    const g = getSceneGeom();
+    const xVal = Math.max(0.5, Math.min(9.5, Math.round(g.fromX(pos.x) * 10) / 10));
+    if (dragTarget === "p1") {
+      state.xP = xVal;
+      slXp.value = xVal;
+    } else if (dragTarget === "p2") {
+      state.xP2 = xVal;
+      slXp2.value = xVal;
+    }
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    dragTarget = null;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+      state.time += dt;
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.transverse[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

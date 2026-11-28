@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fale mechaniczne — Efekt Dopplera, echo od muru i stożek Macha</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad 2-kolumnowy + wykresy na dole */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.up {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.down {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #075985;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.sonic {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.audio-on {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    button.audio-on:hover { background: #1e40af; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Fale mechaniczne: Efekt Dopplera, echo od muru i stożek Macha</h1>
+        <p>Zagęszczanie grzbietów przed ruchomym źródłem, konwencja znaków we wzorze f<sub>odb</sub>, podwójny efekt Dopplera (Zad. 5) oraz bariera dźwięku</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu efektu Dopplera">
+      <button type="button" class="mode-btn active" data-mode="classic">
+        <span class="mode-name">1. Źródło i obserwator w ruchu</span>
+        <span class="mode-formula">f<sub>odb</sub> = f<sub>źr</sub> &middot; (v &plusmn; v<sub>obs</sub>) / (v &mnplus; v<sub>źr</sub>)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="echo">
+        <span class="mode-name">2. Echo od muru — podwójny Doppler (Zad. 5)</span>
+        <span class="mode-formula">f<sub>1</sub> = f<sub>0</sub>&middot;v/(v &minus; v<sub>źr</sub>) &rarr; f<sub>2</sub> = f<sub>1</sub>&middot;(v + v<sub>źr</sub>)/v</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="mach">
+        <span class="mode-name">3. Bariera dźwięku i stożek Macha</span>
+        <span class="mode-formula">Ma = v<sub>źr</sub> / v &ge; 1 &nbsp;|&nbsp; sin(&theta;) = v / v<sub>źr</sub> = 1 / Ma</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: animacja czol falowych -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill up" id="statusPill">Zbliżanie: f_odb > f_źr</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Chwyć myszką niebieskiego obserwatora <strong>O</strong>, aby przestawić go przed lub za źródłem <strong>Z</strong>. Włącz dźwięk, aby usłyszeć zmianę tonu!</span>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Fala ze źródła</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Fala odbita (echo)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>Źródło Z / Stożek</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Zamróź czas (Pauza)</button>
+      <button id="btnReset" class="danger">Przejazd od nowa</button>
+      <button id="btnAudio">Dźwięk: WYŁ</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkLambda" checked> Wymiarowanie &lambda;<sub>przód</sub> i &lambda;<sub>tył</sub></label>
+      <label><input type="checkbox" id="chkVectors" checked> Wektory prędkości (v<sub>źr</sub>, v<sub>obs</sub>)</label>
+      <label id="wrapChkCone" style="display:none;"><input type="checkbox" id="chkCone" checked> Linie styczne stożka Macha (kąt &theta;)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Wzór Dopplera i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Zastosowanie wzoru z dobranymi znakami</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Długość fali przed i za źródłem</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Częstotliwość odbierana</div>
+          <div class="metric-val" id="mVal1">450,0 Hz</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Zmiana &Delta;f (f<sub>odb</sub> &minus; f<sub>0</sub>)</div>
+          <div class="metric-val" id="mVal2">+50,0 Hz</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">&lambda;<sub>przód</sub> / &lambda;<sub>tył</sub></div>
+          <div class="metric-val" id="mVal3">0,80 / 0,90 m</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Liczba Macha (v<sub>źr</sub>/v)</div>
+          <div class="metric-val" id="mVal4">0,25</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry ruchu i fali</h2>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slF0">Częstotliwość źródła f<sub>źr</sub> (f<sub>0</sub>)</label>
+          <strong id="lblF0">400 Hz (&lambda;<sub>0</sub> = 0,85 m)</strong>
+        </div>
+        <input type="range" id="slF0" min="200" max="800" step="10" value="400">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slVs" id="lblVsTitle">Prędkość źródła v<sub>źr</sub> (+ w prawo, &minus; w lewo)</label>
+          <strong id="lblVs">+100 m/s</strong>
+        </div>
+        <input type="range" id="slVs" min="-280" max="280" step="5" value="100">
+      </div>
+
+      <div class="control-group" id="groupVo">
+        <div class="control-row">
+          <label for="slVo">Prędkość obserwatora v<sub>obs</sub> (+ w prawo, &minus; w lewo)</label>
+          <strong id="lblVo">0 m/s</strong>
+        </div>
+        <input type="range" id="slVo" min="-180" max="180" step="5" value="0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slV">Prędkość dźwięku w ośrodku v</label>
+          <strong id="lblV">340 m/s</strong>
+        </div>
+        <input type="range" id="slV" min="240" max="440" step="10" value="340">
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Wykres odbieranej częstotliwości f_odb(t), krzywa Dopplera oraz długości fal</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">v = 340 m/s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">f<sub>odb</sub>(t) [Hz]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; skok tonu przy mijaniu O</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">f<sub>odb</sub>(v<sub>źr</sub>) [Hz]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; krzywa hiperboliczna</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Porównanie &lambda; i f</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; przód vs spoczynek vs tył</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slF0 = document.getElementById("slF0");
+  const slVs = document.getElementById("slVs");
+  const slVo = document.getElementById("slVo");
+  const slV = document.getElementById("slV");
+
+  const chkLambda = document.getElementById("chkLambda");
+  const chkVectors = document.getElementById("chkVectors");
+  const chkCone = document.getElementById("chkCone");
+
+  // Skala wspolrzednych swiata na plotnie: 1000 x 625 m
+  const WORLD_W = 1000;
+  const WORLD_H = 625;
+  const ROAD_Y = WORLD_H * 0.52;
+  const WALL_X = 860;
+  const VIS_TIME_SCALE = 0.42;
+
+  // Stan symulacji
+  const state = {
+    mode: "classic", // "classic" | "echo" | "mach"
+    f0: 400,
+    v: 340,
+    vs: 100,         // Predkosc zrodla (+ w prawo, - w lewo) [m/s]
+    vo: 0,           // Predkosc obserwatora (+ w prawo, - w lewo) [m/s]
+    xZ: 140,
+    xO: 580,
+    time: 0,
+    emitAcc: 0,
+    waves: [],       // Wyemitowane czola {x, y, tEmit}
+    history: [],     // Historia {t, fOdb} dla wykresu czasowego
+    running: true,
+    timeScale: 1.0,
+    audioEnabled: false
+  };
+
+  let draggingObs = false;
+  let lastTimestamp = null;
+
+  // Syntezator Web Audio API (aktywowany wylacznie po kliknieciu Dzwiek)
+  let audioCtx = null;
+  let oscNode = null;
+  let gainNode = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      oscNode = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      oscNode.type = "triangle";
+      gainNode.gain.value = 0;
+      oscNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscNode.start();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function updateAudioTone(freqHz, active) {
+    if (!audioCtx || !gainNode || !oscNode) return;
+    const now = audioCtx.currentTime;
+    if (!state.audioEnabled || !state.running || !active || !Number.isFinite(freqHz) || freqHz <= 40) {
+      gainNode.gain.setTargetAtTime(0, now, 0.04);
+    } else {
+      const clamped = Math.max(100, Math.min(1800, freqHz));
+      oscNode.frequency.setTargetAtTime(clamped, now, 0.03);
+      gainNode.gain.setTargetAtTime(0.065, now, 0.04);
+    }
+  }
+
+  function fmt(val, digits = 1) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 1) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dla trzech trybow (w tym Zad. 5 z notatki)
+  const modePresets = {
+    classic: [
+      { label: "Karetka mija obserwatora (v_źr = +100 m/s)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 100; state.vo = 0; state.xZ = 140; state.xO = 580; } },
+      { label: "Ruchomy obserwator (v_źr = 0, v_obs = −80)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 0; state.vo = -80; state.xZ = 280; state.xO = 840; } },
+      { label: "Oba w ruchu na spotkanie (+80 i −60)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 80; state.vo = -60; state.xZ = 120; state.xO = 860; } },
+      { label: "Równe prędkości (v_źr = v_obs → Δf = 0!)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 90; state.vo = 90; state.xZ = 160; state.xO = 480; } }
+    ],
+    echo: [
+      { label: "Zad. 5 z notatki (v_źr = 20 m/s, f₀ = 400 Hz)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 20; state.vo = 0; state.xZ = 220; } },
+      { label: "Szybki samochód (v_źr = 85 m/s — wyraźne zagęszczenie)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 85; state.vo = 0; state.xZ = 150; } },
+      { label: "Oddalanie od muru (v_źr = −50 m/s)", apply: () => { state.f0 = 400; state.v = 340; state.vs = -50; state.vo = 0; state.xZ = 620; } }
+    ],
+    mach: [
+      { label: "Poddźwiękowy (Ma = 0,70)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 238; state.xZ = 120; state.xO = 600; } },
+      { label: "Bariera dźwięku (Ma = 1,00 — ściana!)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 340; state.xZ = 100; state.xO = 600; } },
+      { label: "Naddźwiękowy (Ma = 1,40 — stożek 45,6°)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 476; state.xZ = 90; state.xO = 600; } },
+      { label: "Myśliwiec (Ma = 2,00 — stożek 30°)", apply: () => { state.f0 = 400; state.v = 340; state.vs = 680; state.xZ = 80; state.xO = 600; } }
+    ]
+  };
+
+  // Obliczenia analityczne efektu Dopplera
+  function computeDoppler() {
+    const { mode, f0, v, vs, vo, xZ, xO } = state;
+    const lam0 = v / f0;
+    const mach = Math.abs(vs) / v;
+
+    if (mode === "echo") {
+      const denom = v - vs;
+      const f1 = denom > 1e-4 ? f0 * (v / denom) : Infinity;
+      const f2 = Number.isFinite(f1) ? Math.max(0, f1 * ((v + vs) / v)) : Infinity;
+      const fd = Number.isFinite(f2) ? Math.abs(f2 - f0) : Infinity;
+      const lamFront = Math.max(0, (v - vs) / f0);
+      const lamBack = (v + vs) / f0;
+      return { lam0, mach, f1, f2, fd, fOdb: f2, lamFront, lamBack, approaching: vs > 0 };
+    }
+
+    const u = xO >= xZ ? 1 : -1;
+    const vsTowards = u * vs;
+    const voTowards = -u * vo;
+    const num = v + voTowards;
+    const den = v - vsTowards;
+
+    let fOdb = null;
+    if (den <= 1e-4) {
+      fOdb = Infinity;
+    } else if (num <= 0) {
+      fOdb = 0;
+    } else {
+      fOdb = f0 * (num / den);
+    }
+
+    const lamFront = Math.max(0, (v - Math.abs(vs)) / f0);
+    const lamBack = (v + Math.abs(vs)) / f0;
+    const coneDeg = mach > 1.001 ? (Math.asin(1 / mach) * 180) / Math.PI : null;
+    const approaching = (vsTowards + voTowards) > 0.1;
+    const receding = (vsTowards + voTowards) < -0.1;
+
+    return { lam0, mach, u, vsTowards, voTowards, fOdb, lamFront, lamBack, coneDeg, approaching, receding };
+  }
+
+  // Interwal emisji wizualnych czol falowych
+  function getVisualEmitInterval() {
+    return 64.0 / state.f0;
+  }
+
+  // Reset polozen oraz wstepne wyemitowanie kilku historycznych czol
+  function resetSimulation(prepopulate = true) {
+    state.time = 0;
+    state.emitAcc = 0;
+    state.waves = [];
+    state.history = [];
+
+    if (state.mode === "classic") {
+      if (state.vs > 0) state.xZ = 140;
+      else if (state.vs < 0) state.xZ = 860;
+      else state.xZ = 340;
+      if (state.vo < 0) state.xO = 840;
+      else if (state.vo > 0 && state.vs === state.vo) state.xO = 460;
+    } else if (state.mode === "echo") {
+      state.xZ = state.vs >= 0 ? 220 : 620;
+    } else {
+      state.xZ = 100;
+      state.xO = 600;
+    }
+
+    if (prepopulate) {
+      const dtEmit = getVisualEmitInterval();
+      for (let k = 5; k >= 1; k--) {
+        const tPast = -k * dtEmit;
+        const xPast = state.xZ + state.vs * tPast;
+        if (xPast >= -80 && xPast <= WORLD_W + 80) {
+          state.waves.push({ x: xPast, y: ROAD_Y, tEmit: tPast });
+        }
+      }
+      state.waves.push({ x: state.xZ, y: ROAD_Y, tEmit: 0 });
+    }
+
+    const d = computeDoppler();
+    const fVal = Number.isFinite(d.fOdb) ? d.fOdb : state.f0;
+    state.history.push({ t: 0, fOdb: fVal });
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 13, (y1 + y2) * 0.5 + ny * 13);
+    }
+    ctx.restore();
+  }
+
+  // Klamra wymiarowa dlugosci fali przed i za zrodlem
+  function drawSpan(x1, x2, y, label, color) {
+    if (Math.abs(x2 - x1) < 10) return;
+    const lx = Math.min(x1, x2), rx = Math.max(x1, x2);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(lx, y); ctx.lineTo(rx, y);
+    ctx.moveTo(lx, y - 5); ctx.lineTo(lx, y + 5);
+    ctx.moveTo(rx, y - 5); ctx.lineTo(rx, y + 5);
+    ctx.stroke();
+
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    const mid = (lx + rx) * 0.5;
+    const tw = ctx.measureText(label).width + 6;
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.fillRect(mid - tw * 0.5, y - 16, tw, 14);
+    ctx.fillStyle = color;
+    ctx.fillText(label, mid, y - 3);
+    ctx.restore();
+  }
+
+  // Glowny render sceny (wszystkie trzy tryby)
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const dop = computeDoppler();
+    const toX = (wx) => (wx / WORLD_W) * w;
+    const toY = (wy) => (wy / WORLD_H) * h;
+    const scale = w / WORLD_W;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Siatka tla
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    for (let x = 30; x < w; x += 30) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 30; y < h; y += 30) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Linia osi ruchu
+    const roadPy = toY(ROAD_Y);
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, roadPy);
+    ctx.lineTo(state.mode === "echo" ? toX(WALL_X) : w, roadPy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Czola falowe (okregi bezposrednie oraz odbite od muru metoda obrazow)
+    const wallPx = toX(WALL_X);
+    for (const wv of state.waves) {
+      const age = state.time - wv.tEmit;
+      if (age <= 0) continue;
+      const rWorld = state.v * age;
+      const rPx = rWorld * scale;
+      if (rPx < 2) continue;
+      const alpha = Math.max(0.08, 0.85 - rWorld / 980);
+
+      ctx.save();
+      if (state.mode === "echo") {
+        ctx.beginPath();
+        ctx.rect(0, 0, wallPx, h);
+        ctx.clip();
+      }
+      ctx.strokeStyle = `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(toX(wv.x), toY(wv.y), rPx, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (state.mode === "echo" && wv.x + rWorld > WALL_X) {
+        const imgX = 2 * WALL_X - wv.x;
+        ctx.strokeStyle = `rgba(217, 119, 6, ${(alpha * 0.95).toFixed(3)})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 3]);
+        ctx.beginPath();
+        ctx.arc(toX(imgX), toY(wv.y), rPx, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Mur i mikrofon na murze w trybie Echo (Zadanie 5)
+    if (state.mode === "echo") {
+      ctx.save();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(wallPx, 0, w - wallPx, h);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(wallPx, 0); ctx.lineTo(wallPx, h);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.2;
+      for (let y = -40; y < h + 40; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(wallPx, y);
+        ctx.lineTo(w, y + 28);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(wallPx, roadPy, 9, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Mur (f₁)", wallPx + 14, roadPy - 6);
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText(Number.isFinite(dop.f1) ? `${fmt(dop.f1, 1)} Hz` : "∞", wallPx + 14, roadPy + 10);
+      ctx.restore();
+    }
+
+    // Linie styczne stozka Macha przy locie naddzwiekowym
+    if ((state.mode === "mach" && chkCone.checked && dop.mach > 1.005) || (state.mode === "classic" && dop.mach > 1.005)) {
+      const thetaRad = Math.asin(1 / dop.mach);
+      const sgn = state.vs >= 0 ? -1 : 1;
+      const coneLen = w * 0.9;
+      const zx = toX(state.xZ);
+      const zy = roadPy;
+      const dx = sgn * coneLen * Math.cos(thetaRad);
+      const dy = coneLen * Math.sin(thetaRad);
+
+      ctx.save();
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(zx, zy); ctx.lineTo(zx + dx, zy - dy);
+      ctx.moveTo(zx, zy); ctx.lineTo(zx + dx, zy + dy);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.8;
+      const baseAng = sgn < 0 ? Math.PI : 0;
+      ctx.beginPath();
+      ctx.arc(zx, zy, 48, baseAng, baseAng + (sgn < 0 ? thetaRad : -thetaRad), sgn > 0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = sgn < 0 ? "right" : "left";
+      ctx.fillText(`θ = ${fmt(dop.coneDeg, 1)}°`, zx + sgn * 56, zy + 18);
+      ctx.restore();
+    }
+
+    // Wymiarowanie dlugosci fali przed i za zrodlem
+    if (chkLambda.checked && state.waves.length >= 2 && dop.mach < 0.98) {
+      const wLast = state.waves[state.waves.length - 1];
+      const wPrev = state.waves[state.waves.length - 2];
+      const rLast = state.v * (state.time - wLast.tEmit);
+      const rPrev = state.v * (state.time - wPrev.tEmit);
+      const yDim = roadPy - 54;
+
+      if (state.vs >= 0) {
+        const x1R = toX(wLast.x + rLast), x2R = toX(wPrev.x + rPrev);
+        const x1L = toX(wLast.x - rLast), x2L = toX(wPrev.x - rPrev);
+        if (x2R < (state.mode === "echo" ? wallPx - 6 : w - 10)) {
+          drawSpan(x1R, x2R, yDim, `λ_przód = ${fmt(dop.lamFront, 2)} m`, "#15803d");
+        }
+        if (x2L > 10) {
+          drawSpan(x2L, x1L, yDim, `λ_tył = ${fmt(dop.lamBack, 2)} m`, "#1d4ed8");
+        }
+      } else {
+        const x1L = toX(wLast.x - rLast), x2L = toX(wPrev.x - rPrev);
+        const x1R = toX(wLast.x + rLast), x2R = toX(wPrev.x + rPrev);
+        if (x2L > 10) {
+          drawSpan(x2L, x1L, yDim, `λ_przód = ${fmt(dop.lamFront, 2)} m`, "#15803d");
+        }
+        if (x2R < (state.mode === "echo" ? wallPx - 6 : w - 10)) {
+          drawSpan(x1R, x2R, yDim, `λ_tył = ${fmt(dop.lamBack, 2)} m`, "#1d4ed8");
+        }
+      }
+    }
+
+    // Zrodlo dzwieku Z
+    const zx = toX(state.xZ);
+    ctx.save();
+    ctx.fillStyle = "#dc2626";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(zx, roadPy, 11, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Z", zx, roadPy);
+    ctx.restore();
+
+    if (chkVectors.checked && Math.abs(state.vs) > 1) {
+      const lenV = Math.max(-90, Math.min(90, (state.vs / state.v) * 68));
+      drawArrow(zx, roadPy + 22, zx + lenV, roadPy + 22, "#dc2626", `v_źr = ${fmtSigned(state.vs, 0)} m/s`, 1, 2.5);
+    }
+
+    // Obserwator O (w trybach classic i mach)
+    if (state.mode !== "echo") {
+      const ox = toX(state.xO);
+      ctx.save();
+      ctx.fillStyle = "#1d4ed8";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(ox, roadPy, 11, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("O", ox, roadPy);
+
+      const fTxt = Number.isFinite(dop.fOdb) ? `${fmt(dop.fOdb, 1)} Hz` : "Fala uderzeniowa!";
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.fillText(fTxt, ox, roadPy - 20);
+      ctx.restore();
+
+      if (chkVectors.checked && state.mode === "classic" && Math.abs(state.vo) > 1) {
+        const lenVo = Math.max(-80, Math.min(80, (state.vo / state.v) * 68));
+        drawArrow(ox, roadPy + 22, ox + lenVo, roadPy + 22, "#1d4ed8", `v_obs = ${fmtSigned(state.vo, 0)} m/s`, 1, 2.5);
+      }
+    }
+  }
+
+  // Rysowanie dolnych 3 wykresow dla aktywnego trybu
+  function renderGraphs() {
+    const dop = computeDoppler();
+
+    if (state.mode === "classic") {
+      // Wykres 1: Historia f_odb(t) w czasie
+      {
+        const w = graph1.clientWidth, h = graph1.clientHeight;
+        gctx1.clearRect(0, 0, w, h);
+        const padL = 44, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const tWin = 3.5;
+        const tMax = Math.max(tWin, state.time);
+        const tMin = tMax - tWin;
+
+        let fMin = state.f0 * 0.5, fMax = state.f0 * 1.6;
+        for (const pt of state.history) {
+          if (pt.t < tMin) continue;
+          if (pt.fOdb < fMin) fMin = pt.fOdb;
+          if (pt.fOdb > fMax && pt.fOdb < state.f0 * 4) fMax = pt.fOdb;
+        }
+        fMin = Math.max(0, Math.floor(fMin / 50) * 50);
+        fMax = Math.ceil((fMax + 40) / 50) * 50;
+
+        const toX = (t) => padL + ((t - tMin) / tWin) * plotW;
+        const toY = (f) => padT + plotH - ((Math.min(fMax, Math.max(fMin, f)) - fMin) / (fMax - fMin)) * plotH;
+
+        gctx1.strokeStyle = "rgba(100, 116, 139, 0.45)";
+        gctx1.setLineDash([4, 3]);
+        gctx1.beginPath(); gctx1.moveTo(padL, toY(state.f0)); gctx1.lineTo(padL + plotW, toY(state.f0)); gctx1.stroke();
+        gctx1.setLineDash([]);
+
+        gctx1.strokeStyle = "#cbd5e1";
+        gctx1.beginPath();
+        gctx1.moveTo(padL, padT); gctx1.lineTo(padL, padT + plotH); gctx1.lineTo(padL + plotW, padT + plotH);
+        gctx1.stroke();
+
+        gctx1.fillStyle = "#64748b"; gctx1.font = "10px sans-serif";
+        gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+        gctx1.fillText(`${fMax}`, padL - 4, toY(fMax));
+        gctx1.fillText(`${state.f0}`, padL - 4, toY(state.f0));
+        gctx1.fillText(`${fMin}`, padL - 4, toY(fMin));
+        gctx1.textAlign = "left"; gctx1.textBaseline = "top";
+        gctx1.fillText(`${fmt(tMin, 1)} s`, padL, padT + plotH + 4);
+        gctx1.textAlign = "right"; gctx1.fillText(`${fmt(tMax, 1)} s`, padL + plotW, padT + plotH + 4);
+
+        if (state.history.length > 0) {
+          gctx1.strokeStyle = "#1d4ed8"; gctx1.lineWidth = 2.3;
+          gctx1.beginPath();
+          let started = false, lx = padL, ly = toY(state.f0);
+          for (const pt of state.history) {
+            if (pt.t < tMin) continue;
+            const px = toX(pt.t), py = toY(pt.fOdb);
+            if (!started) { gctx1.moveTo(px, py); started = true; } else gctx1.lineTo(px, py);
+            lx = px; ly = py;
+          }
+          gctx1.stroke();
+          if (started) {
+            gctx1.fillStyle = "#dc2626";
+            gctx1.beginPath(); gctx1.arc(lx, ly, 3.6, 0, Math.PI * 2); gctx1.fill();
+          }
+        }
+      }
+
+      // Wykres 2: Krzywa Dopplera f_odb(v_zr,do)
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 44, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const vLim = 280;
+        const fCap = state.f0 * 3.0;
+        const toX = (vVal) => padL + ((vVal + vLim) / (2 * vLim)) * plotW;
+        const toY = (fVal) => padT + plotH - (Math.min(fCap, fVal) / fCap) * plotH;
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.moveTo(toX(0), padT); gctx2.lineTo(toX(0), padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText(`${Math.round(fCap)}`, padL - 4, toY(fCap));
+        gctx2.fillText(`${state.f0}`, padL - 4, toY(state.f0));
+        gctx2.fillText("0", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText(`-${vLim}`, padL, padT + plotH + 4);
+        gctx2.textAlign = "center"; gctx2.fillText("0", toX(0), padT + plotH + 4);
+        gctx2.textAlign = "right"; gctx2.fillText(`+${vLim} m/s`, padL + plotW, padT + plotH + 4);
+
+        gctx2.strokeStyle = "#0f766e"; gctx2.lineWidth = 2.3;
+        gctx2.beginPath();
+        let started = false;
+        for (let vx = -vLim; vx <= vLim; vx += 4) {
+          if (state.v - vx <= 15) continue;
+          const fVal = state.f0 * ((state.v + dop.voTowards) / (state.v - vx));
+          if (fVal > fCap) continue;
+          const px = toX(vx), py = toY(fVal);
+          if (!started) { gctx2.moveTo(px, py); started = true; } else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+
+        if (Number.isFinite(dop.fOdb) && dop.fOdb <= fCap && Math.abs(dop.vsTowards) <= vLim) {
+          gctx2.fillStyle = "#dc2626";
+          gctx2.beginPath(); gctx2.arc(toX(dop.vsTowards), toY(dop.fOdb), 4.2, 0, Math.PI * 2); gctx2.fill();
+        }
+      }
+
+      // Wykres 3: Slupki porownawcze lambda_przod, lambda_0, lambda_tyl
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 62, padR = 52, padT = 16, padB = 16;
+        const barW = w - padL - padR;
+        const maxL = Math.max(dop.lamBack, dop.lam0, 0.5);
+        const rows = [
+          { label: "λ_przód", val: dop.lamFront, txt: `${fmt(dop.lamFront, 2)} m`, col: "#15803d" },
+          { label: "λ₀ (spocz.)", val: dop.lam0, txt: `${fmt(dop.lam0, 2)} m`, col: "#64748b" },
+          { label: "λ_tył", val: dop.lamBack, txt: `${fmt(dop.lamBack, 2)} m`, col: "#1d4ed8" }
+        ];
+        const rowH = (h - padT - padB) / rows.length;
+        rows.forEach((r, idx) => {
+          const y = padT + idx * rowH + rowH * 0.16;
+          const bh = rowH * 0.64;
+          gctx3.fillStyle = "#334155"; gctx3.font = "bold 10.5px sans-serif";
+          gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+          gctx3.fillText(r.label, padL - 7, y + bh * 0.5);
+
+          gctx3.fillStyle = "#e2e8f0"; gctx3.fillRect(padL, y, barW, bh);
+          gctx3.fillStyle = r.col; gctx3.fillRect(padL, y, barW * (r.val / maxL), bh);
+
+          gctx3.fillStyle = "#1e293b"; gctx3.textAlign = "left";
+          gctx3.fillText(r.txt, padL + barW + 5, y + bh * 0.5);
+        });
+      }
+    } else if (state.mode === "echo") {
+      // Wykres 1: Etapy f0 -> f1 -> f2
+      {
+        const w = graph1.clientWidth, h = graph1.clientHeight;
+        gctx1.clearRect(0, 0, w, h);
+        const padL = 66, padR = 54, padT = 16, padB = 16;
+        const barW = w - padL - padR;
+        const f1Val = Number.isFinite(dop.f1) ? dop.f1 : state.f0 * 2;
+        const f2Val = Number.isFinite(dop.f2) ? dop.f2 : state.f0 * 2;
+        const maxF = Math.max(state.f0, f1Val, f2Val, 500);
+        const rows = [
+          { label: "f₀ (źródło)", val: state.f0, txt: `${fmt(state.f0, 0)} Hz`, col: "#64748b" },
+          { label: "f₁ (mur)",    val: f1Val,    txt: `${fmt(f1Val, 1)} Hz`, col: "#1d4ed8" },
+          { label: "f₂ (echo)",   val: f2Val,    txt: `${fmt(f2Val, 1)} Hz`, col: "#d97706" }
+        ];
+        const rowH = (h - padT - padB) / rows.length;
+        rows.forEach((r, idx) => {
+          const y = padT + idx * rowH + rowH * 0.16;
+          const bh = rowH * 0.64;
+          gctx1.fillStyle = "#334155"; gctx1.font = "bold 10.5px sans-serif";
+          gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+          gctx1.fillText(r.label, padL - 7, y + bh * 0.5);
+
+          gctx1.fillStyle = "#e2e8f0"; gctx1.fillRect(padL, y, barW, bh);
+          gctx1.fillStyle = r.col; gctx1.fillRect(padL, y, barW * Math.min(1, r.val / maxF), bh);
+
+          gctx1.fillStyle = "#1e293b"; gctx1.textAlign = "left";
+          gctx1.fillText(r.txt, padL + barW + 5, y + bh * 0.5);
+        });
+      }
+
+      // Wykres 2: Podwojny efekt Dopplera f1(v_zr) i f2(v_zr)
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 44, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const vLim = 140;
+        const fMax = state.f0 * ((state.v + vLim) / (state.v - vLim)) * 1.05;
+        const toX = (vx) => padL + ((vx + vLim) / (2 * vLim)) * plotW;
+        const toY = (fv) => padT + plotH - (Math.min(fMax, fv) / fMax) * plotH;
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.moveTo(toX(0), padT); gctx2.lineTo(toX(0), padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText(`${Math.round(fMax)}`, padL - 4, toY(fMax));
+        gctx2.fillText(`${state.f0}`, padL - 4, toY(state.f0));
+        gctx2.fillText("0", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText(`-${vLim}`, padL, padT + plotH + 4);
+        gctx2.textAlign = "right"; gctx2.fillText(`+${vLim} m/s`, padL + plotW, padT + plotH + 4);
+
+        const plotCurve = (fn, col, dashed) => {
+          gctx2.save();
+          gctx2.strokeStyle = col; gctx2.lineWidth = 2.2;
+          if (dashed) gctx2.setLineDash([5, 3]);
+          gctx2.beginPath();
+          for (let vx = -vLim; vx <= vLim; vx += 4) {
+            const px = toX(vx), py = toY(fn(vx));
+            if (vx === -vLim) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+          }
+          gctx2.stroke();
+          gctx2.restore();
+        };
+        plotCurve((vx) => state.f0 * (state.v / (state.v - vx)), "#1d4ed8", true);
+        plotCurve((vx) => state.f0 * ((state.v + vx) / (state.v - vx)), "#d97706", false);
+
+        if (Math.abs(state.vs) <= vLim) {
+          gctx2.fillStyle = "#1d4ed8";
+          gctx2.beginPath(); gctx2.arc(toX(state.vs), toY(dop.f1), 3.6, 0, Math.PI * 2); gctx2.fill();
+          gctx2.fillStyle = "#d97706";
+          gctx2.beginPath(); gctx2.arc(toX(state.vs), toY(dop.f2), 4.0, 0, Math.PI * 2); gctx2.fill();
+        }
+      }
+
+      // Wykres 3: Dudnienia f0 + f2
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 32, padR = 10, padT = 14, padB = 20;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const toX = (u) => padL + u * plotW;
+        const toY = (v) => padT + plotH * 0.5 - (v / 2.2) * (plotH * 0.45);
+
+        gctx3.strokeStyle = "#cbd5e1";
+        gctx3.beginPath();
+        gctx3.moveTo(padL, toY(0)); gctx3.lineTo(padL + plotW, toY(0));
+        gctx3.stroke();
+
+        const fd = Math.max(5, dop.fd);
+        const tSpan = Math.min(0.12, Math.max(0.025, 2.5 / fd));
+        gctx3.fillStyle = "#64748b"; gctx3.font = "10px sans-serif";
+        gctx3.textAlign = "left"; gctx3.textBaseline = "top";
+        gctx3.fillText("0 ms", padL, padT + plotH + 4);
+        gctx3.textAlign = "right"; gctx3.fillText(`${fmt(tSpan * 1000, 0)} ms`, padL + plotW, padT + plotH + 4);
+
+        gctx3.strokeStyle = "#7e22ce"; gctx3.lineWidth = 1.6;
+        gctx3.beginPath();
+        const N = 260;
+        for (let i = 0; i <= N; i++) {
+          const u = i / N;
+          const tt = u * tSpan;
+          const y = Math.sin(2 * Math.PI * state.f0 * tt) + Math.sin(2 * Math.PI * dop.f2 * tt);
+          const px = toX(u), py = toY(y);
+          if (i === 0) gctx3.moveTo(px, py); else gctx3.lineTo(px, py);
+        }
+        gctx3.stroke();
+      }
+    } else {
+      // Tryb 3: Bariera dzwieku i stozek Macha
+      // Wykres 1: Kat polowkowy stozka Macha theta(Ma)
+      {
+        const w = graph1.clientWidth, h = graph1.clientHeight;
+        gctx1.clearRect(0, 0, w, h);
+        const padL = 36, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const maMax = 2.5;
+        const toX = (m) => padL + ((m - 0.5) / (maMax - 0.5)) * plotW;
+        const toY = (deg) => padT + plotH - (deg / 95) * plotH;
+
+        gctx1.fillStyle = "rgba(15, 118, 110, 0.08)";
+        gctx1.fillRect(padL, padT, toX(1.0) - padL, plotH);
+
+        gctx1.strokeStyle = "#cbd5e1";
+        gctx1.beginPath();
+        gctx1.moveTo(padL, padT); gctx1.lineTo(padL, padT + plotH); gctx1.lineTo(padL + plotW, padT + plotH);
+        gctx1.stroke();
+
+        gctx1.fillStyle = "#64748b"; gctx1.font = "10px sans-serif";
+        gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+        gctx1.fillText("90°", padL - 4, toY(90));
+        gctx1.fillText("45°", padL - 4, toY(45));
+        gctx1.fillText("0°", padL - 4, toY(0));
+        gctx1.textAlign = "left"; gctx1.textBaseline = "top";
+        gctx1.fillText("Ma=0,5", padL, padT + plotH + 4);
+        gctx1.textAlign = "center"; gctx1.fillText("Ma=1", toX(1.0), padT + plotH + 4);
+        gctx1.textAlign = "right"; gctx1.fillText("2,5", padL + plotW, padT + plotH + 4);
+
+        gctx1.strokeStyle = "#dc2626"; gctx1.lineWidth = 2.4;
+        gctx1.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const m = 1.0 + (i / 80) * (maMax - 1.0);
+          const th = (Math.asin(1 / m) * 180) / Math.PI;
+          const px = toX(m), py = toY(th);
+          if (i === 0) gctx1.moveTo(px, py); else gctx1.lineTo(px, py);
+        }
+        gctx1.stroke();
+
+        if (dop.mach >= 1.0 && dop.mach <= maMax) {
+          gctx1.fillStyle = "#dc2626";
+          gctx1.beginPath(); gctx1.arc(toX(dop.mach), toY(dop.coneDeg || 90), 4.2, 0, Math.PI * 2); gctx1.fill();
+        }
+      }
+
+      // Wykres 2: Asymptota pionowa f_przod(Ma) przy Ma -> 1
+      {
+        const w = graph2.clientWidth, h = graph2.clientHeight;
+        gctx2.clearRect(0, 0, w, h);
+        const padL = 42, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const fCap = state.f0 * 5.0;
+        const toX = (m) => padL + (m / 1.4) * plotW;
+        const toY = (fv) => padT + plotH - (Math.min(fCap, fv) / fCap) * plotH;
+
+        gctx2.strokeStyle = "rgba(220, 38, 38, 0.55)"; gctx2.setLineDash([4, 3]);
+        gctx2.beginPath(); gctx2.moveTo(toX(1.0), padT); gctx2.lineTo(toX(1.0), padT + plotH); gctx2.stroke();
+        gctx2.setLineDash([]);
+
+        gctx2.strokeStyle = "#cbd5e1";
+        gctx2.beginPath();
+        gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+        gctx2.stroke();
+
+        gctx2.fillStyle = "#64748b"; gctx2.font = "10px sans-serif";
+        gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+        gctx2.fillText("5f₀", padL - 4, toY(fCap));
+        gctx2.fillText("f₀", padL - 4, toY(state.f0));
+        gctx2.fillText("0", padL - 4, toY(0));
+        gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+        gctx2.fillText("Ma=0", padL, padT + plotH + 4);
+        gctx2.textAlign = "center"; gctx2.fillText("Ma=1", toX(1.0), padT + plotH + 4);
+
+        gctx2.strokeStyle = "#0f766e"; gctx2.lineWidth = 2.3;
+        gctx2.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const m = (i / 80) * 0.80;
+          const fv = state.f0 / (1 - m);
+          const px = toX(m), py = toY(fv);
+          if (i === 0) gctx2.moveTo(px, py); else gctx2.lineTo(px, py);
+        }
+        gctx2.stroke();
+
+        if (dop.mach < 0.80) {
+          gctx2.fillStyle = "#dc2626";
+          gctx2.beginPath(); gctx2.arc(toX(dop.mach), toY(state.f0 / (1 - dop.mach)), 4.0, 0, Math.PI * 2); gctx2.fill();
+        }
+      }
+
+      // Wykres 3: Slupki v_zr vs v dzwieku
+      {
+        const w = graph3.clientWidth, h = graph3.clientHeight;
+        gctx3.clearRect(0, 0, w, h);
+        const padL = 70, padR = 54, padT = 24, padB = 24;
+        const barW = w - padL - padR;
+        const maxV = Math.max(Math.abs(state.vs), state.v, 500);
+        const rows = [
+          { label: "v źródła", val: Math.abs(state.vs), txt: `${Math.abs(state.vs)} m/s`, col: dop.mach >= 1 ? "#dc2626" : "#0f766e" },
+          { label: "v dźwięku", val: state.v, txt: `${state.v} m/s`, col: "#1d4ed8" }
+        ];
+        const rowH = (h - padT - padB) / 2;
+        rows.forEach((r, idx) => {
+          const y = padT + idx * rowH + rowH * 0.16;
+          const bh = rowH * 0.62;
+          gctx3.fillStyle = "#334155"; gctx3.font = "bold 11px sans-serif";
+          gctx3.textAlign = "right"; gctx3.textBaseline = "middle";
+          gctx3.fillText(r.label, padL - 8, y + bh * 0.5);
+          gctx3.fillStyle = "#e2e8f0"; gctx3.fillRect(padL, y, barW, bh);
+          gctx3.fillStyle = r.col; gctx3.fillRect(padL, y, barW * (r.val / maxV), bh);
+          gctx3.fillStyle = "#1e293b"; gctx3.textAlign = "left";
+          gctx3.fillText(r.txt, padL + barW + 6, y + bh * 0.5);
+        });
+      }
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i syntezatora dzwieku
+  function updateUI() {
+    const dop = computeDoppler();
+
+    document.getElementById("lblF0").innerHTML = `${state.f0} Hz (&lambda;<sub>0</sub> = ${fmt(dop.lam0, 2)} m)`;
+    document.getElementById("lblVs").textContent = state.mode === "mach"
+      ? `${state.vs} m/s (Ma = ${fmt(dop.mach, 2)})`
+      : `${fmtSigned(state.vs, 0)} m/s`;
+    document.getElementById("lblVo").textContent = `${fmtSigned(state.vo, 0)} m/s`;
+    document.getElementById("lblV").textContent = `${state.v} m/s`;
+
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "classic") {
+      const signNum = dop.voTowards >= 0 ? "+" : "&minus;";
+      const signDen = dop.vsTowards >= 0 ? "&minus;" : "+";
+      eqLabel1.textContent = "1. Wzór Dopplera z automatycznie dobranymi znakami";
+      eqBox1.innerHTML =
+        `f<sub>odb</sub> = ${state.f0} &middot; (${state.v} ${signNum} ${Math.abs(state.vo)}) / (${state.v} ${signDen} ${Math.abs(state.vs)}) = ` +
+        `<span class="eq-val">${Number.isFinite(dop.fOdb) ? fmt(dop.fOdb, 1) + " Hz" : "∞ (bariera)"}</span>`;
+
+      eqLabel2.textContent = "2. Asymetria długości fali (ruch źródła ściska/rozciąga falę)";
+      eqBox2.innerHTML =
+        `&lambda;<sub>przód</sub> = (v &minus; |v<sub>źr</sub>|)/f<sub>0</sub> = <span class="eq-val">${fmt(dop.lamFront, 2)} m</span> &nbsp;|&nbsp; ` +
+        `&lambda;<sub>tył</sub> = (v + |v<sub>źr</sub>|)/f<sub>0</sub> = <span class="eq-val">${fmt(dop.lamBack, 2)} m</span>`;
+
+      if (Math.abs(state.vs - state.vo) < 1e-3 && state.vs !== 0) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Brak ruchu względnego (v<sub>źr</sub> = v<sub>obs</sub>):</strong> mimo że oba obiekty jadą, licznik i mianownik skracają się (f<sub>odb</sub> = f<sub>0</sub>)! Zauważ, że długość fali w powietrzu jest jednak zmieniona.";
+        pill.className = "status-pill warn";
+        pill.textContent = "Brak zmiany tonu: v_źr = v_obs → f_odb = f₀";
+      } else if (dop.fOdb > state.f0 + 0.5) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Zbliżanie się (f<sub>odb</sub> &gt; f<sub>0</sub>):</strong> obserwator spotyka grzbiety częściej niż wysyła je źródło — w liczniku dajemy znak <strong>+</strong> (ruch O do Z), w mianowniku <strong>&minus;</strong> (ruch Z do O).";
+        pill.className = "status-pill up";
+        pill.textContent = `Zbliżanie: f_odb = ${fmt(dop.fOdb, 1)} Hz (> ${state.f0} Hz)`;
+      } else if (dop.fOdb < state.f0 - 0.5) {
+        note.innerHTML = "<strong>Oddalanie się (f<sub>odb</sub> &lt; f<sub>0</sub>):</strong> grzbiety docierają do obserwatora rzadziej — w liczniku dajemy znak <strong>&minus;</strong> (O ucieka), w mianowniku <strong>+</strong> (Z oddala się).";
+        pill.className = "status-pill down";
+        pill.textContent = `Oddalanie: f_odb = ${fmt(dop.fOdb, 1)} Hz (< ${state.f0} Hz)`;
+      } else {
+        note.innerHTML = "<strong>Brak ruchu:</strong> fale rozchodzą się symetrycznie ze stałą długością &lambda;<sub>0</sub> = v / f<sub>0</sub>.";
+        pill.className = "status-pill warn";
+        pill.textContent = `Spoczynek: f_odb = ${state.f0} Hz`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Odbierana f<sub>odb</sub>";
+      document.getElementById("mVal1").textContent = Number.isFinite(dop.fOdb) ? `${fmt(dop.fOdb, 1)} Hz` : "∞";
+      document.getElementById("mLabel2").innerHTML = "Przesunięcie &Delta;f";
+      document.getElementById("mVal2").textContent = Number.isFinite(dop.fOdb) ? `${fmtSigned(dop.fOdb - state.f0, 1)} Hz` : "—";
+      document.getElementById("mLabel3").innerHTML = "&lambda;<sub>przód</sub> / &lambda;<sub>tył</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(dop.lamFront, 2)} / ${fmt(dop.lamBack, 2)} m`;
+      document.getElementById("mLabel4").innerHTML = "Liczba Macha |v<sub>źr</sub>|/v";
+      document.getElementById("mVal4").textContent = fmt(dop.mach, 2);
+
+      document.getElementById("graphsTitle").textContent = "Odbierana częstotliwość f_odb(t), krzywa Dopplera oraz długości fal";
+      document.getElementById("gTitle1").innerHTML = "f<sub>odb</sub>(t) [Hz]";
+      document.getElementById("gSub1").textContent = " — skok tonu przy mijaniu O";
+      document.getElementById("gVal1").textContent = Number.isFinite(dop.fOdb) ? `${fmt(dop.fOdb, 1)} Hz` : "—";
+      document.getElementById("gTitle2").innerHTML = "f<sub>odb</sub>(v<sub>źr</sub>) [Hz]";
+      document.getElementById("gSub2").textContent = " — zależność hiperboliczna";
+      document.getElementById("gVal2").textContent = `v_źr,do = ${fmtSigned(dop.vsTowards, 0)} m/s`;
+      document.getElementById("gTitle3").innerHTML = "Długości fal &lambda;";
+      document.getElementById("gSub3").textContent = " — przód vs spoczynek vs tył";
+      document.getElementById("gVal3").textContent = `λ₀ = ${fmt(dop.lam0, 2)} m`;
+      document.getElementById("graphStatus").textContent = `v = ${state.v} m/s`;
+
+      updateAudioTone(dop.fOdb, Number.isFinite(dop.fOdb));
+    } else if (state.mode === "echo") {
+      const s1 = state.vs >= 0 ? "&minus;" : "+";
+      const s2 = state.vs >= 0 ? "+" : "&minus;";
+      eqLabel1.textContent = "1. Krok 1 (Mur = nieruchomy obserwator) → fala odbita ma f₁";
+      eqBox1.innerHTML =
+        `f<sub>1</sub> = f<sub>0</sub> &middot; v / (v ${s1} |v<sub>źr</sub>|) = ${state.f0} &middot; ${state.v} / (${state.v} ${s1} ${Math.abs(state.vs)}) = <span class="eq-val">${fmt(dop.f1, 1)} Hz</span>`;
+
+      eqLabel2.textContent = "2. Krok 2 (Mur = nieruchome źródło f₁, kierowca = ruchomy obserwator)";
+      eqBox2.innerHTML =
+        `f<sub>2</sub> = f<sub>1</sub> &middot; (v ${s2} |v<sub>źr</sub>|) / v = <span class="eq-val">${fmt(dop.f2, 1)} Hz</span> &nbsp;|&nbsp; ` +
+        `Dudnienia: f<sub>d</sub> = |f<sub>2</sub> &minus; f<sub>0</sub>| = <strong>${fmt(dop.fd, 1)} Hz</strong>`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Podwójny efekt Dopplera (Zadanie 5):</strong> najpierw ruch samochodu zagęszcza falę padającą na mur (f₀ &rarr; f₁), a następnie ten sam samochód wjeżdża w odbite grzbiety echa (f₁ &rarr; f₂), podwajając efekt!";
+
+      pill.className = state.vs >= 0 ? "status-pill up" : "status-pill down";
+      pill.textContent = `Mur: f₁ = ${fmt(dop.f1, 1)} Hz  |  Echo u kierowcy: f₂ = ${fmt(dop.f2, 1)} Hz`;
+
+      document.getElementById("mLabel1").innerHTML = "Na murze (f<sub>1</sub>)";
+      document.getElementById("mVal1").textContent = `${fmt(dop.f1, 1)} Hz`;
+      document.getElementById("mLabel2").innerHTML = "Echo u kierowcy (f<sub>2</sub>)";
+      document.getElementById("mVal2").textContent = `${fmt(dop.f2, 1)} Hz`;
+      document.getElementById("mLabel3").innerHTML = "Dudnienia |f<sub>2</sub> &minus; f<sub>0</sub>|";
+      document.getElementById("mVal3").textContent = `${fmt(dop.fd, 1)} Hz`;
+      document.getElementById("mLabel4").innerHTML = "Długość fali echa &lambda;<sub>1</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(state.v / dop.f1, 2)} m`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie f₀ → f₁ → f₂, podwójna krzywa Dopplera oraz wizualizacja dudnień";
+      document.getElementById("gTitle1").innerHTML = "Etapy: f<sub>0</sub> &rarr; f<sub>1</sub> &rarr; f<sub>2</sub>";
+      document.getElementById("gSub1").textContent = " — podwójny przeskok częstotliwości";
+      document.getElementById("gVal1").textContent = `f₂ = ${fmt(dop.f2, 1)} Hz`;
+      document.getElementById("gTitle2").innerHTML = "f<sub>1</sub>(v<sub>źr</sub>) i f<sub>2</sub>(v<sub>źr</sub>)";
+      document.getElementById("gSub2").textContent = " — nieb. f₁ (mur), pomar. f₂ (echo)";
+      document.getElementById("gVal2").textContent = `v_źr = ${fmtSigned(state.vs, 0)} m/s`;
+      document.getElementById("gTitle3").innerHTML = "Dudnienia (f<sub>0</sub> + f<sub>2</sub>)";
+      document.getElementById("gSub3").textContent = " — modulacja amplitudy f_d";
+      document.getElementById("gVal3").textContent = `f_d = ${fmt(dop.fd, 1)} Hz`;
+      document.getElementById("graphStatus").textContent = `f₀ = ${state.f0} Hz → f₁ = ${fmt(dop.f1, 1)} Hz → f₂ = ${fmt(dop.f2, 1)} Hz`;
+
+      updateAudioTone(dop.f2, Number.isFinite(dop.f2));
+    } else {
+      // Tryb 3: Bariera dzwieku i stozek Macha
+      eqLabel1.textContent = "1. Liczba Macha (stosunek prędkości źródła do prędkości dźwięku)";
+      eqBox1.innerHTML =
+        `Ma = v<sub>źr</sub> / v = ${state.vs} / ${state.v} = <span class="eq-val">${fmt(dop.mach, 2)}</span>`;
+
+      eqLabel2.textContent = "2. Kąt połowy rozwarcia stożka Macha";
+      eqBox2.innerHTML = dop.mach > 1.005
+        ? `sin(&theta;) = v / v<sub>źr</sub> = 1 / Ma = ${fmt(1 / dop.mach, 3)} &rArr; &theta; = <span class="eq-val">${fmt(dop.coneDeg, 1)}&deg;</span>`
+        : (Math.abs(dop.mach - 1) <= 0.02
+            ? `Ma = 1,00 &rArr; wszystkie grzbiety nakładają się w jednym punkcie z przodu źródła (<strong>ściana dźwięku</strong>, &theta; = 90&deg;).`
+            : `Ma &lt; 1 &rArr; lot poddźwiękowy (brak stożka Macha; fale wyprzedzają samolot).`);
+
+      if (dop.mach > 1.005) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Lot naddźwiękowy (Ma = ${fmt(dop.mach, 2)}):</strong> samolot wyprzedza własne fale dźwiękowe! Nakładające się grzbiety tworzą falę uderzeniową (stożek Macha) — obserwator słyszy grom dźwiękowy dopiero po przelocie samolotu.`;
+        pill.className = "status-pill sonic";
+        pill.textContent = `Lot naddźwiękowy: Ma = ${fmt(dop.mach, 2)}, stożek θ = ${fmt(dop.coneDeg, 1)}°`;
+      } else if (Math.abs(dop.mach - 1) <= 0.02) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Bariera dźwięku (v<sub>źr</sub> = v):</strong> mianownik we wzorze Dopplera (v &minus; v<sub>źr</sub>) zeruje się — grzbiety piętrzą się tuż przed dziobem samolotu!";
+        pill.className = "status-pill sonic";
+        pill.textContent = "BARIERA DŹWIĘKU (Ma = 1,00)";
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Lot poddźwiękowy (Ma &lt; 1):</strong> fale nadal wyprzedzają źródło — zwiększ v<sub>źr</sub> powyżej prędkości dźwięku v, aby zobaczyć powstanie stożka Macha.";
+        pill.className = "status-pill up";
+        pill.textContent = `Lot poddźwiękowy: Ma = ${fmt(dop.mach, 2)}`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Liczba Macha Ma";
+      document.getElementById("mVal1").textContent = fmt(dop.mach, 2);
+      document.getElementById("mLabel2").innerHTML = "Kąt stożka &theta;";
+      document.getElementById("mVal2").textContent = dop.coneDeg !== null ? `${fmt(dop.coneDeg, 1)}°` : (Math.abs(dop.mach - 1) <= 0.02 ? "90°" : "brak");
+      document.getElementById("mLabel3").innerHTML = "Prędkość źródła v<sub>źr</sub>";
+      document.getElementById("mVal3").textContent = `${state.vs} m/s`;
+      document.getElementById("mLabel4").innerHTML = "Prędkość dźwięku v";
+      document.getElementById("mVal4").textContent = `${state.v} m/s`;
+
+      document.getElementById("graphsTitle").textContent = "Kąt stożka Macha θ(Ma), asymptota bariery dźwięku oraz porównanie prędkości";
+      document.getElementById("gTitle1").innerHTML = "Kąt stożka &theta;(Ma)";
+      document.getElementById("gSub1").textContent = " — arcsin(1/Ma) dla Ma ≥ 1";
+      document.getElementById("gVal1").textContent = dop.coneDeg !== null ? `${fmt(dop.coneDeg, 1)}°` : "Ma < 1";
+      document.getElementById("gTitle2").innerHTML = "f<sub>przód</sub>(Ma)";
+      document.getElementById("gSub2").textContent = " — ucieka do ∞ przy Ma = 1";
+      document.getElementById("gVal2").textContent = dop.mach < 1 ? `${fmt(state.f0 / (1 - dop.mach), 0)} Hz` : "fala uderz.";
+      document.getElementById("gTitle3").innerHTML = "v<sub>źr</sub> vs v dźwięku";
+      document.getElementById("gSub3").textContent = " — próg bariery";
+      document.getElementById("gVal3").textContent = `Ma = ${fmt(dop.mach, 2)}`;
+      document.getElementById("graphStatus").textContent = `v_źr = ${state.vs} m/s, v = ${state.v} m/s`;
+
+      updateAudioTone(dop.fOdb, dop.mach < 0.92 && Number.isFinite(dop.fOdb));
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        resetSimulation(true);
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isClassic = state.mode === "classic";
+    const isEcho = state.mode === "echo";
+    const isMach = state.mode === "mach";
+
+    document.getElementById("groupVo").style.display = isClassic ? "block" : "none";
+    document.getElementById("wrapChkCone").style.display = isMach ? "inline-flex" : "none";
+
+    if (isMach) {
+      slVs.min = "0";
+      slVs.max = "750";
+      slVs.step = "5";
+      document.getElementById("lblVsTitle").innerHTML = "Prędkość samolotu v<sub>źr</sub> (0 .. 750 m/s)";
+    } else if (isEcho) {
+      slVs.min = "-120";
+      slVs.max = "120";
+      slVs.step = "5";
+      document.getElementById("lblVsTitle").innerHTML = "Prędkość samochodu v<sub>źr</sub> (+ ku murowi, &minus; od muru)";
+    } else {
+      slVs.min = "-280";
+      slVs.max = "280";
+      slVs.step = "5";
+      document.getElementById("lblVsTitle").innerHTML = "Prędkość źródła v<sub>źr</sub> (+ w prawo, &minus; w lewo)";
+    }
+
+    const hints = {
+      classic: "Chwyć myszką niebieskiego obserwatora O, aby przestawić go na drodze. Włącz dźwięk, aby usłyszeć zmianę tonu podczas mijania!",
+      echo: "Obserwuj zielone fale biegnące ku murowi oraz pomarańczowe fale echa wracające do jadącego samochodu (podwójny efekt Dopplera).",
+      mach: "Przesuwaj suwak prędkości v_źr przez barierę dźwięku (Ma = 1) aż do Ma = 2, aby zobaczyć formowanie się stożka Macha."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slF0.value = state.f0;
+    slVs.value = state.vs;
+    slVo.value = state.vo;
+    slV.value = state.v;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow w gornym pasku
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      syncControlsVisibility();
+      resetSimulation(true);
+      renderPresets();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  slF0.addEventListener("input", () => { state.f0 = parseFloat(slF0.value); refreshAll(); });
+  slVs.addEventListener("input", () => { state.vs = parseFloat(slVs.value); refreshAll(); });
+  slVo.addEventListener("input", () => { state.vo = parseFloat(slVo.value); refreshAll(); });
+  slV.addEventListener("input", () => { state.v = parseFloat(slV.value); refreshAll(); });
+
+  [chkLambda, chkVectors, chkCone].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Zamróź czas (Pauza)" : "Wznów ruch";
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnReset.addEventListener("click", () => {
+    resetSimulation(true);
+    refreshAll();
+  });
+
+  btnAudio.addEventListener("click", () => {
+    state.audioEnabled = !state.audioEnabled;
+    if (state.audioEnabled) ensureAudio();
+    btnAudio.textContent = state.audioEnabled ? "Dźwięk: WŁ" : "Dźwięk: WYŁ";
+    btnAudio.classList.toggle("audio-on", state.audioEnabled);
+    updateUI();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Przeciaganie obserwatora O myszka wzdluz drogi
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverObserver(mx, my) {
+    if (state.mode === "echo") return false;
+    const ox = (state.xO / WORLD_W) * canvas.clientWidth;
+    const oy = (ROAD_Y / WORLD_H) * canvas.clientHeight;
+    return Math.hypot(mx - ox, my - oy) < 28;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverObserver(pos.x, pos.y)) {
+      draggingObs = true;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingObs) {
+      canvas.style.cursor = isOverObserver(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    state.xO = Math.max(40, Math.min(WORLD_W - 40, (pos.x / canvas.clientWidth) * WORLD_W));
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingObs = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const realDt = Math.min(0.04, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+      const dt = realDt * VIS_TIME_SCALE * state.timeScale;
+
+      state.time += dt;
+      state.xZ += state.vs * dt;
+      if (state.mode === "classic" && !draggingObs) {
+        state.xO += state.vo * dt;
+      }
+
+      // Zawijanie przejazdu po opuszczeniu sceny lub dojechaniu do muru
+      if (state.mode === "echo") {
+        if ((state.vs > 0 && state.xZ >= WALL_X - 45) || (state.vs < 0 && state.xZ <= 60)) {
+          resetSimulation(true);
+        }
+      } else {
+        const zOut = (state.vs > 0 && state.xZ > WORLD_W + 70) || (state.vs < 0 && state.xZ < -70);
+        const oOut = state.mode === "classic" && ((state.vo > 0 && state.xO > WORLD_W + 40) || (state.vo < 0 && state.xO < -40));
+        if (zOut || oOut) {
+          resetSimulation(true);
+        }
+      }
+
+      // Emisja nowych czol falowych w regularnych odstepach
+      const dtEmit = getVisualEmitInterval();
+      state.emitAcc += dt;
+      while (state.emitAcc >= dtEmit) {
+        state.emitAcc -= dtEmit;
+        state.waves.push({ x: state.xZ, y: ROAD_Y, tEmit: state.time });
+      }
+
+      // Usuwanie starych czol spoza sceny
+      const maxRadius = state.mode === "echo" ? 1700 : 1200;
+      while (state.waves.length > 0 && state.v * (state.time - state.waves[0].tEmit) > maxRadius) {
+        state.waves.shift();
+      }
+
+      // Zapis probek do wykresu f_odb(t)
+      const dop = computeDoppler();
+      const fRec = Number.isFinite(dop.fOdb) ? dop.fOdb : state.f0 * 3;
+      state.history.push({ t: state.time, fOdb: fRec });
+      while (state.history.length > 0 && state.history[0].t < state.time - 4.0) {
+        state.history.shift();
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.classic[0].apply();
+  syncControlsVisibility();
+  resetSimulation(true);
+  renderPresets();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

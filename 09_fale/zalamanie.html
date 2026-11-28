@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fale mechaniczne — Granica ośrodków, załamanie i wanienka z wodą</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad 2-kolumnowy + wykresy na dole */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      min-height: 320px;
+      max-height: 510px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.tir {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy parametryczne */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Fale mechaniczne: Granica ośrodków, prawo załamania i wanienka z wodą</h1>
+        <p>Stałość częstotliwości (f<sub>1</sub> = f<sub>2</sub>), zmiana długości fali (&lambda;<sub>2</sub>/&lambda;<sub>1</sub> = v<sub>2</sub>/v<sub>1</sub>), prawo Snelliusa oraz całkowite wewnętrzne odbicie</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu przejścia fali przez granicę">
+      <button type="button" class="mode-btn active" data-mode="normal">
+        <span class="mode-name">1. Przejście prostopadłe (f = const)</span>
+        <span class="mode-formula">f<sub>1</sub> = f<sub>2</sub> &nbsp;|&nbsp; &lambda;<sub>2</sub> / &lambda;<sub>1</sub> = v<sub>2</sub> / v<sub>1</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="snell">
+        <span class="mode-name">2. Załamanie pod kątem i CWO (Zad. 1)</span>
+        <span class="mode-formula">sin(&alpha;<sub>1</sub>) / sin(&alpha;<sub>2</sub>) = v<sub>1</sub> / v<sub>2</sub> = &lambda;<sub>1</sub> / &lambda;<sub>2</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="ripple">
+        <span class="mode-name">3. Wanienka z wodą (płytka szklana)</span>
+        <span class="mode-formula">płytsza woda &rArr; v<sub>2</sub> &lt; v<sub>1</sub> &rArr; &lambda;<sub>2</sub> &lt; &lambda;<sub>1</sub></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji powierzchni falowych -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Fala w ruchu</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Obserwuj grzbiety na granicy ośrodków — każdy grzbiet wchodzący z lewej tworzy dokładnie jeden grzbiet po prawej (f₁ = f₂).</span>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Powierzchnie falowe</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>Promień padający</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Promień załamany</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Odbicie</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Zamróź czas (Pauza)</button>
+      <button id="btnReset" class="danger">Resetuj fazę i licznik</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkFronts" checked> Powierzchnie falowe (grzbiety)</label>
+      <label id="wrapChkRays"><input type="checkbox" id="chkRays" checked> Promienie i normalna</label>
+      <label id="wrapChkHuygens" style="display:none;"><input type="checkbox" id="chkHuygens"> Trójkąty Huygensa (ABC i ADC)</label>
+      <label id="wrapChkSine"><input type="checkbox" id="chkSine" checked> Profil sinusoidalny y(x)</label>
+      <label><input type="checkbox" id="chkLambda" checked> Wymiarowanie &lambda;<sub>1</sub> i &lambda;<sub>2</sub></label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Prawo załamania i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Związek prędkości i długości fal (f₁ = f₂ = const)</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Prawo Snelliusa i kąt graniczny</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name">Długość fali &lambda;<sub>1</sub> (ośr. 1)</div>
+          <div class="metric-val" id="mVal1">0,50 m</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name">Długość fali &lambda;<sub>2</sub> (ośr. 2)</div>
+          <div class="metric-val" id="mVal2">2,00 m</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Kąt załamania &alpha;<sub>2</sub></div>
+          <div class="metric-val" id="mVal3">0,0&deg;</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Kąt graniczny &alpha;<sub>gr</sub></div>
+          <div class="metric-val" id="mVal4">brak</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry ośrodków i fali</h2>
+
+      <div class="control-group" id="groupAlpha" style="display:none;">
+        <div class="control-row">
+          <label for="slAlpha" id="lblAlphaTitle">Kąt padania &alpha;<sub>1</sub> (chwyć też promień!)</label>
+          <strong id="lblAlpha">30&deg;</strong>
+        </div>
+        <input type="range" id="slAlpha" min="0" max="80" step="1" value="30">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slV1" id="lblV1Title">Prędkość w ośrodku 1 (v<sub>1</sub>)</label>
+          <strong id="lblV1">340 m/s</strong>
+        </div>
+        <input type="range" id="slV1" min="100" max="1500" step="20" value="340">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slV2" id="lblV2Title">Prędkość w ośrodku 2 (v<sub>2</sub>)</label>
+          <strong id="lblV2">1360 m/s</strong>
+        </div>
+        <input type="range" id="slV2" min="100" max="1500" step="20" value="1360">
+      </div>
+
+      <div class="control-group">
+        <div class="control-row">
+          <label for="slF">Częstotliwość źródła f (stała!)</label>
+          <strong id="lblF">680 Hz</strong>
+        </div>
+        <input type="range" id="slF" min="200" max="1200" step="20" value="680">
+      </div>
+
+      <div class="control-group" id="groupPlateTilt" style="display:none;">
+        <div class="control-row">
+          <label for="slPlateTilt">Kąt ustawienia płytki szklanej &alpha;<sub>1</sub></label>
+          <strong id="lblPlateTilt">30&deg;</strong>
+        </div>
+        <input type="range" id="slPlateTilt" min="-45" max="45" step="1" value="30">
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy parametryczne -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" style="margin:0;">Zależności prawa załamania oraz porównanie parametrów w obu ośrodkach</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">n<sub>21</sub> = v<sub>1</sub> / v<sub>2</sub> = 1,00</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">&alpha;<sub>2</sub>(&alpha;<sub>1</sub>) [&deg;]</span>
+            <span class="graph-box-sub"> &mdash; krzywa załamania i próg CWO</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);">0&deg;</span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">sin(&alpha;<sub>2</sub>) od sin(&alpha;<sub>1</sub>)</span>
+            <span class="graph-box-sub"> &mdash; linearyzacja (nachylenie = v<sub>2</sub>/v<sub>1</sub>)</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);">sin &alpha;<sub>2</sub> = 0,00</span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title">Ośrodek 1 vs Ośrodek 2</span>
+            <span class="graph-box-sub"> &mdash; stałe f, zmienne v i &lambda;</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);">f<sub>1</sub> = f<sub>2</sub></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slAlpha = document.getElementById("slAlpha");
+  const slV1 = document.getElementById("slV1");
+  const slV2 = document.getElementById("slV2");
+  const slF = document.getElementById("slF");
+  const slPlateTilt = document.getElementById("slPlateTilt");
+
+  const chkFronts = document.getElementById("chkFronts");
+  const chkRays = document.getElementById("chkRays");
+  const chkHuygens = document.getElementById("chkHuygens");
+  const chkSine = document.getElementById("chkSine");
+  const chkLambda = document.getElementById("chkLambda");
+
+  // Stan symulacji (v w m/s, f w Hz, katy w stopniach)
+  const state = {
+    mode: "normal",   // "normal" | "snell" | "ripple"
+    alpha1: 30,       // Kat padania w trybie snell [deg]
+    plateTilt: 30,    // Nachylenie plytki w wanience [deg]
+    v1: 600,
+    v2: 300,
+    f: 600,
+    phaseCycles: 0,   // Liczba cykli animacji (rosnie proporcjonalnie do f)
+    running: true,
+    timeScale: 1.0
+  };
+
+  let draggingRay = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  // Presety dla kazdego trybu (w tym dokladne dane z Zadania 1 z notatki)
+  const modePresets = {
+    normal: [
+      { label: "Zwolnienie 2× (v₁=600 → v₂=300)", apply: () => { state.v1 = 600; state.v2 = 300; state.f = 600; } },
+      { label: "Powietrze → Woda (Zad. 1: 340 → 1360)", apply: () => { state.v1 = 340; state.v2 = 1360; state.f = 680; } },
+      { label: "Jednakowe ośrodki (v₁ = v₂)", apply: () => { state.v1 = 500; state.v2 = 500; state.f = 500; } }
+    ],
+    snell: [
+      { label: "Zad. 1: Powietrze → Woda (30° → CWO!)", apply: () => { state.v1 = 340; state.v2 = 1360; state.f = 680; state.alpha1 = 30; } },
+      { label: "Zad. 1: Kąt 12° (< α_gr = 14,5°)", apply: () => { state.v1 = 340; state.v2 = 1360; state.f = 680; state.alpha1 = 12; } },
+      { label: "Załamanie ku normalnej (v₁=800 → v₂=400)", apply: () => { state.v1 = 800; state.v2 = 400; state.f = 600; state.alpha1 = 45; } },
+      { label: "Na granicy CWO (v₁=400 → v₂=800, 30°)", apply: () => { state.v1 = 400; state.v2 = 800; state.f = 500; state.alpha1 = 30; } }
+    ],
+    ripple: [
+      { label: "Płytka ukośna 30° (v₂ = 0,6 v₁)", apply: () => { state.v1 = 500; state.v2 = 300; state.f = 600; state.plateTilt = 30; } },
+      { label: "Płytka prostopadła 0° (tylko skrócenie λ)", apply: () => { state.v1 = 500; state.v2 = 250; state.f = 600; state.plateTilt = 0; } },
+      { label: "Silne spowolnienie (v₂ = 0,4 v₁, 38°)", apply: () => { state.v1 = 500; state.v2 = 200; state.f = 600; state.plateTilt = 38; } }
+    ]
+  };
+
+  // Obliczenia fizyczne prawa Snelliusa i dlugosci fal
+  function computeOptics() {
+    const lam1 = state.v1 / state.f;
+    const lam2 = state.v2 / state.f;
+    const n21 = state.v1 / state.v2;
+
+    const effAlphaDeg = state.mode === "normal" ? 0 : (state.mode === "snell" ? state.alpha1 : Math.abs(state.plateTilt));
+    const a1Rad = (effAlphaDeg * Math.PI) / 180;
+    const sinA1 = Math.sin(a1Rad);
+    const sinA2Raw = (state.v2 / state.v1) * sinA1;
+
+    const hasCrit = state.v2 > state.v1 + 1e-6;
+    const critRad = hasCrit ? Math.asin(state.v1 / state.v2) : null;
+    const critDeg = hasCrit ? (critRad * 180) / Math.PI : null;
+
+    const isTIR = sinA2Raw > 1.0 + 1e-6;
+    const a2Rad = isTIR ? null : Math.asin(Math.min(1.0, sinA2Raw));
+    const a2Deg = isTIR ? null : (a2Rad * 180) / Math.PI;
+
+    return { lam1, lam2, n21, effAlphaDeg, a1Rad, sinA1, sinA2Raw, hasCrit, critRad, critDeg, isTIR, a2Rad, a2Deg };
+  }
+
+  // Skala wizualna dlugosci fali w pikselach z zachowaniem proporcji lam2/lam1 = v2/v1
+  function getVisualLambdasPx(refWidth) {
+    const basePx = Math.min(54, Math.max(24, refWidth * 0.082));
+    const lam1SI = state.v1 / state.f;
+    const lam2SI = state.v2 / state.f;
+    const maxLam = Math.max(lam1SI, lam2SI);
+    const minLam = Math.min(lam1SI, lam2SI);
+    let pxPerMeter = basePx;
+    if (maxLam * pxPerMeter > refWidth * 0.24) {
+      pxPerMeter = (refWidth * 0.24) / maxLam;
+    }
+    if (minLam * pxPerMeter < 14) {
+      pxPerMeter = 14 / minLam;
+    }
+    return {
+      lam1Px: lam1SI * pxPerMeter,
+      lam2Px: lam2SI * pxPerMeter,
+      pxPerMeter
+    };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(targetCtx, x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5, dashed = false) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+
+    const angle = Math.atan2(dy, dx);
+    const hl = Math.min(11, Math.max(6, len * 0.24));
+
+    targetCtx.save();
+    targetCtx.strokeStyle = color;
+    targetCtx.fillStyle = color;
+    targetCtx.lineWidth = lineWidth;
+    targetCtx.lineCap = "round";
+    if (dashed) targetCtx.setLineDash([5, 4]);
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(x1, y1);
+    targetCtx.lineTo(x2 - Math.cos(angle) * hl * 0.65, y2 - Math.sin(angle) * hl * 0.65);
+    targetCtx.stroke();
+
+    targetCtx.setLineDash([]);
+    targetCtx.beginPath();
+    targetCtx.moveTo(x2, y2);
+    targetCtx.lineTo(x2 - hl * Math.cos(angle - 0.5), y2 - hl * Math.sin(angle - 0.5));
+    targetCtx.lineTo(x2 - hl * Math.cos(angle + 0.5), y2 - hl * Math.sin(angle + 0.5));
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    if (label) {
+      targetCtx.font = "bold 11.5px sans-serif";
+      const nx = -Math.sin(angle) * side;
+      const ny = Math.cos(angle) * side;
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      targetCtx.fillText(label, (x1 + x2) * 0.5 + nx * 15, (y1 + y2) * 0.5 + ny * 15);
+    }
+    targetCtx.restore();
+  }
+
+  // Dwustronna klamra wymiarowa dla lambda1 i lambda2
+  function drawSpan(x1, y1, x2, y2, label, color = "#dc2626", offset = -12) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) return;
+    const ang = Math.atan2(dy, dx);
+    const nx = -Math.sin(ang), ny = Math.cos(ang);
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    const hl = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 + hl * Math.cos(ang - 0.5), y1 + hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x1 + hl * Math.cos(ang + 0.5), y1 + hl * Math.sin(ang + 0.5));
+    ctx.closePath(); ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath(); ctx.fill();
+
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lx = (x1 + x2) * 0.5 + nx * offset;
+    const ly = (y1 + y2) * 0.5 + ny * offset;
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    const tw = ctx.measureText(label).width + 6;
+    ctx.fillRect(lx - tw * 0.5, ly - 8, tw, 16);
+    ctx.fillStyle = color;
+    ctx.fillText(label, lx, ly);
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Przejscie prostopadle (granica pionowa na srodku)
+  function renderNormalMode(w, h) {
+    const opt = computeOptics();
+    const { lam1Px, lam2Px } = getVisualLambdasPx(w);
+    const xb = w * 0.5;
+    const topY = 44;
+    const botY = h - 30;
+    const midY = (topY + botY) * 0.52;
+
+    // Tla obu osrodkow (ciemniejsze dla wolniejszego osrodka)
+    ctx.fillStyle = state.v1 < state.v2 ? "#e0f2fe" : "#f8fafc";
+    ctx.fillRect(0, 0, xb, h);
+    ctx.fillStyle = state.v2 < state.v1 ? "#e0f2fe" : "#f8fafc";
+    ctx.fillRect(xb, 0, w - xb, h);
+
+    // Linia granicy osrodkow
+    ctx.save();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(xb, 14); ctx.lineTo(xb, h - 14);
+    ctx.stroke();
+    ctx.restore();
+
+    // Powierzchnie falowe (ciaglosc fazy na granicy x = xb)
+    const crests1 = [];
+    const crests2 = [];
+    if (chkFronts.checked) {
+      ctx.save();
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 2.6;
+
+      // Osrodek 1 (x <= xb)
+      const nMin1 = Math.floor(-xb / lam1Px - state.phaseCycles) - 1;
+      const nMax1 = Math.ceil(-state.phaseCycles) + 1;
+      for (let n = nMin1; n <= nMax1; n++) {
+        const x = xb + (n + state.phaseCycles) * lam1Px;
+        if (x >= 12 && x <= xb) {
+          crests1.push(x);
+          ctx.beginPath();
+          ctx.moveTo(x, topY + 12);
+          ctx.lineTo(x, botY - 12);
+          ctx.stroke();
+        }
+      }
+
+      // Osrodek 2 (x >= xb)
+      const nMin2 = Math.floor(-state.phaseCycles) - 1;
+      const nMax2 = Math.ceil((w - xb) / lam2Px - state.phaseCycles) + 1;
+      for (let n = nMin2; n <= nMax2; n++) {
+        const x = xb + (n + state.phaseCycles) * lam2Px;
+        if (x >= xb && x <= w - 12) {
+          crests2.push(x);
+          ctx.beginPath();
+          ctx.moveTo(x, topY + 12);
+          ctx.lineTo(x, botY - 12);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Opcjonalny profil sinusoidalny y(x) pokazujacy ciaglosc drgan na granicy
+    if (chkSine.checked) {
+      const ampPx = Math.min(54, (botY - topY) * 0.22);
+      ctx.save();
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let px = 12; px <= w - 12; px += 2) {
+        const phase = px <= xb
+          ? 2 * Math.PI * ((px - xb) / lam1Px - state.phaseCycles)
+          : 2 * Math.PI * ((px - xb) / lam2Px - state.phaseCycles);
+        const py = midY - ampPx * Math.cos(phase);
+        if (px === 12) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Punkt drgajacy dokladnie na granicy x = xb (wspolna czestotliwosc f)
+      const yBorder = midY - ampPx * Math.cos(-2 * Math.PI * state.phaseCycles);
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(xb, yBorder, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Wektory predkosci w obu osrodkach
+    const vRef = Math.max(state.v1, state.v2);
+    const vLen1 = 28 + (state.v1 / vRef) * 56;
+    const vLen2 = 28 + (state.v2 / vRef) * 56;
+    drawArrow(ctx, xb * 0.45 - vLen1 * 0.5, botY - 26, xb * 0.45 + vLen1 * 0.5, botY - 26, "#dc2626", `v₁ = ${state.v1} m/s`, -1, 2.5);
+    drawArrow(ctx, xb + (w - xb) * 0.55 - vLen2 * 0.5, botY - 26, xb + (w - xb) * 0.55 + vLen2 * 0.5, botY - 26, "#1d4ed8", `v₂ = ${state.v2} m/s`, -1, 2.5);
+
+    // Wymiarowanie lambda1 i lambda2
+    if (chkLambda.checked) {
+      if (crests1.length >= 2) {
+        drawSpan(crests1[0], topY + 24, crests1[1], topY + 24, `λ₁ = ${fmt(opt.lam1, 2)} m`, "#dc2626", -13);
+      }
+      if (crests2.length >= 2) {
+        drawSpan(crests2[0], topY + 24, crests2[1], topY + 24, `λ₂ = ${fmt(opt.lam2, 2)} m`, "#1d4ed8", -13);
+      }
+    }
+
+    // Opisy osrodkow i licznik grzbietow przekraczajacych granice
+    ctx.save();
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Ośrodek 1 (v₁ = ${state.v1} m/s)`, 14, h - 10);
+    ctx.textAlign = "right";
+    ctx.fillText(`Ośrodek 2 (v₂ = ${state.v2} m/s)`, w - 14, h - 10);
+
+    const passed = Math.floor(state.phaseCycles);
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(xb - 106, 12, 212, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`Grzbiety przez granicę: ${passed} (f₁ = f₂)`, xb, 24);
+    ctx.restore();
+  }
+
+  // Rysowanie prostych grzbietow fali plaskiej w aktywnym obszarze przycinania (clip)
+  function drawPlaneWaveFronts(x0, y0, ux, uy, lamPx, phaseCycles, strokeStyle, lineWidth = 2.4) {
+    const tx = -uy, ty = ux;
+    const diag = Math.hypot(canvas.clientWidth, canvas.clientHeight) + 120;
+    const nSpan = Math.ceil(diag / lamPx) + 2;
+    const nBase = Math.floor(-phaseCycles);
+
+    ctx.save();
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    for (let n = nBase - nSpan; n <= nBase + nSpan; n++) {
+      const s = (n + phaseCycles) * lamPx;
+      const px = x0 + s * ux;
+      const py = y0 + s * uy;
+      ctx.beginPath();
+      ctx.moveTo(px - tx * diag, py - ty * diag);
+      ctx.lineTo(px + tx * diag, py + ty * diag);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Zalamanie pod katem (prawo Snelliusa, Huygens i CWO)
+  function renderSnellMode(w, h) {
+    const opt = computeOptics();
+    const { lam1Px, lam2Px } = getVisualLambdasPx(w);
+    const yb = h * 0.50;
+    const x0 = w * 0.50;
+
+    // Tla osrodkow: gora = osrodek 1, dol = osrodek 2
+    ctx.fillStyle = state.v1 < state.v2 ? "#e0f2fe" : "#f8fafc";
+    ctx.fillRect(0, 0, w, yb);
+    ctx.fillStyle = state.v2 < state.v1 ? "#e0f2fe" : "#f8fafc";
+    ctx.fillRect(0, yb, w, h - yb);
+
+    const u1x = Math.sin(opt.a1Rad), u1y = Math.cos(opt.a1Rad);
+    const urx = Math.sin(opt.a1Rad), ury = -Math.cos(opt.a1Rad);
+
+    // Powierzchnie falowe w osrodku 1 i 2
+    if (chkFronts.checked) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, yb);
+      ctx.clip();
+
+      drawPlaneWaveFronts(x0, yb, u1x, u1y, lam1Px, state.phaseCycles, "rgba(15, 118, 110, 0.65)", 2.3);
+      if (opt.isTIR) {
+        drawPlaneWaveFronts(x0, yb, urx, ury, lam1Px, state.phaseCycles, "rgba(217, 119, 6, 0.72)", 2.3);
+      }
+      ctx.restore();
+
+      if (!opt.isTIR) {
+        const u2x = Math.sin(opt.a2Rad), u2y = Math.cos(opt.a2Rad);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, yb, w, h - yb);
+        ctx.clip();
+        drawPlaneWaveFronts(x0, yb, u2x, u2y, lam2Px, state.phaseCycles, "rgba(29, 78, 216, 0.68)", 2.3);
+        ctx.restore();
+      }
+    }
+
+    // Granica osrodkow i normalna
+    ctx.save();
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, yb); ctx.lineTo(w, yb);
+    ctx.stroke();
+
+    if (chkRays.checked) {
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x0, 20); ctx.lineTo(x0, h - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Kat graniczny w osrodku 1 (gdy v2 > v1)
+      if (opt.hasCrit) {
+        const critLen = Math.min(w, h) * 0.40;
+        const cx = x0 - critLen * Math.sin(opt.critRad);
+        const cy = yb - critLen * Math.cos(opt.critRad);
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x0, yb); ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`α_gr = ${fmt(opt.critDeg, 1)}°`, cx - 4, cy + 4);
+      }
+
+      // Promien padajacy z uchwytem przeciagania
+      const rayLen = Math.min(w * 0.42, yb - 24);
+      const incX = x0 - rayLen * u1x;
+      const incY = yb - rayLen * u1y;
+      drawArrow(ctx, incX, incY, x0, yb, "#dc2626", "", 1, 3.0);
+
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(incX, incY, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Luk kata padania alpha1
+      if (state.alpha1 > 2) {
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x0, yb, 42, -Math.PI / 2 - opt.a1Rad, -Math.PI / 2, false);
+        ctx.stroke();
+        const midA = -Math.PI / 2 - opt.a1Rad * 0.5;
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "bold 11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`α₁=${state.alpha1}°`, x0 + Math.cos(midA) * 58, yb + Math.sin(midA) * 58);
+      }
+
+      // Promien odbity
+      const refX = x0 + rayLen * urx;
+      const refY = yb + rayLen * ury;
+      if (opt.isTIR) {
+        drawArrow(ctx, x0, yb, refX, refY, "#d97706", "Całkowite odbicie!", -1, 3.2);
+      } else {
+        drawArrow(ctx, x0, yb, refX, refY, "rgba(217, 119, 6, 0.55)", "", -1, 1.8, true);
+      }
+
+      // Promien zalamany
+      if (!opt.isTIR) {
+        const u2x = Math.sin(opt.a2Rad), u2y = Math.cos(opt.a2Rad);
+        const refrLen = Math.min(w * 0.42, h - yb - 24);
+        const refrX = x0 + refrLen * u2x;
+        const refrY = yb + refrLen * u2y;
+        drawArrow(ctx, x0, yb, refrX, refrY, "#1d4ed8", "", 1, 3.0);
+
+        if (opt.a2Deg > 2) {
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x0, yb, 42, Math.PI / 2 - opt.a2Rad, Math.PI / 2, false);
+          ctx.stroke();
+          const midA2 = Math.PI / 2 - opt.a2Rad * 0.5;
+          ctx.fillStyle = "#1d4ed8";
+          ctx.font = "bold 11.5px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`α₂=${fmt(opt.a2Deg, 1)}°`, x0 + Math.cos(midA2) * 60, yb + Math.sin(midA2) * 60);
+        }
+      }
+    }
+
+    // Konstrukcja geometryczna trojkatow Huygensa ABC i ADC
+    if (chkHuygens.checked && !opt.isTIR && state.alpha1 >= 8) {
+      const dAC = lam1Px / Math.sin(opt.a1Rad);
+      if (dAC < w * 0.72) {
+        const ax = x0 - dAC * 0.5, ay = yb;
+        const cx = x0 + dAC * 0.5, cy = yb;
+        const bx = cx - lam1Px * u1x, by = cy - lam1Px * u1y;
+        const u2x = Math.sin(opt.a2Rad), u2y = Math.cos(opt.a2Rad);
+        const dx = ax + lam2Px * u2x, dy = ay + lam2Px * u2y;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(220, 38, 38, 0.14)";
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "rgba(29, 78, 216, 0.14)";
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.moveTo(ax, ay); ctx.lineTo(dx, dy); ctx.lineTo(cx, cy); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 11.5px sans-serif";
+        ctx.textAlign = "center";
+        [[ax, ay, "A", -10, 12], [bx, by, "B", 0, -10], [cx, cy, "C", 10, -10], [dx, dy, "D", 0, 14]].forEach(([px, py, lbl, ox, oy]) => {
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText(lbl, px + ox, py + oy);
+        });
+        ctx.restore();
+      }
+    }
+
+    // Wymiarowanie lambda1 i lambda2 wzdluz kierunku biegu fali
+    if (chkLambda.checked) {
+      const m1x = w * 0.16, m1y = yb * 0.42;
+      drawSpan(m1x, m1y, m1x + lam1Px * u1x, m1y + lam1Px * u1y, `λ₁=${fmt(opt.lam1, 2)}m`, "#dc2626", -14);
+      if (!opt.isTIR) {
+        const u2x = Math.sin(opt.a2Rad), u2y = Math.cos(opt.a2Rad);
+        const m2x = w * 0.16, m2y = yb + (h - yb) * 0.36;
+        drawSpan(m2x, m2y, m2x + lam2Px * u2x, m2y + lam2Px * u2y, `λ₂=${fmt(opt.lam2, 2)}m`, "#1d4ed8", 14);
+      }
+    }
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`Ośrodek 1 (v₁ = ${state.v1} m/s)`, w - 12, 22);
+    ctx.fillText(`Ośrodek 2 (v₂ = ${state.v2} m/s)`, w - 12, h - 12);
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Wanienka z woda i zanurzona plytka szklana
+  function renderRippleMode(w, h) {
+    const opt = computeOptics();
+    const { lam1Px, lam2Px } = getVisualLambdasPx(w);
+
+    const cx = w * 0.50;
+    const cy = h * 0.52;
+    const theta = (state.plateTilt * Math.PI) / 180;
+    const nx = Math.cos(theta), ny = Math.sin(theta);
+    const tx = -Math.sin(theta), ty = Math.cos(theta);
+
+    const plateThick = Math.min(w * 0.28, 165);
+    const plateHalfH = Math.hypot(w, h);
+
+    const p0x = cx - nx * (plateThick * 0.5);
+    const p0y = cy - ny * (plateThick * 0.5);
+    const p1x = cx + nx * (plateThick * 0.5);
+    const p1y = cy + ny * (plateThick * 0.5);
+
+    // Tlo wanienki i obszar plytki
+    ctx.fillStyle = "#f0f9ff";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.fillStyle = state.v2 < state.v1 ? "rgba(14, 165, 233, 0.18)" : "rgba(245, 158, 11, 0.12)";
+    ctx.beginPath();
+    ctx.moveTo(p0x - tx * plateHalfH, p0y - ty * plateHalfH);
+    ctx.lineTo(p0x + tx * plateHalfH, p0y + ty * plateHalfH);
+    ctx.lineTo(p1x + tx * plateHalfH, p1y + ty * plateHalfH);
+    ctx.lineTo(p1x - tx * plateHalfH, p1y - ty * plateHalfH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const sinA2Signed = (state.v2 / state.v1) * Math.sin(theta);
+    const isTIR = Math.abs(sinA2Signed) > 1.0 - 1e-6;
+    const a2Signed = isTIR ? 0 : Math.asin(sinA2Signed);
+
+    // Wektor propagacji wewnatrz plytki
+    const u2x = Math.cos(a2Signed) * nx - Math.sin(a2Signed) * tx;
+    const u2y = Math.cos(a2Signed) * ny - Math.sin(a2Signed) * ty;
+
+    if (chkFronts.checked) {
+      // Strefa 1: przed plytka
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p0x - tx * plateHalfH, p0y - ty * plateHalfH);
+      ctx.lineTo(p0x + tx * plateHalfH, p0y + ty * plateHalfH);
+      ctx.lineTo(p0x + tx * plateHalfH - nx * plateHalfH, p0y + ty * plateHalfH - ny * plateHalfH);
+      ctx.lineTo(p0x - tx * plateHalfH - nx * plateHalfH, p0y - ty * plateHalfH - ny * plateHalfH);
+      ctx.closePath();
+      ctx.clip();
+      drawPlaneWaveFronts(p0x, p0y, 1, 0, lam1Px, state.phaseCycles, "rgba(15, 118, 110, 0.72)", 2.3);
+      ctx.restore();
+
+      if (!isTIR) {
+        // Strefa 2: nad plytka szklana
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p0x - tx * plateHalfH, p0y - ty * plateHalfH);
+        ctx.lineTo(p0x + tx * plateHalfH, p0y + ty * plateHalfH);
+        ctx.lineTo(p1x + tx * plateHalfH, p1y + ty * plateHalfH);
+        ctx.lineTo(p1x - tx * plateHalfH, p1y - ty * plateHalfH);
+        ctx.closePath();
+        ctx.clip();
+        drawPlaneWaveFronts(p0x, p0y, u2x, u2y, lam2Px, state.phaseCycles, "rgba(29, 78, 216, 0.78)", 2.3);
+        ctx.restore();
+
+        // Strefa 3: za plytka (ciaglosc fazy na tylnej krawedzi)
+        const phaseOffsetBack = (plateThick * Math.cos(a2Signed)) / lam2Px;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p1x - tx * plateHalfH, p1y - ty * plateHalfH);
+        ctx.lineTo(p1x + tx * plateHalfH, p1y + ty * plateHalfH);
+        ctx.lineTo(p1x + tx * plateHalfH + nx * plateHalfH, p1y + ty * plateHalfH + ny * plateHalfH);
+        ctx.lineTo(p1x - tx * plateHalfH + nx * plateHalfH, p1y - ty * plateHalfH + ny * plateHalfH);
+        ctx.closePath();
+        ctx.clip();
+        drawPlaneWaveFronts(p1x, p1y, 1, 0, lam1Px, state.phaseCycles - phaseOffsetBack, "rgba(15, 118, 110, 0.72)", 2.3);
+        ctx.restore();
+      }
+    }
+
+    // Krawedzie plytki szklanej
+    ctx.save();
+    ctx.strokeStyle = "#0369a1";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(p0x - tx * plateHalfH, p0y - ty * plateHalfH);
+    ctx.lineTo(p0x + tx * plateHalfH, p0y + ty * plateHalfH);
+    ctx.moveTo(p1x - tx * plateHalfH, p1y - ty * plateHalfH);
+    ctx.lineTo(p1x + tx * plateHalfH, p1y + ty * plateHalfH);
+    ctx.stroke();
+
+    // Promien glowny przez srodek wanienki
+    if (chkRays.checked) {
+      const entryX = p0x - (p0y - cy) * (tx / (ty || 1e-6));
+      const entryY = cy;
+      drawArrow(ctx, 20, entryY, entryX, entryY, "#dc2626", "Promień", -1, 2.8);
+
+      if (!isTIR) {
+        const sRay = plateThick / Math.cos(a2Signed);
+        const exitX = entryX + sRay * u2x;
+        const exitY = entryY + sRay * u2y;
+        drawArrow(ctx, entryX, entryY, exitX, exitY, "#1d4ed8", "", 1, 2.8);
+        drawArrow(ctx, exitX, exitY, w - 20, exitY, "#dc2626", "", -1, 2.8);
+      }
+    }
+
+    // Wymiarowanie lambda1 i lambda2
+    if (chkLambda.checked) {
+      drawSpan(34, h - 38, 34 + lam1Px, h - 38, `λ₁ = ${fmt(opt.lam1, 2)} m`, "#dc2626", -12);
+      if (!isTIR) {
+        drawSpan(cx - lam2Px * 0.5 * u2x, cy + 56 - lam2Px * 0.5 * u2y, cx + lam2Px * 0.5 * u2x, cy + 56 + lam2Px * 0.5 * u2y, `λ₂ = ${fmt(opt.lam2, 2)} m`, "#1d4ed8", 14);
+      }
+    }
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Głębsza woda (v₁)", 14, h - 10);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#0369a1";
+    ctx.fillText("Płytka szklana — płytsza woda (v₂)", cx, 24);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "normal") renderNormalMode(w, h);
+    else if (state.mode === "snell") renderSnellMode(w, h);
+    else renderRippleMode(w, h);
+  }
+
+  // Rysowanie 3 wykresow parametrycznych w dolnym rzedzie
+  function renderGraphs() {
+    const opt = computeOptics();
+
+    // Wykres 1: Kat zalamania alpha2(alpha1)
+    {
+      const w = graph1.clientWidth, h = graph1.clientHeight;
+      gctx1.clearRect(0, 0, w, h);
+      const padL = 36, padR = 12, padT = 12, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const toX = (deg) => padL + (deg / 90) * plotW;
+      const toY = (deg) => padT + plotH - (deg / 90) * plotH;
+
+      if (opt.hasCrit) {
+        const xc = toX(opt.critDeg);
+        gctx1.fillStyle = "rgba(220, 38, 38, 0.10)";
+        gctx1.fillRect(xc, padT, padL + plotW - xc, plotH);
+        gctx1.strokeStyle = "rgba(220, 38, 38, 0.55)";
+        gctx1.setLineDash([4, 3]);
+        gctx1.beginPath(); gctx1.moveTo(xc, padT); gctx1.lineTo(xc, padT + plotH); gctx1.stroke();
+        gctx1.setLineDash([]);
+        gctx1.fillStyle = "#dc2626";
+        gctx1.font = "bold 9.5px sans-serif";
+        gctx1.textAlign = "center";
+        gctx1.fillText("CWO", (xc + padL + plotW) * 0.5, padT + 14);
+      }
+
+      gctx1.strokeStyle = "#cbd5e1";
+      gctx1.setLineDash([3, 3]);
+      gctx1.beginPath(); gctx1.moveTo(toX(0), toY(0)); gctx1.lineTo(toX(90), toY(90)); gctx1.stroke();
+      gctx1.setLineDash([]);
+
+      gctx1.strokeStyle = "#94a3b8";
+      gctx1.beginPath();
+      gctx1.moveTo(padL, padT); gctx1.lineTo(padL, padT + plotH); gctx1.lineTo(padL + plotW, padT + plotH);
+      gctx1.stroke();
+
+      gctx1.fillStyle = "#64748b";
+      gctx1.font = "10px sans-serif";
+      gctx1.textAlign = "right"; gctx1.textBaseline = "middle";
+      gctx1.fillText("90°", padL - 4, toY(90));
+      gctx1.fillText("45°", padL - 4, toY(45));
+      gctx1.fillText("0°", padL - 4, toY(0));
+      gctx1.textAlign = "left"; gctx1.textBaseline = "top";
+      gctx1.fillText("0°", padL, padT + plotH + 4);
+      gctx1.textAlign = "right";
+      gctx1.fillText("α₁ = 90°", padL + plotW, padT + plotH + 4);
+
+      gctx1.strokeStyle = "#1d4ed8";
+      gctx1.lineWidth = 2.3;
+      gctx1.beginPath();
+      const maxA1 = opt.hasCrit ? opt.critDeg : 90;
+      for (let i = 0; i <= 90; i++) {
+        const a1 = (i / 90) * maxA1;
+        const s2 = Math.min(1, (state.v2 / state.v1) * Math.sin((a1 * Math.PI) / 180));
+        const a2 = (Math.asin(s2) * 180) / Math.PI;
+        const px = toX(a1), py = toY(a2);
+        if (i === 0) gctx1.moveTo(px, py); else gctx1.lineTo(px, py);
+      }
+      gctx1.stroke();
+
+      const curX = toX(opt.effAlphaDeg);
+      gctx1.strokeStyle = "rgba(15, 23, 42, 0.3)";
+      gctx1.setLineDash([3, 3]);
+      gctx1.beginPath(); gctx1.moveTo(curX, padT); gctx1.lineTo(curX, padT + plotH); gctx1.stroke();
+      gctx1.setLineDash([]);
+
+      if (!opt.isTIR) {
+        gctx1.fillStyle = "#1d4ed8";
+        gctx1.beginPath(); gctx1.arc(curX, toY(opt.a2Deg), 4, 0, Math.PI * 2); gctx1.fill();
+      }
+    }
+
+    // Wykres 2: Linearyzacja sin(alpha2) od sin(alpha1)
+    {
+      const w = graph2.clientWidth, h = graph2.clientHeight;
+      gctx2.clearRect(0, 0, w, h);
+      const padL = 36, padR = 12, padT = 12, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const toX = (s) => padL + s * plotW;
+      const toY = (s) => padT + plotH - s * plotH;
+
+      if (opt.hasCrit) {
+        const sc = state.v1 / state.v2;
+        gctx2.fillStyle = "rgba(220, 38, 38, 0.10)";
+        gctx2.fillRect(toX(sc), padT, padL + plotW - toX(sc), plotH);
+      }
+
+      gctx2.strokeStyle = "#cbd5e1";
+      gctx2.setLineDash([3, 3]);
+      gctx2.beginPath(); gctx2.moveTo(toX(0), toY(0)); gctx2.lineTo(toX(1), toY(1)); gctx2.stroke();
+      gctx2.setLineDash([]);
+
+      gctx2.strokeStyle = "#94a3b8";
+      gctx2.beginPath();
+      gctx2.moveTo(padL, padT); gctx2.lineTo(padL, padT + plotH); gctx2.lineTo(padL + plotW, padT + plotH);
+      gctx2.stroke();
+
+      gctx2.fillStyle = "#64748b";
+      gctx2.font = "10px sans-serif";
+      gctx2.textAlign = "right"; gctx2.textBaseline = "middle";
+      gctx2.fillText("1,0", padL - 4, toY(1));
+      gctx2.fillText("0,5", padL - 4, toY(0.5));
+      gctx2.fillText("0", padL - 4, toY(0));
+      gctx2.textAlign = "left"; gctx2.textBaseline = "top";
+      gctx2.fillText("0", padL, padT + plotH + 4);
+      gctx2.textAlign = "right";
+      gctx2.fillText("sin α₁ = 1", padL + plotW, padT + plotH + 4);
+
+      const endS1 = opt.hasCrit ? state.v1 / state.v2 : 1.0;
+      const endS2 = opt.hasCrit ? 1.0 : state.v2 / state.v1;
+      gctx2.strokeStyle = "#0f766e";
+      gctx2.lineWidth = 2.4;
+      gctx2.beginPath();
+      gctx2.moveTo(toX(0), toY(0));
+      gctx2.lineTo(toX(endS1), toY(endS2));
+      gctx2.stroke();
+
+      const cx = toX(opt.sinA1);
+      gctx2.strokeStyle = "rgba(15, 23, 42, 0.3)";
+      gctx2.setLineDash([3, 3]);
+      gctx2.beginPath(); gctx2.moveTo(cx, padT); gctx2.lineTo(cx, padT + plotH); gctx2.stroke();
+      gctx2.setLineDash([]);
+
+      if (!opt.isTIR) {
+        gctx2.fillStyle = "#0f766e";
+        gctx2.beginPath(); gctx2.arc(cx, toY(opt.sinA2Raw), 4, 0, Math.PI * 2); gctx2.fill();
+      }
+    }
+
+    // Wykres 3: Slupki porownawcze f, v i lambda w obu osrodkach
+    {
+      const w = graph3.clientWidth, h = graph3.clientHeight;
+      gctx3.clearRect(0, 0, w, h);
+      const padL = 56, padR = 54, padT = 14, padB = 18;
+      const barW = w - padL - padR;
+
+      const vMax = Math.max(state.v1, state.v2);
+      const lMax = Math.max(opt.lam1, opt.lam2);
+      const groups = [
+        { label: "f [Hz]",   v1: 1.0,              v2: 1.0,              t1: `${state.f}`,      t2: `${state.f}` },
+        { label: "v [m/s]",  v1: state.v1 / vMax,  v2: state.v2 / vMax,  t1: `${state.v1}`,     t2: `${state.v2}` },
+        { label: "λ [m]",    v1: opt.lam1 / lMax,  v2: opt.lam2 / lMax,  t1: fmt(opt.lam1, 2),  t2: fmt(opt.lam2, 2) }
+      ];
+
+      const grpH = (h - padT - padB) / groups.length;
+      groups.forEach((gr, idx) => {
+        const y0 = padT + idx * grpH;
+        const bh = grpH * 0.34;
+
+        gctx3.fillStyle = "#1e293b";
+        gctx3.font = "bold 11px sans-serif";
+        gctx3.textAlign = "right";
+        gctx3.textBaseline = "middle";
+        gctx3.fillText(gr.label, padL - 7, y0 + grpH * 0.44);
+
+        gctx3.fillStyle = "#0f766e";
+        gctx3.fillRect(padL, y0 + 2, barW * gr.v1, bh);
+        gctx3.font = "10px sans-serif";
+        gctx3.textAlign = "left";
+        gctx3.fillText(`1: ${gr.t1}`, padL + barW + 5, y0 + 2 + bh * 0.5);
+
+        gctx3.fillStyle = "#1d4ed8";
+        gctx3.fillRect(padL, y0 + bh + 5, barW * gr.v2, bh);
+        gctx3.fillText(`2: ${gr.t2}`, padL + barW + 5, y0 + bh + 5 + bh * 0.5);
+      });
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i komunikatow
+  function updateUI() {
+    const opt = computeOptics();
+
+    document.getElementById("lblAlpha").textContent = `${state.alpha1}°`;
+    document.getElementById("lblV1").textContent = `${state.v1} m/s`;
+    document.getElementById("lblV2").textContent = `${state.v2} m/s`;
+    document.getElementById("lblF").textContent = `${state.f} Hz`;
+    document.getElementById("lblPlateTilt").textContent = `${state.plateTilt}°`;
+
+    document.getElementById("eqBox1").innerHTML =
+      `&lambda;<sub>1</sub> = v<sub>1</sub>/f = <span class="eq-val">${fmt(opt.lam1, 2)} m</span> &nbsp;&rarr;&nbsp; ` +
+      `&lambda;<sub>2</sub> = v<sub>2</sub>/f = <span class="eq-val">${fmt(opt.lam2, 2)} m</span><br>` +
+      `Stosunek: &lambda;<sub>2</sub> / &lambda;<sub>1</sub> = v<sub>2</sub> / v<sub>1</sub> = <strong>${fmt(state.v2 / state.v1, 2)}</strong> &nbsp;(n<sub>21</sub> = v<sub>1</sub>/v<sub>2</sub> = ${fmt(opt.n21, 2)})`;
+
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "normal") {
+      eqBox2.innerHTML =
+        `Kąt padania &alpha;<sub>1</sub> = 0&deg; &rArr; kąt załamania &alpha;<sub>2</sub> = <span class="eq-val">0&deg;</span> (brak zmiany kierunku)<br>` +
+        `Częstotliwość w obu ośrodkach jest identyczna: f<sub>1</sub> = f<sub>2</sub> = <span class="eq-val">${state.f} Hz</span>`;
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Pułapka maturalna:</strong> przy przejściu do innego ośrodka <strong>częstotliwość f nigdy się nie zmienia</strong> (wymusza ją drgająca granica). Zmienia się prędkość v, a razem z nią proporcjonalnie długość fali &lambda;.";
+    } else if (opt.isTIR) {
+      eqBox2.innerHTML =
+        `sin(&alpha;<sub>2</sub>) = (v<sub>2</sub>/v<sub>1</sub>)&middot;sin(${opt.effAlphaDeg}&deg;) = <span style="color:var(--red); font-weight:700;">${fmt(opt.sinA2Raw, 2)} &gt; 1</span> (brak rozwiązania!)<br>` +
+        `Kąt graniczny: sin(&alpha;<sub>gr</sub>) = v<sub>1</sub>/v<sub>2</sub> = ${fmt(state.v1 / state.v2, 3)} &rArr; &alpha;<sub>gr</sub> = <span class="eq-val">${fmt(opt.critDeg, 1)}&deg;</span>`;
+      note.className = "callout alert";
+      note.innerHTML =
+        `<strong>Całkowite wewnętrzne odbicie (&alpha;<sub>1</sub> &gt; &alpha;<sub>gr</sub>)!</strong> Ponieważ v<sub>2</sub> &gt; v<sub>1</sub> i kąt padania (${opt.effAlphaDeg}&deg;) przekroczył kąt graniczny (${fmt(opt.critDeg, 1)}&deg;), fala w ogóle nie wnika do ośrodka 2 (jak dźwięk padający pod kątem 30&deg; z powietrza na wodę z Zadania 1).`;
+    } else {
+      const bendTxt = state.v2 < state.v1 ? "ku normalnej (&alpha;₂ < &alpha;₁)" : (state.v2 > state.v1 ? "od normalnej (&alpha;₂ > &alpha;₁)" : "bez odchylenia");
+      eqBox2.innerHTML =
+        `sin(&alpha;<sub>1</sub>) / sin(&alpha;<sub>2</sub>) = v<sub>1</sub> / v<sub>2</sub> = ${fmt(opt.n21, 2)} &rArr; &alpha;<sub>2</sub> = <span class="eq-val">${fmt(opt.a2Deg, 1)}&deg;</span><br>` +
+        (opt.hasCrit ? `Kąt graniczny: &alpha;<sub>gr</sub> = arcsin(v<sub>1</sub>/v<sub>2</sub>) = <span class="eq-val">${fmt(opt.critDeg, 1)}&deg;</span>` : `Kąt graniczny: brak (ponieważ v<sub>2</sub> &le; v<sub>1</sub>)`);
+      note.className = state.mode === "ripple" ? "callout ok" : "callout";
+      note.innerHTML = state.mode === "ripple"
+        ? `<strong>Doświadczenie w wanience:</strong> płytka szklana zmniejsza głębokość wody, co spowalnia falę (v₂ &lt; v₁) — grzbiety zagęszczają się, a po wyjściu za płytkę fala odzyskuje pierwotną długość &lambda;₁ i kierunek!`
+        : `<strong>Załamanie ${bendTxt}:</strong> czoło fali wchodzące jako pierwsze do ośrodka 2 zmienia prędkość wcześniej niż druga strona grzbietu, co obraca powierzchnię falową (zobacz opcję „Trójkąty Huygensa”).`;
+    }
+
+    document.getElementById("mVal1").textContent = `${fmt(opt.lam1, 2)} m`;
+    document.getElementById("mVal2").textContent = `${fmt(opt.lam2, 2)} m`;
+    document.getElementById("mVal3").textContent = opt.isTIR ? "CWO (brak!)" : `${fmt(opt.a2Deg, 1)}°`;
+    document.getElementById("mVal4").textContent = opt.hasCrit ? `${fmt(opt.critDeg, 1)}°` : "brak (v₂ ≤ v₁)";
+
+    document.getElementById("graphStatus").innerHTML = `n<sub>21</sub> = v<sub>1</sub> / v<sub>2</sub> = ${fmt(opt.n21, 2)}`;
+    document.getElementById("gVal1").textContent = opt.isTIR ? `CWO (α₁ > ${fmt(opt.critDeg, 1)}°)` : `α₂ = ${fmt(opt.a2Deg, 1)}°`;
+    document.getElementById("gVal2").textContent = opt.isTIR ? `sin α₂ > 1` : `sin α₂ = ${fmt(opt.sinA2Raw, 2)}`;
+    document.getElementById("gVal3").textContent = `f₁ = f₂ = ${state.f} Hz`;
+
+    if (opt.isTIR && state.mode !== "normal") {
+      pill.className = "status-pill tir";
+      pill.textContent = `Całkowite wewnętrzne odbicie (α₁ > ${fmt(opt.critDeg, 1)}°)`;
+    } else if (!state.running) {
+      pill.className = "status-pill warn";
+      pill.textContent = "Czas zamrożony (Pauza)";
+    } else {
+      pill.className = "status-pill ok";
+      pill.textContent = state.timeScale < 1 ? `Fala w ruchu (${state.timeScale}×)` : "Fala w ruchu";
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isNormal = state.mode === "normal";
+    const isSnell = state.mode === "snell";
+    const isRipple = state.mode === "ripple";
+
+    document.getElementById("groupAlpha").style.display = isSnell ? "block" : "none";
+    document.getElementById("groupPlateTilt").style.display = isRipple ? "block" : "none";
+    document.getElementById("wrapChkRays").style.display = isNormal ? "none" : "inline-flex";
+    document.getElementById("wrapChkHuygens").style.display = isSnell ? "inline-flex" : "none";
+    document.getElementById("wrapChkSine").style.display = isNormal ? "inline-flex" : "none";
+
+    document.getElementById("lblV1Title").innerHTML = isRipple ? "Prędkość na głębszej wodzie (v<sub>1</sub>)" : "Prędkość w ośrodku 1 (v<sub>1</sub>)";
+    document.getElementById("lblV2Title").innerHTML = isRipple ? "Prędkość nad płytką szklaną (v<sub>2</sub>)" : "Prędkość w ośrodku 2 (v<sub>2</sub>)";
+
+    const hints = {
+      normal: "Obserwuj grzbiety na granicy ośrodków — każdy grzbiet wchodzący z lewej tworzy dokładnie jeden grzbiet po prawej (f₁ = f₂).",
+      snell: "Chwyć myszką czerwony punkt na promieniu padającym, aby zmieniać kąt α₁. Przetestuj preset Zadania 1 (Powietrze → Woda)!",
+      ripple: "Obracaj kąt płytki szklanej i zmniejszaj prędkość v₂ nad płytką, jak w szkolnym doświadczeniu w wanience z wodą."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slAlpha.value = state.alpha1;
+    slV1.value = state.v1;
+    slV2.value = state.v2;
+    slF.value = state.f;
+    slPlateTilt.value = state.plateTilt;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  slAlpha.addEventListener("input", () => { state.alpha1 = parseFloat(slAlpha.value); refreshAll(); });
+  slV1.addEventListener("input", () => { state.v1 = parseFloat(slV1.value); refreshAll(); });
+  slV2.addEventListener("input", () => { state.v2 = parseFloat(slV2.value); refreshAll(); });
+  slF.addEventListener("input", () => { state.f = parseFloat(slF.value); refreshAll(); });
+  slPlateTilt.addEventListener("input", () => { state.plateTilt = parseFloat(slPlateTilt.value); refreshAll(); });
+
+  [chkFronts, chkRays, chkHuygens, chkSine, chkLambda].forEach((el) => {
+    el.addEventListener("change", renderScene);
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Zamróź czas (Pauza)" : "Wznów ruch";
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.phaseCycles = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+    updateUI();
+  });
+
+  // Przeciaganie promienia padajacego myszka w trybie Snell
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverRayHandle(mx, my) {
+    if (state.mode !== "snell" || !chkRays.checked) return false;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const yb = h * 0.50, x0 = w * 0.50;
+    const opt = computeOptics();
+    const rayLen = Math.min(w * 0.42, yb - 24);
+    const incX = x0 - rayLen * Math.sin(opt.a1Rad);
+    const incY = yb - rayLen * Math.cos(opt.a1Rad);
+    return Math.hypot(mx - incX, my - incY) < 28;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverRayHandle(pos.x, pos.y)) {
+      draggingRay = true;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingRay) {
+      canvas.style.cursor = isOverRayHandle(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const x0 = w * 0.50, yb = h * 0.50;
+    const dx = Math.max(0, x0 - pos.x);
+    const dy = Math.max(8, yb - pos.y);
+    const deg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
+    state.alpha1 = Math.max(0, Math.min(80, deg));
+    slAlpha.value = state.alpha1;
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingRay = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji (tempo cykli proporcjonalne do czestotliwosci f)
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+      state.phaseCycles += (state.f / 550) * dt;
+
+      renderScene();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.normal[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
