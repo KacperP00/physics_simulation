@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magnetyzm — Prądnica AC, wartości skuteczne i transformator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Magnetyzm: Prądnica AC, wartości skuteczne i transformator przesyłowy</h1>
+        <p>Przesunięcie fazowe 90&deg; między &Phi;(t) a &#8496;(t), sens cieplny U<sub>sk</sub> = U<sub>max</sub>/&radic;2 oraz rola wysokiego napięcia w sieci (Zad. 8)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu prądu przemiennego i transformatora">
+      <button type="button" class="mode-btn active" data-mode="generator">
+        <span class="mode-name">1. Prądnica AC: &Phi;(t) vs &#8496;(t)</span>
+        <span class="mode-formula">&Phi; = BS&middot;cos(&omega;t) &nbsp;|&nbsp; &#8496; = NBS&omega;&middot;sin(&omega;t)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="rms">
+        <span class="mode-name">2. Wartości skuteczne (AC vs DC)</span>
+        <span class="mode-formula">U<sub>sk</sub> = U<sub>max</sub>/&radic;2 &nbsp;|&nbsp; P<sub>AC,śr</sub> = P<sub>DC</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="transformer">
+        <span class="mode-name">3. Transformator i linia przesyłowa (Zad. 8)</span>
+        <span class="mode-formula">U<sub>2</sub>/U<sub>1</sub> = n<sub>2</sub>/n<sub>1</sub> = I<sub>1</sub>/I<sub>2</sub> &nbsp;|&nbsp; P<sub>str</sub> &prop; 1/k&sup2;</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena fizyczna -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Prądnica w ruchu</div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Zwróć uwagę na przesunięcie o 90&deg;: gdy strumień &Phi; jest maksymalny (&alpha; = 0&deg;), napięcie &#8496; wynosi 0; gdy &Phi; = 0 (&alpha; = 90&deg;), napięcie osiąga maksimum!
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Resetuj cykl</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkNormal"><input type="checkbox" id="chkNormal" checked> Wektor normalny n i kąt &alpha; = &omega;t</label>
+      <label id="wrapChkVel"><input type="checkbox" id="chkVel" checked> Wektory prędkości boków ramki v</label>
+      <label id="wrapChkMatch" style="display:none;"><button type="button" id="btnMatchRms" class="preset">Dopasuj U<sub>DC</sub> = U<sub>sk</sub></button></label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Strumień i siła elektromotoryczna prądnicy</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Wartości skuteczne i moc na oporniku R</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Amplituda &#8496;<sub>max</sub></div>
+          <div class="metric-val" id="mVal1">325 V</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Skuteczne U<sub>sk</sub></div>
+          <div class="metric-val" id="mVal2">230 V</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Prąd skuteczny I<sub>sk</sub></div>
+          <div class="metric-val" id="mVal3">2,30 A</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Moc średnia P<sub>śr</sub></div>
+          <div class="metric-val" id="mVal4">529 W</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Pradnica AC -->
+      <div id="ctrlGen">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slGenF">Częstotliwość obrotów f (sieć PL = 50 Hz)</label>
+            <strong id="lblGenF">50 Hz (&omega; = 314 rad/s)</strong>
+          </div>
+          <input type="range" id="slGenF" min="10" max="100" step="5" value="50">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slGenN">Liczba zwojów N</label>
+            <strong id="lblGenN">150</strong>
+          </div>
+          <input type="range" id="slGenN" min="20" max="300" step="10" value="150">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slGenB">Indukcja pola B</label>
+            <strong id="lblGenB">0,46 T</strong>
+          </div>
+          <input type="range" id="slGenB" min="0.10" max="1.00" step="0.02" value="0.46">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slGenS">Powierzchnia zwoju S</label>
+            <strong id="lblGenS">150 cm&sup2; (0,015 m&sup2;)</strong>
+          </div>
+          <input type="range" id="slGenS" min="40" max="250" step="10" value="150">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slGenR">Opór odbiornika R</label>
+            <strong id="lblGenR">100 &Omega;</strong>
+          </div>
+          <input type="range" id="slGenR" min="20" max="250" step="10" value="100">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Wartosci skuteczne AC vs DC -->
+      <div id="ctrlRms" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRmsUmax">Amplituda napięcia przemiennego U<sub>max</sub></label>
+            <strong id="lblRmsUmax">325 V (U<sub>sk</sub> = 230 V)</strong>
+          </div>
+          <input type="range" id="slRmsUmax" min="60" max="400" step="5" value="325">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRmsUdc">Napięcie stałe porównawcze U<sub>DC</sub></label>
+            <strong id="lblRmsUdc">230 V</strong>
+          </div>
+          <input type="range" id="slRmsUdc" min="0" max="400" step="1" value="230">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRmsR">Opór obu grzałek R (identyczny)</label>
+            <strong id="lblRmsR">100 &Omega;</strong>
+          </div>
+          <input type="range" id="slRmsR" min="20" max="200" step="10" value="100">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Transformator i linia przesylowa (Zad. 8) -->
+      <div id="ctrlTrans" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slTrK">Przekładnia transformatora k = n<sub>2</sub> / n<sub>1</sub></label>
+            <strong id="lblTrK">100&times; (U<sub>2</sub> = 100 kV)</strong>
+          </div>
+          <input type="range" id="slTrK" min="1" max="100" step="1" value="100">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slTrP">Moc przesyłana z elektrowni P</label>
+            <strong id="lblTrP">100 kW</strong>
+          </div>
+          <input type="range" id="slTrP" min="20" max="200" step="10" value="100">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slTrU1">Napięcie wyjściowe elektrowni U<sub>1</sub></label>
+            <strong id="lblTrU1">1,0 kV</strong>
+          </div>
+          <input type="range" id="slTrU1" min="0.5" max="5.0" step="0.5" value="1.0">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slTrR">Opór całkowity linii przesyłowej R</label>
+            <strong id="lblTrR">10 &Omega;</strong>
+          </div>
+          <input type="range" id="slTrR" min="1" max="30" step="1" value="10">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Przebiegi czasowe prądnicy: strumień &Phi;(t), napięcie i prąd w fazie oraz moc P(t)</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">f = 50 Hz (T = 20 ms)</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">&Phi;(t) [mWb]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; cos(&omega;t)</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">U(t) i I(t)</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; w fazie na oporniku R</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Moc P(t) [W]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; P<sub>śr</sub> = &frac12;P<sub>max</sub></span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const btnMatchRms = document.getElementById("btnMatchRms");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slGenF = document.getElementById("slGenF");
+  const slGenN = document.getElementById("slGenN");
+  const slGenB = document.getElementById("slGenB");
+  const slGenS = document.getElementById("slGenS");
+  const slGenR = document.getElementById("slGenR");
+
+  const slRmsUmax = document.getElementById("slRmsUmax");
+  const slRmsUdc = document.getElementById("slRmsUdc");
+  const slRmsR = document.getElementById("slRmsR");
+
+  const slTrK = document.getElementById("slTrK");
+  const slTrP = document.getElementById("slTrP");
+  const slTrU1 = document.getElementById("slTrU1");
+  const slTrR = document.getElementById("slTrR");
+
+  const chkNormal = document.getElementById("chkNormal");
+  const chkVel = document.getElementById("chkVel");
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "generator", // "generator" | "rms" | "transformer"
+    running: true,
+    timeScale: 1.0,
+    phase: 0,          // Kat fazy [rad] dla animacji AC i przeplywu pradu
+
+    // Tryb 1: Pradnica AC
+    genF: 50,
+    genN: 150,
+    genB: 0.46,
+    genS_cm2: 150,
+    genR: 100,
+
+    // Tryb 2: Wartosci skuteczne AC vs DC
+    rmsUmax: 325,
+    rmsUdc: 230,
+    rmsR: 100,
+    rmsTime: 0,
+    qAc: 0,
+    qDc: 0,
+    rmsHist: [],
+
+    // Tryb 3: Transformator (Zad. 8)
+    trK: 100,
+    trP_kW: 100,
+    trU1_kV: 1.0,
+    trR: 10,
+    flowOffset: 0
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 1) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dopasowane do notatki (w tym Zad. 8)
+  const modePresets = {
+    generator: [
+      { label: "Sieć 230 V / 50 Hz (U_max ≈ 325 V)", apply: () => { state.genF = 50; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
+      { label: "2× szybsze obroty (100 Hz → 2× większe ℰ)", apply: () => { state.genF = 100; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
+      { label: "Wolna prądnica (20 Hz)", apply: () => { state.genF = 20; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } }
+    ],
+    rms: [
+      { label: "Idealne dopasowanie (U_DC = U_sk = 230 V)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 230; state.rmsR = 100; resetRmsHeat(); } },
+      { label: "Pułapka 1: U_DC = U_max (2× za duża moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 325; state.rmsR = 100; resetRmsHeat(); } },
+      { label: "Pułapka 2: U_DC = ½U_max (2× za mała moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 162; state.rmsR = 100; resetRmsHeat(); } }
+    ],
+    transformer: [
+      { label: "Zad. 8 cz. 1: Bez transformatora (k = 1 → 100% strat!)", apply: () => { state.trK = 1; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
+      { label: "Zad. 8 cz. 2: Transformator k = 100 (straty 10 W!)", apply: () => { state.trK = 100; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
+      { label: "Pośrednio: k = 10 (straty 100× mniejsze = 1 kW)", apply: () => { state.trK = 10; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
+      { label: "Długa linia (R = 30 Ω, k = 100 → 30 W strat)", apply: () => { state.trK = 100; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 30; } }
+    ]
+  };
+
+  function resetRmsHeat() {
+    state.rmsTime = 0;
+    state.qAc = 0;
+    state.qDc = 0;
+    state.rmsHist = [{ t: 0, qAc: 0, qDc: 0 }];
+  }
+
+  // Obliczenia dla Trybu 1: Pradnica AC
+  function calcGen() {
+    const S = state.genS_cm2 * 1e-4;
+    const omega = 2 * Math.PI * state.genF;
+    const phiMax = state.genB * S; // Strumien przez 1 zwoj [Wb]
+    const Emax = state.genN * state.genB * S * omega;
+    const Usk = Emax / Math.SQRT2;
+    const Imax = Emax / state.genR;
+    const Isk = Usk / state.genR;
+    const Pmax = Emax * Imax;
+    const Psr = Usk * Isk;
+
+    const phiCur = phiMax * Math.cos(state.phase);
+    const eCur = Emax * Math.sin(state.phase);
+    const iCur = eCur / state.genR;
+    const pCur = eCur * iCur;
+    return { S, omega, phiMax, Emax, Usk, Imax, Isk, Pmax, Psr, phiCur, eCur, iCur, pCur };
+  }
+
+  // Obliczenia dla Trybu 2: Wartosci skuteczne
+  function calcRms() {
+    const Usk = state.rmsUmax / Math.SQRT2;
+    const PmaxAc = (state.rmsUmax * state.rmsUmax) / state.rmsR;
+    const PsrAc = (Usk * Usk) / state.rmsR;
+    const Pdc = (state.rmsUdc * state.rmsUdc) / state.rmsR;
+    const uAcCur = state.rmsUmax * Math.sin(state.phase);
+    const pAcCur = (uAcCur * uAcCur) / state.rmsR;
+    const relErr = Math.abs(state.rmsUdc - Usk) / Math.max(1, Usk);
+    return { Usk, PmaxAc, PsrAc, Pdc, uAcCur, pAcCur, relErr };
+  }
+
+  // Obliczenia dla Trybu 3: Transformator i linia przesylowa (Zad. 8)
+  function calcTrans(k = state.trK) {
+    const P_W = state.trP_kW * 1e3;
+    const U1_V = state.trU1_kV * 1e3;
+    const I1 = P_W / U1_V;
+    const U2_kV = state.trU1_kV * k;
+    const I2 = I1 / k;
+    const Pstr_W = I2 * I2 * state.trR;
+    const Pstr_kW = Pstr_W / 1e3;
+    const Pdost_kW = Math.max(0, state.trP_kW - Pstr_kW);
+    const eta = Math.max(0, (1 - Pstr_kW / state.trP_kW) * 100);
+    const PstrNoTr_W = I1 * I1 * state.trR;
+    const overload = Pstr_kW >= state.trP_kW - 1e-6;
+    return { P_W, I1, U2_kV, I2, Pstr_W, Pstr_kW, Pdost_kW, eta, PstrNoTr_W, overload };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.4, dashed = false) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    if (dashed) ctx.setLineDash([4, 3]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 14, (y1 + y2) * 0.5 + ny * 14);
+    }
+    ctx.restore();
+  }
+
+  // Symbol pradu w przekroju boku ramki (kropka / krzyzyk)
+  function drawWireDot(cx, cy, r, val) {
+    ctx.save();
+    const isPos = val > 0.08;
+    const isNeg = val < -0.08;
+    const col = isPos ? "#dc2626" : (isNeg ? "#1d4ed8" : "#64748b");
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    if (isPos) {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2); ctx.fill();
+    } else if (isNeg) {
+      const d = r * 0.48;
+      ctx.beginPath();
+      ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d);
+      ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Rysowanie swiecacej zarowki/grzalki z poswiata proporcjonalna do glow [0..1]
+  function drawBulb(cx, cy, r, glow, label, sublabel) {
+    ctx.save();
+    const g = Math.max(0, Math.min(1.4, glow));
+    if (g > 0.02) {
+      const rad = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * (1.8 + g * 1.4));
+      rad.addColorStop(0, `rgba(250, 204, 21, ${Math.min(0.85, g * 0.68).toFixed(2)})`);
+      rad.addColorStop(0.6, `rgba(249, 115, 22, ${Math.min(0.45, g * 0.35).toFixed(2)})`);
+      rad.addColorStop(1, "rgba(249, 115, 22, 0)");
+      ctx.fillStyle = rad;
+      ctx.beginPath(); ctx.arc(cx, cy, r * (1.8 + g * 1.4), 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = g > 0.05 ? `rgba(254, 240, 138, ${Math.min(1, 0.25 + g * 0.75).toFixed(2)})` : "#f8fafc";
+    ctx.strokeStyle = g > 0.2 ? "#d97706" : "#64748b";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Zarnik wewnatrz
+    ctx.strokeStyle = g > 0.2 ? "#b45309" : "#94a3b8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.45, cy + r * 0.35);
+    ctx.lineTo(cx - r * 0.25, cy - r * 0.15);
+    ctx.lineTo(cx, cy + r * 0.18);
+    ctx.lineTo(cx + r * 0.25, cy - r * 0.15);
+    ctx.lineTo(cx + r * 0.45, cy + r * 0.35);
+    ctx.stroke();
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, cx, cy + r + 16);
+    if (sublabel) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10.5px sans-serif";
+      ctx.fillText(sublabel, cx, cy + r + 31);
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Pradnica AC (wirujaca ramka miedzy biegunami + odbiornik)
+  function renderGenerator(w, h) {
+    const gen = calcGen();
+    const cx = w * 0.38;
+    const cy = h * 0.54;
+    const rLoop = Math.min(w * 0.16, h * 0.29);
+    const poleW = Math.max(36, w * 0.075);
+    const poleH = Math.min(h * 0.66, 235);
+
+    ctx.save();
+    // Bieguny magnesu N i S
+    const xN = cx - rLoop - poleW - 26;
+    const xS = cx + rLoop + 26;
+    ctx.fillStyle = "#fee2e2"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(xN, cy - poleH * 0.5, poleW, poleH, 6); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8";
+    ctx.beginPath(); ctx.roundRect(xS, cy - poleH * 0.5, poleW, poleH, 6); ctx.fill(); ctx.stroke();
+
+    ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#dc2626"; ctx.fillText("N", xN + poleW * 0.5, cy);
+    ctx.fillStyle = "#1d4ed8"; ctx.fillText("S", xS + poleW * 0.5, cy);
+
+    // Linie pola magnetycznego B
+    for (let y = cy - poleH * 0.4; y <= cy + poleH * 0.4 + 1; y += poleH * 0.2) {
+      drawArrow(xN + poleW + 6, y, xS - 6, y, "rgba(15, 118, 110, 0.26)", "", 1, 1.5);
+    }
+
+    // Wspolrzedne bokow ramki (obrot CCW: normalna n = (cos alpha, -sin alpha) w canvasie)
+    const sinA = Math.sin(state.phase);
+    const cosA = Math.cos(state.phase);
+    const w1x = cx - rLoop * sinA, w1y = cy - rLoop * cosA;
+    const w2x = cx + rLoop * sinA, w2y = cy + rLoop * cosA;
+
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(w1x, w1y); ctx.lineTo(w2x, w2y); ctx.stroke();
+
+    // Wektor normalny n i luk kata alpha = omega*t
+    if (chkNormal.checked) {
+      const nLen = rLoop * 0.78;
+      drawArrow(cx, cy, cx + nLen * cosA, cy - nLen * sinA, "#7e22ce", "n", -1, 2.2, true);
+      ctx.strokeStyle = "rgba(15, 118, 110, 0.4)";
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + nLen * 0.9, cy); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Wektory predkosci liniowej obu bokow ramki
+    if (chkVel.checked) {
+      const vLen = 36;
+      drawArrow(w1x, w1y, w1x - vLen * cosA, w1y + vLen * sinA, "#0f766e", "v", -1, 2.2);
+      drawArrow(w2x, w2y, w2x + vLen * cosA, w2y - vLen * sinA, "#0f766e", "v", 1, 2.2);
+    }
+
+    // Kierunek indukowanego pradu w obu bokach
+    drawWireDot(w1x, w1y, 10.5, sinA);
+    drawWireDot(w2x, w2y, 10.5, -sinA);
+
+    // Pierscienie slizgowe na osi
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Prawa strona sceny: obwod odbiornika (zarowka R + miernik napiecia)
+    const bx = w * 0.82;
+    const by = cy - 10;
+    const glow = gen.Pmax > 1e-6 ? gen.pCur / gen.Pmax : 0;
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xS + poleW + 8, cy - 34); ctx.lineTo(bx, cy - 34); ctx.lineTo(bx, by - 26);
+    ctx.moveTo(xS + poleW + 8, cy + 34); ctx.lineTo(bx, cy + 34); ctx.lineTo(bx, by + 26);
+    ctx.stroke();
+
+    // Strzalka chwilowego kierunku pradu w obwodzie zewnetrznym
+    if (Math.abs(sinA) > 0.12) {
+      const dir = Math.sign(sinA);
+      const midWireX = (xS + poleW + 8 + bx) * 0.5;
+      drawArrow(midWireX - dir * 18, cy - 34, midWireX + dir * 18, cy - 34, "#dc2626", "I(t)", -1, 2.2);
+    }
+
+    drawBulb(bx, by, 26, glow, `Odbiornik R = ${state.genR} Ω`, `P(t) = ${fmt(gen.pCur, 0)} W`);
+
+    // Podpis kata i wartosci chwilowych
+    const deg = Math.round(((state.phase * 180) / Math.PI) % 360);
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`α = ωt = ${deg}°  |  Φ = ${fmt(gen.phiCur * 1e3, 2)} mWb  |  ℰ = ${fmtSigned(gen.eCur, 0)} V`, cx, h - 14);
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Porownanie cieplne AC vs DC (sens wartosci skutecznej)
+  function renderRmsScene(w, h) {
+    const rms = calcRms();
+    const midX = w * 0.50;
+
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(midX, 34); ctx.lineTo(midX, h - 14); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const refP = Math.max(100, rms.PmaxAc);
+    const leftCx = w * 0.25;
+    const rightCx = w * 0.75;
+    const bulbY = h * 0.44;
+
+    // Lewa strona: Obwod AC (pulsujacy)
+    ctx.fillStyle = "#1d4ed8";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Obwód AC (prąd przemienny)", leftCx, 36);
+    ctx.fillStyle = "#475569";
+    ctx.font = "11.5px sans-serif";
+    ctx.fillText(`U_max = ${state.rmsUmax} V  |  U_sk = ${fmt(rms.Usk, 1)} V`, leftCx, 54);
+
+    drawBulb(leftCx, bulbY, 32, rms.pAcCur / (rms.PsrAc * 1.15), `P_śr = ${fmt(rms.PsrAc, 0)} W`, `chwilowe P(t) = ${fmt(rms.pAcCur, 0)} W`);
+
+    // Prawa strona: Obwod DC (staly)
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText("Obwód DC (prąd stały)", rightCx, 36);
+    ctx.fillStyle = "#475569";
+    ctx.font = "11.5px sans-serif";
+    ctx.fillText(`U_DC = ${state.rmsUdc} V (regulowane suwakiem)`, rightCx, 54);
+
+    drawBulb(rightCx, bulbY, 32, rms.Pdc / (rms.PsrAc * 1.15), `P_DC = ${fmt(rms.Pdc, 0)} W`, `stała moc w czasie`);
+
+    // Dolne paski zgromadzonego ciepla Q_AC vs Q_DC
+    const barW = Math.min(180, w * 0.34);
+    const barY = h - 54;
+    const maxQ = Math.max(1.5, state.qAc, state.qDc) * 1.05;
+
+    const drawHeatMeter = (cx, qVal, col, label) => {
+      const x0 = cx - barW * 0.5;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath(); ctx.roundRect(x0, barY, barW, 14, 7); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.roundRect(x0, barY, barW * Math.min(1, qVal / maxQ), 14, 7); ctx.fill();
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${label}: ${fmt(qVal, 2)} kJ`, cx, barY + 28);
+    };
+
+    drawHeatMeter(leftCx, state.qAc, "#1d4ed8", "Ciepło Q_AC");
+    drawHeatMeter(rightCx, state.qDc, "#0f766e", "Ciepło Q_DC");
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Elektrownia -> Transformator -> Linia przesylowa -> Miasto (Zad. 8)
+  function renderTransformer(w, h) {
+    const tr = calcTrans();
+    const cy = h * 0.52;
+
+    const xPlant = w * 0.11;
+    const xCore = w * 0.36;
+    const xTown = w * 0.89;
+    const coreW = Math.min(116, w * 0.18);
+    const coreH = Math.min(144, h * 0.44);
+
+    ctx.save();
+    // 1. Elektrownia (lewy blok)
+    ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(xPlant - 44, cy - 42, 88, 84, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Elektrownia", xPlant, cy - 16);
+    ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#1d4ed8";
+    ctx.fillText(`P = ${state.trP_kW} kW`, xPlant, cy + 4);
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`U₁ = ${fmt(state.trU1_kV, 1)} kV`, xPlant, cy + 20);
+
+    // Przewody pierwotne (elektrownia -> transformator)
+    const xCoreL = xCore - coreW * 0.5;
+    const xCoreR = xCore + coreW * 0.5;
+    ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(xPlant + 44, cy - 26); ctx.lineTo(xCoreL, cy - 26);
+    ctx.moveTo(xPlant + 44, cy + 26); ctx.lineTo(xCoreL, cy + 26);
+    ctx.stroke();
+
+    // Animowane kropki pradu pierwotnego I1
+    const drawFlowDots = (x1, x2, y, count, col, rDot) => {
+      ctx.fillStyle = col;
+      for (let i = 0; i < count; i++) {
+        const u = (i / count + state.flowOffset) % 1;
+        ctx.beginPath(); ctx.arc(x1 + u * (x2 - x1), y, rDot, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+    drawFlowDots(xPlant + 46, xCoreL - 4, cy - 26, 3, "#dc2626", 3.6);
+
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`I₁ = ${fmt(tr.I1, 1)} A`, (xPlant + 44 + xCoreL) * 0.5, cy - 37);
+
+    // 2. Rdzen ferromagnetyczny transformatora i uzwojenia n1, n2
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.fillRect(xCoreL, cy - coreH * 0.5, coreW, coreH);
+    ctx.strokeRect(xCoreL, cy - coreH * 0.5, coreW, coreH);
+    ctx.fillStyle = "#fcfdff";
+    ctx.fillRect(xCoreL + 20, cy - coreH * 0.5 + 20, coreW - 40, coreH - 40);
+    ctx.strokeRect(xCoreL + 20, cy - coreH * 0.5 + 20, coreW - 40, coreH - 40);
+
+    // Uzwojenie pierwotne (lewa kolumna) i wtorne (prawa kolumna — gestsze dla wiekszego k)
+    const drawCoil = (xc, turns, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      const yTop = cy - coreH * 0.34, yBot = cy + coreH * 0.34;
+      for (let i = 0; i < turns; i++) {
+        const yy = yTop + (i / Math.max(1, turns - 1)) * (yBot - yTop);
+        ctx.beginPath(); ctx.moveTo(xc - 11, yy); ctx.lineTo(xc + 11, yy); ctx.stroke();
+      }
+    };
+    drawCoil(xCoreL + 10, 5, "#1d4ed8");
+    const secTurns = state.trK === 1 ? 5 : Math.min(14, Math.round(5 + Math.log10(state.trK) * 4.5));
+    drawCoil(xCoreR - 10, secTurns, "#0f766e");
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`Transformator`, xCore, cy - coreH * 0.5 - 22);
+    ctx.fillStyle = "#0f766e";
+    ctx.fillText(`k = n₂/n₁ = ${state.trK}×`, xCore, cy - coreH * 0.5 - 8);
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`U₂ = ${fmt(tr.U2_kV, 1)} kV`, xCore, cy + coreH * 0.5 + 16);
+
+    // 3. Linia przesylowa o oporze R (swieci na czerwono przy duzych stratach!)
+    const xLine1 = xCoreR;
+    const xLine2 = xTown - 46;
+    const lossFrac = Math.min(1, tr.Pstr_kW / state.trP_kW);
+    const lineCol = lossFrac > 0.25 ? "#dc2626" : (lossFrac > 0.03 ? "#d97706" : "#0f766e");
+
+    if (lossFrac > 0.05) {
+      ctx.strokeStyle = `rgba(220, 38, 38, ${(lossFrac * 0.35).toFixed(2)})`;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(xLine1, cy - 26); ctx.lineTo(xLine2, cy - 26);
+      ctx.moveTo(xLine1, cy + 26); ctx.lineTo(xLine2, cy + 26);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(xLine1, cy - 26); ctx.lineTo(xLine2, cy - 26);
+    ctx.moveTo(xLine1, cy + 26); ctx.lineTo(xLine2, cy + 26);
+    ctx.stroke();
+
+    // Symbol oporu linii na gornym przewodzie
+    const xm = (xLine1 + xLine2) * 0.5;
+    ctx.fillStyle = lossFrac > 0.2 ? "#fee2e2" : "#ffffff";
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 2.2;
+    ctx.fillRect(xm - 26, cy - 35, 52, 18);
+    ctx.strokeRect(xm - 26, cy - 35, 52, 18);
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`R = ${state.trR} Ω`, xm, cy - 26);
+
+    // Kropki pradu w linii I2 (tym mniejsze/rzadsze, im mniejszy prad!)
+    const dotCount = Math.max(2, Math.min(7, Math.round(2 + (tr.I2 / tr.I1) * 5)));
+    const dotR = 2.2 + (tr.I2 / tr.I1) * 2.2;
+    drawFlowDots(xLine1 + 4, xLine2 - 4, cy + 26, dotCount, lineCol, dotR);
+
+    ctx.fillStyle = lineCol; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`I₂ = ${fmt(tr.I2, tr.I2 < 10 ? 2 : 1)} A`, xm, cy + 44);
+    const pStrTxt = tr.Pstr_W < 1000 ? `${fmt(tr.Pstr_W, 0)} W` : `${fmt(tr.Pstr_kW, 2)} kW`;
+    ctx.fillText(`Straty ciepła: ${pStrTxt} (${fmt(Math.min(100, (tr.Pstr_kW / state.trP_kW) * 100), 2)}%)`, xm, cy - 52);
+
+    // 4. Miasto / odbiorca (prawy blok)
+    const townGlow = tr.eta / 100;
+    ctx.fillStyle = townGlow > 0.5 ? "#f0fdf4" : "#fef2f2";
+    ctx.strokeStyle = townGlow > 0.5 ? "#15803d" : "#dc2626";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(xTown - 46, cy - 42, 92, 84, 8); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText("Miasto", xTown, cy - 18);
+    ctx.fillStyle = townGlow > 0.5 ? "#15803d" : "#dc2626";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(`${fmt(tr.Pdost_kW, 2)} kW`, xTown, cy + 2);
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`η = ${fmt(tr.eta, 2)}%`, xTown, cy + 20);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "generator") renderGenerator(w, h);
+    else if (state.mode === "rms") renderRmsScene(w, h);
+    else renderTransformer(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 46, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels = null, yDigits = 0, series, curX = null, refLine = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    if (yMin < 0 && yMax > 0) {
+      gCtx.moveTo(padL, toY(0)); gCtx.lineTo(padL + plotW, toY(0));
+    }
+    gCtx.stroke();
+
+    if (refLine !== null && refLine >= yMin && refLine <= yMax) {
+      gCtx.save();
+      gCtx.strokeStyle = "rgba(220, 38, 38, 0.55)";
+      gCtx.setLineDash([5, 3]);
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(refLine)); gCtx.lineTo(padL + plotW, toY(refLine)); gCtx.stroke();
+      gCtx.restore();
+    }
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMin < 0 ? 0 : yMid, yDigits), padL - 4, toY(yMin < 0 ? 0 : yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    if (xLabels) {
+      xLabels.forEach((lbl) => {
+        gCtx.textAlign = lbl.align || "center";
+        gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+      });
+    } else {
+      gCtx.textAlign = "left"; gCtx.fillText(`${fmt(xMin, 0)}`, padL, padT + plotH + 4);
+      gCtx.textAlign = "right"; gCtx.fillText(`${fmt(xMax, 0)}`, padL + plotW, padT + plotH + 4);
+    }
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.3)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy porownawczy
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 74, padR = 60, padT = 16, padB = 16;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.1, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    const curDeg = (((state.phase * 180) / Math.PI) % 360 + 360) % 360;
+    const degLabels = [
+      { x: 0, text: "0", align: "left" },
+      { x: 180, text: "T/2", align: "center" },
+      { x: 360, text: "T", align: "right" }
+    ];
+
+    if (state.mode === "generator") {
+      const gen = calcGen();
+      const ptsPhi = [], ptsU = [], ptsI = [], ptsP = [];
+      for (let d = 0; d <= 360; d += 4) {
+        const r = (d * Math.PI) / 180;
+        const u = gen.Emax * Math.sin(r);
+        ptsPhi.push({ x: d, y: gen.phiMax * 1e3 * Math.cos(r) });
+        ptsU.push({ x: d, y: u });
+        ptsI.push({ x: d, y: (u / gen.Emax) * (gen.Emax * 0.65) }); // Przeskalowany ksztalt I(t) w fazie z U(t)
+        ptsP.push({ x: d, y: (u * u) / state.genR });
+      }
+      const phiLim = Math.max(1, gen.phiMax * 1e3 * 1.15);
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 360, yMin: -phiLim, yMax: phiLim, yDigits: 1, xLabels: degLabels, curX: curDeg,
+        series: [{ color: "#7e22ce", pts: ptsPhi, dot: { x: curDeg, y: gen.phiCur * 1e3 } }]
+      });
+      const uLim = Math.max(20, gen.Emax * 1.15);
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 360, yMin: -uLim, yMax: uLim, yDigits: 0, xLabels: degLabels, curX: curDeg,
+        series: [
+          { color: "#1d4ed8", pts: ptsU, dot: { x: curDeg, y: gen.eCur } },
+          { color: "#dc2626", dashed: true, lw: 1.8, pts: ptsI }
+        ]
+      });
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: 360, yMin: 0, yMax: Math.max(20, gen.Pmax * 1.15), yDigits: 0, xLabels: degLabels, curX: curDeg,
+        refLine: gen.Psr,
+        series: [{ color: "#0f766e", pts: ptsP, dot: { x: curDeg, y: gen.pCur } }]
+      });
+    } else if (state.mode === "rms") {
+      const rms = calcRms();
+      const ptsUac = [], ptsPac = [];
+      for (let d = 0; d <= 360; d += 4) {
+        const r = (d * Math.PI) / 180;
+        const u = state.rmsUmax * Math.sin(r);
+        ptsUac.push({ x: d, y: u });
+        ptsPac.push({ x: d, y: (u * u) / state.rmsR });
+      }
+      const uLim = Math.max(100, state.rmsUmax, state.rmsUdc) * 1.12;
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 360, yMin: -uLim, yMax: uLim, yDigits: 0, xLabels: degLabels, curX: curDeg,
+        refLine: rms.Usk,
+        series: [
+          { color: "#1d4ed8", pts: ptsUac, dot: { x: curDeg, y: rms.uAcCur } },
+          { color: "#0f766e", lw: 2.3, pts: [{ x: 0, y: state.rmsUdc }, { x: 360, y: state.rmsUdc }] }
+        ]
+      });
+
+      const pLim = Math.max(100, rms.PmaxAc, rms.Pdc) * 1.12;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 360, yMin: 0, yMax: pLim, yDigits: 0, xLabels: degLabels, curX: curDeg,
+        refLine: rms.PsrAc,
+        series: [
+          { color: "#1d4ed8", pts: ptsPac, dot: { x: curDeg, y: rms.pAcCur } },
+          { color: "#0f766e", lw: 2.4, pts: [{ x: 0, y: rms.Pdc }, { x: 360, y: rms.Pdc }] }
+        ]
+      });
+
+      const tMax = Math.max(4, state.rmsTime);
+      const qLim = Math.max(2, state.qAc, state.qDc) * 1.15;
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: tMax, yMin: 0, yMax: qLim, yDigits: 1,
+        xLabels: [{ x: 0, text: "0 s", align: "left" }, { x: tMax, text: `${fmt(tMax, 1)} s`, align: "right" }],
+        series: [
+          { color: "#1d4ed8", pts: state.rmsHist.map((pt) => ({ x: pt.t, y: pt.qAc })) },
+          { color: "#0f766e", dashed: true, pts: state.rmsHist.map((pt) => ({ x: pt.t, y: pt.qDc })) }
+        ]
+      });
+    } else {
+      // Tryb 3: Transformator — wykresy w skali log10(k) z przedzialu k in [1, 100]
+      const tr = calcTrans();
+      const logLabels = [
+        { x: 0, text: "k = 1", align: "left" },
+        { x: 1, text: "k = 10", align: "center" },
+        { x: 2, text: "k = 100", align: "right" }
+      ];
+      const curLogK = Math.log10(state.trK);
+      const ptsIrel = [], ptsPrel = [], ptsEta = [];
+      for (let i = 0; i <= 80; i++) {
+        const lk = (i / 80) * 2.0;
+        const kVal = Math.pow(10, lk);
+        ptsIrel.push({ x: lk, y: (1 / kVal) * 100 });
+        ptsPrel.push({ x: lk, y: (1 / (kVal * kVal)) * 100 });
+        ptsEta.push({ x: lk, y: calcTrans(kVal).eta });
+      }
+
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 2, yMin: 0, yMax: 105, yDigits: 0, xLabels: logLabels, curX: curLogK,
+        series: [
+          { color: "#1d4ed8", dashed: true, pts: ptsIrel, dot: { x: curLogK, y: (1 / state.trK) * 100 } },
+          { color: "#dc2626", pts: ptsPrel, dot: { x: curLogK, y: (1 / (state.trK * state.trK)) * 100 } }
+        ]
+      });
+
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 2, yMin: 0, yMax: 105, yDigits: 0, xLabels: logLabels, curX: curLogK,
+        series: [{ color: "#0f766e", pts: ptsEta, dot: { x: curLogK, y: tr.eta } }]
+      });
+
+      const pStrTxt = tr.Pstr_W < 1000 ? `${fmt(tr.Pstr_W, 0)} W` : `${fmt(tr.Pstr_kW, 1)} kW`;
+      drawBars(graph3, gctx3, [
+        { label: "Elektrownia", val: state.trP_kW, txt: `${fmt(state.trP_kW, 0)} kW`, color: "#1d4ed8" },
+        { label: "Do miasta", val: tr.Pdost_kW, txt: `${fmt(tr.Pdost_kW, 2)} kW`, color: "#15803d" },
+        { label: "Straty I²R", val: Math.min(state.trP_kW, tr.Pstr_kW), txt: pStrTxt, color: "#dc2626" }
+      ]);
+    }
+  }
+
+  // Aktualizacja rownan, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("lblGenF").textContent = `${state.genF} Hz (ω = ${fmt(2 * Math.PI * state.genF, 0)} rad/s)`;
+    document.getElementById("lblGenN").textContent = `${state.genN}`;
+    document.getElementById("lblGenB").textContent = `${fmt(state.genB, 2)} T`;
+    document.getElementById("lblGenS").innerHTML = `${state.genS_cm2} cm&sup2; (${fmt(state.genS_cm2 * 1e-4, 4)} m&sup2;)`;
+    document.getElementById("lblGenR").textContent = `${state.genR} Ω`;
+
+    const rmsUsk = state.rmsUmax / Math.SQRT2;
+    document.getElementById("lblRmsUmax").textContent = `${state.rmsUmax} V (U_sk = ${fmt(rmsUsk, 1)} V)`;
+    document.getElementById("lblRmsUdc").textContent = `${state.rmsUdc} V`;
+    document.getElementById("lblRmsR").textContent = `${state.rmsR} Ω`;
+
+    document.getElementById("lblTrK").textContent = `${state.trK}× (U₂ = ${fmt(state.trU1_kV * state.trK, 1)} kV)`;
+    document.getElementById("lblTrP").textContent = `${state.trP_kW} kW`;
+    document.getElementById("lblTrU1").textContent = `${fmt(state.trU1_kV, 1)} kV`;
+    document.getElementById("lblTrR").textContent = `${state.trR} Ω`;
+
+    if (state.mode === "generator") {
+      const gen = calcGen();
+      eqLabel1.textContent = "1. Strumień magnetyczny i SEM z prawa Faradaya";
+      eqBox1.innerHTML =
+        `&Phi;<sub>max</sub> = B&middot;S = ${fmt(gen.phiMax * 1e3, 2)} mWb &nbsp;|&nbsp; ` +
+        `&#8496;<sub>max</sub> = N&middot;B&middot;S&middot;&omega; = <span class="eq-val">${fmt(gen.Emax, 1)} V</span>`;
+
+      eqLabel2.textContent = "2. Wartości skuteczne i prawo Ohma dla opornika R";
+      eqBox2.innerHTML =
+        `U<sub>sk</sub> = &#8496;<sub>max</sub>/&radic;2 = <span class="eq-val">${fmt(gen.Usk, 1)} V</span> &nbsp;|&nbsp; ` +
+        `I<sub>sk</sub> = U<sub>sk</sub>/R = <span class="eq-val">${fmt(gen.Isk, 2)} A</span> &nbsp;|&nbsp; P<sub>śr</sub> = <strong>${fmt(gen.Psr, 0)} W</strong>`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Przesunięcie o 90&deg; (&Phi; vs &#8496;):</strong> największe napięcie powstaje wtedy, gdy ramka leży <strong>równolegle</strong> do linii pola (&Phi; = 0), bo jej boki przecinają linie prostopadle z największą szybkością zmiany &Delta;&Phi;/&Delta;t!";
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Prądnica ${state.genF} Hz: U_sk = ${fmt(gen.Usk, 1)} V (U_max = ${fmt(gen.Emax, 0)} V)`;
+
+      document.getElementById("mLabel1").innerHTML = "Amplituda &#8496;<sub>max</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(gen.Emax, 1)} V`;
+      document.getElementById("mLabel2").innerHTML = "Napięcie skuteczne U<sub>sk</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(gen.Usk, 1)} V`;
+      document.getElementById("mLabel3").innerHTML = "Prąd skuteczny I<sub>sk</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(gen.Isk, 2)} A`;
+      document.getElementById("mLabel4").innerHTML = "Moc średnia P<sub>śr</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(gen.Psr, 0)} W`;
+
+      document.getElementById("graphsTitle").textContent = "Przebiegi prądnicy: strumień Φ(t), napięcie i prąd w fazie oraz moc P(t)";
+      document.getElementById("gTitle1").innerHTML = "&Phi;(t) [mWb]";
+      document.getElementById("gSub1").textContent = " — przebieg cos(ωt)";
+      document.getElementById("gVal1").textContent = `${fmt(gen.phiCur * 1e3, 2)} mWb`;
+      document.getElementById("gTitle2").innerHTML = "U(t) i I(t)";
+      document.getElementById("gSub2").textContent = " — nieb. U(t), czerw. I(t) w fazie";
+      document.getElementById("gVal2").textContent = `${fmtSigned(gen.eCur, 0)} V`;
+      document.getElementById("gTitle3").innerHTML = "Moc P(t) [W]";
+      document.getElementById("gSub3").textContent = " — czerwona linia = P_śr";
+      document.getElementById("gVal3").textContent = `${fmt(gen.pCur, 0)} W`;
+      document.getElementById("graphStatus").textContent = `f = ${state.genF} Hz (T = ${fmt(1000 / state.genF, 1)} ms)`;
+    } else if (state.mode === "rms") {
+      const rms = calcRms();
+      eqLabel1.textContent = "1. Definicja cieplna wartości skutecznej";
+      eqBox1.innerHTML =
+        `P<sub>AC,śr</sub> = &frac12;&middot;(U<sub>max</sub>&sup2;/R) = U<sub>sk</sub>&sup2;/R = <span class="eq-val">${fmt(rms.PsrAc, 1)} W</span><br>` +
+        `U<sub>sk</sub> = U<sub>max</sub> / &radic;2 = ${state.rmsUmax} / 1,414 = <span class="eq-val">${fmt(rms.Usk, 1)} V</span>`;
+
+      eqLabel2.textContent = "2. Porównanie z ustawionym napięciem stałym U_DC";
+      eqBox2.innerHTML =
+        `P<sub>DC</sub> = U<sub>DC</sub>&sup2; / R = <span class="eq-val">${fmt(rms.Pdc, 1)} W</span> &nbsp;|&nbsp; ` +
+        `Stosunek mocy: P<sub>DC</sub> / P<sub>AC,śr</sub> = <strong>${fmt(rms.Pdc / Math.max(1e-6, rms.PsrAc), 2)}&times;</strong>`;
+
+      if (rms.relErr < 0.015) {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Idealne dopasowanie (U<sub>DC</sub> &approx; U<sub>sk</sub> = ${fmt(rms.Usk, 1)} V)!</strong> Obie grzałki wydzielają w czasie dokładnie taką samą ilość ciepła (krzywe Q<sub>AC</sub> i Q<sub>DC</sub> na trzecim wykresie pokrywają się).`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Równoważność cieplna: P_DC = P_AC,śr = ${fmt(rms.PsrAc, 0)} W`;
+      } else if (state.rmsUdc > rms.Usk) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Za wysokie U<sub>DC</sub>:</strong> prąd stały o wartości ${state.rmsUdc} V grzeje <strong>${fmt(rms.Pdc / rms.PsrAc, 2)}&times; mocniej</strong> niż AC o amplitudzie ${state.rmsUmax} V. Zmniejsz U<sub>DC</sub> do ${fmt(rms.Usk, 0)} V!`;
+        pill.className = "status-pill alert";
+        pill.textContent = `P_DC (${fmt(rms.Pdc, 0)} W) > P_AC,śr (${fmt(rms.PsrAc, 0)} W)`;
+      } else {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Za niskie U<sub>DC</sub>:</strong> prąd stały ${state.rmsUdc} V daje tylko <strong>${fmt((rms.Pdc / rms.PsrAc) * 100, 0)}%</strong> mocy średniej prądu przemiennego. Zwiększ U<sub>DC</sub> do ${fmt(rms.Usk, 0)} V!`;
+        pill.className = "status-pill warn";
+        pill.textContent = `P_DC (${fmt(rms.Pdc, 0)} W) < P_AC,śr (${fmt(rms.PsrAc, 0)} W)`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Skuteczne U<sub>sk</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(rms.Usk, 1)} V`;
+      document.getElementById("mLabel2").innerHTML = "Ustawione U<sub>DC</sub>";
+      document.getElementById("mVal2").textContent = `${state.rmsUdc} V`;
+      document.getElementById("mLabel3").innerHTML = "Moc średnia P<sub>AC,śr</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(rms.PsrAc, 1)} W`;
+      document.getElementById("mLabel4").innerHTML = "Moc stała P<sub>DC</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(rms.Pdc, 1)} W`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie napięć U(t), mocy chwilowych P(t) oraz wydzielonego ciepła Q(t)";
+      document.getElementById("gTitle1").innerHTML = "U<sub>AC</sub>(t) vs U<sub>DC</sub> [V]";
+      document.getElementById("gSub1").textContent = " — czerw. linia = U_sk";
+      document.getElementById("gVal1").textContent = `U_sk = ${fmt(rms.Usk, 0)} V`;
+      document.getElementById("gTitle2").innerHTML = "P<sub>AC</sub>(t) vs P<sub>DC</sub> [W]";
+      document.getElementById("gSub2").textContent = " — pole pod krzywą = ciepło";
+      document.getElementById("gVal2").textContent = `${fmt(rms.Pdc, 0)} vs ${fmt(rms.PsrAc, 0)} W`;
+      document.getElementById("gTitle3").innerHTML = "Ciepło Q(t) [kJ]";
+      document.getElementById("gSub3").textContent = " — nieb. Q_AC, ziel. Q_DC";
+      document.getElementById("gVal3").textContent = `${fmt(state.qAc, 2)} / ${fmt(state.qDc, 2)} kJ`;
+      document.getElementById("graphStatus").textContent = `Czas grzania: ${fmt(state.rmsTime, 1)} s`;
+    } else {
+      const tr = calcTrans();
+      const pStrTxt = tr.Pstr_W < 1000 ? `${fmt(tr.Pstr_W, 1)} W` : `${fmt(tr.Pstr_kW, 2)} kW`;
+
+      eqLabel1.textContent = "1. Idealny transformator podwyższający (P₁ = P₂ = const)";
+      eqBox1.innerHTML =
+        `U<sub>2</sub> = k&middot;U<sub>1</sub> = ${state.trK}&middot;${fmt(state.trU1_kV, 1)} kV = <span class="eq-val">${fmt(tr.U2_kV, 1)} kV</span><br>` +
+        `I<sub>2</sub> = I<sub>1</sub> / k = ${fmt(tr.I1, 1)} / ${state.trK} = <span class="eq-val">${fmt(tr.I2, tr.I2 < 10 ? 2 : 1)} A</span>`;
+
+      eqLabel2.textContent = "2. Straty Joule'a-Lenza w linii (Zad. 8: P_str = I₂²·R ∝ 1/k²)";
+      eqBox2.innerHTML =
+        `P<sub>str</sub> = I<sub>2</sub>&sup2;&middot;R = (${fmt(tr.I2, 2)} A)&sup2;&middot;${state.trR} &Omega; = <span class="eq-val">${pStrTxt}</span><br>` +
+        `Redukcja strat względem k = 1: <strong>${(state.trK * state.trK).toLocaleString("pl-PL")}&times; mniej!</strong> (sprawność &eta; = ${fmt(tr.eta, 2)}%)`;
+
+      if (tr.overload) {
+        note.className = "callout alert";
+        note.innerHTML =
+          "<strong>100% energii stracone w przewodach!</strong> Przy tak niskim napięciu natężenie I<sub>2</sub> jest ogromne, więc iloczyn I<sub>2</sub>&sup2;R pochłania całą moc elektrowni — zwiększ przekładnię k, aby obniżyć prąd w linii.";
+        pill.className = "status-pill alert";
+        pill.textContent = `AWARIA PRZESYŁU: straty ${pStrTxt} (do miasta dociera 0 kW!)`;
+      } else if (tr.eta >= 98) {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Wysokosprawny przesył (&eta; = ${fmt(tr.eta, 2)}%):</strong> podniesienie napięcia ${state.trK}-krotnie obniżyło natężenie ${state.trK}-krotnie, co zmniejszyło straty ciepła aż <strong>${(state.trK * state.trK).toLocaleString("pl-PL")}-krotnie</strong>!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Sprawność przesyłu: η = ${fmt(tr.eta, 2)}% (straty tylko ${pStrTxt})`;
+      } else {
+        note.innerHTML =
+          `<strong>Przesył z częściowymi stratami:</strong> w linii marnuje się ${pStrTxt} (${fmt(100 - tr.eta, 1)}% mocy). Dalsze zwiększanie k gwałtownie tnie straty (zależność kwadratowa 1/k&sup2;).`;
+        pill.className = "status-pill warn";
+        pill.textContent = `Sprawność przesyłu: η = ${fmt(tr.eta, 1)}% (straty ${pStrTxt})`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Napięcie w linii U<sub>2</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(tr.U2_kV, 1)} kV`;
+      document.getElementById("mLabel2").innerHTML = "Prąd w linii I<sub>2</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(tr.I2, tr.I2 < 10 ? 2 : 1)} A`;
+      document.getElementById("mLabel3").innerHTML = "Straty cieplne P<sub>str</sub>";
+      document.getElementById("mVal3").textContent = pStrTxt;
+      document.getElementById("mLabel4").innerHTML = "Moc w mieście / &eta;";
+      document.getElementById("mVal4").textContent = `${fmt(tr.Pdost_kW, 2)} kW (${fmt(tr.eta, 2)}%)`;
+
+      document.getElementById("graphsTitle").textContent = "Dlaczego wysokie napięcie się opłaca: spadek prądu (1/k) vs spadek strat (1/k²) i sprawność";
+      document.getElementById("gTitle1").innerHTML = "Prąd (1/k) vs Straty (1/k&sup2;) [%]";
+      document.getElementById("gSub1").textContent = " — nieb. I₂/I₁, czerw. P_str/P_str,1";
+      document.getElementById("gVal1").textContent = `k = ${state.trK}×`;
+      document.getElementById("gTitle2").innerHTML = "Sprawność przesyłu &eta;(k) [%]";
+      document.getElementById("gSub2").textContent = " — skala log. przekładni k";
+      document.getElementById("gVal2").textContent = `η = ${fmt(tr.eta, 2)}%`;
+      document.getElementById("gTitle3").innerHTML = "Bilans mocy przesyłu";
+      document.getElementById("gSub3").textContent = " — elektrownia / miasto / straty";
+      document.getElementById("gVal3").textContent = pStrTxt;
+      document.getElementById("graphStatus").textContent = `Redukcja strat: ${(state.trK * state.trK).toLocaleString("pl-PL")}×`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isGen = state.mode === "generator";
+    const isRms = state.mode === "rms";
+    const isTr = state.mode === "transformer";
+
+    document.getElementById("ctrlGen").style.display = isGen ? "block" : "none";
+    document.getElementById("ctrlRms").style.display = isRms ? "block" : "none";
+    document.getElementById("ctrlTrans").style.display = isTr ? "block" : "none";
+
+    document.getElementById("wrapChkNormal").style.display = isGen ? "inline-flex" : "none";
+    document.getElementById("wrapChkVel").style.display = isGen ? "inline-flex" : "none";
+    document.getElementById("wrapChkMatch").style.display = isRms ? "inline-flex" : "none";
+    document.getElementById("togglesBar").style.display = isTr ? "none" : "flex";
+
+    const hints = {
+      generator: "Zwróć uwagę na przesunięcie o 90°: gdy strumień Φ jest maksymalny (α = 0°), napięcie ℰ wynosi 0; gdy Φ = 0 (α = 90°), napięcie osiąga maksimum!",
+      rms: "Reguluj napięcie stałe U_DC tak, aby moc cieplna obu grzałek była jednakowa — przekonasz się, że nie jest to ani U_max, ani ½U_max, lecz U_max / √2!",
+      transformer: "Przesuń przekładnię k od 1 do 100 (Zadanie 8) i obserwuj, jak spadek natężenia w linii przesyłowej gasi straty ciepła I²R aż 10 000 razy!"
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slGenF.value = state.genF;
+    slGenN.value = state.genN;
+    slGenB.value = state.genB;
+    slGenS.value = state.genS_cm2;
+    slGenR.value = state.genR;
+
+    slRmsUmax.value = state.rmsUmax;
+    slRmsUdc.value = state.rmsUdc;
+    slRmsR.value = state.rmsR;
+
+    slTrK.value = state.trK;
+    slTrP.value = state.trP_kW;
+    slTrU1.value = state.trU1_kV;
+    slTrR.value = state.trR;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      state.phase = 0;
+      resetRmsHeat();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  [slGenF, slGenN, slGenB, slGenS, slGenR].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.genF = parseFloat(slGenF.value);
+      state.genN = parseFloat(slGenN.value);
+      state.genB = parseFloat(slGenB.value);
+      state.genS_cm2 = parseFloat(slGenS.value);
+      state.genR = parseFloat(slGenR.value);
+      refreshAll();
+    });
+  });
+
+  [slRmsUmax, slRmsUdc, slRmsR].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.rmsUmax = parseFloat(slRmsUmax.value);
+      state.rmsUdc = parseFloat(slRmsUdc.value);
+      state.rmsR = parseFloat(slRmsR.value);
+      resetRmsHeat();
+      refreshAll();
+    });
+  });
+
+  btnMatchRms.addEventListener("click", () => {
+    state.rmsUdc = Math.round(state.rmsUmax / Math.SQRT2);
+    slRmsUdc.value = state.rmsUdc;
+    resetRmsHeat();
+    refreshAll();
+  });
+
+  [slTrK, slTrP, slTrU1, slTrR].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.trK = parseFloat(slTrK.value);
+      state.trP_kW = parseFloat(slTrP.value);
+      state.trU1_kV = parseFloat(slTrU1.value);
+      state.trR = parseFloat(slTrR.value);
+      refreshAll();
+    });
+  });
+
+  [chkNormal, chkVel].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.phase = 0;
+    resetRmsHeat();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      if (state.mode === "generator") {
+        const omegaVis = 1.9 * (state.genF / 50);
+        state.phase = (state.phase + omegaVis * dt) % (2 * Math.PI);
+        updateUI();
+        renderScene();
+        renderGraphs();
+      } else if (state.mode === "rms") {
+        state.phase = (state.phase + 2.4 * dt) % (2 * Math.PI);
+        const rms = calcRms();
+        state.rmsTime += dt;
+        state.qAc += (rms.pAcCur * dt) / 1000;
+        state.qDc += (rms.Pdc * dt) / 1000;
+        state.rmsHist.push({ t: state.rmsTime, qAc: state.qAc, qDc: state.qDc });
+        if (state.rmsHist.length > 350) state.rmsHist.shift();
+        updateUI();
+        renderScene();
+        renderGraphs();
+      } else {
+        state.flowOffset = (state.flowOffset + dt * 0.55) % 1;
+        renderScene();
+      }
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.generator[0].apply();
+  resetRmsHeat();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

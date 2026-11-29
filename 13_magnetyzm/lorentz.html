@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magnetyzm — Siła Lorentza, spektrometr, selektor prędkości i cyklotron</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad 2-kolumnowy + wykresy na dole */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.81rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Magnetyzm: Siła Lorentza, spektrometr mas, selektor prędkości i cyklotron</h1>
+        <p>Ruch ładunku w polu magnetycznym (W<sub>L</sub> = 0), rozdział izotopów (r &prop; &radic;(m/q)), filtr prędkości v = E/B oraz rezonans cyklotronowy</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu siły Lorentza">
+      <button type="button" class="mode-btn active" data-mode="spectrometer">
+        <span class="mode-name">1. Pole B i spektrometr mas (Zad. 1, 2, C)</span>
+        <span class="mode-formula">r = mv / (|q|B) = (1/B)&radic;(2mU/q) &nbsp;|&nbsp; T = 2&pi;m / (|q|B)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="selector">
+        <span class="mode-name">2. Selektor prędkości (Zad. D)</span>
+        <span class="mode-formula">qE = qvB &rArr; v = E/B &nbsp;|&nbsp; q/m = E / (B&sup2;R)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="cyclotron">
+        <span class="mode-name">3. Cyklotron i rezonans (Zad. 3)</span>
+        <span class="mode-formula">f<sub>cykl</sub> = qB / (2&pi;m) &nbsp;|&nbsp; E<sub>k,max</sub> = q&sup2;B&sup2;R&sup2; / (2m)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: animacja toru czastek -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Cząstka w ruchu</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Obserwuj wektory v i F<sub>L</sub> — zawsze tworzą kąt 90&deg;, więc siła Lorentza nie zmienia wartości prędkości ani energii kinetycznej.</span>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span>v (prędkość)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>F<sub>L</sub> (Lorentza)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>F<sub>e</sub> (elektryczna)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Wystrzel od nowa</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkVectors" checked> Wektory sił i prędkości (v, F<sub>L</sub>, F<sub>e</sub>)</label>
+      <label id="wrapChkFullB"><input type="checkbox" id="chkFullB"> Pełne pole B (krążenie po okręgu)</label>
+      <label id="wrapChkBeam3" style="display:none;"><input type="checkbox" id="chkBeam3" checked> Wiązka 3 prędkości (0,75v<sub>sel</sub>, v<sub>sel</sub>, 1,25v<sub>sel</sub>)</label>
+      <label><input type="checkbox" id="chkDims" checked> Wymiary promieni r / średnicy d</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i wyniki na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Promień toru i okres cyklotronowy</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Bilans energii (W<sub>L</sub> = 0)</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Promień toru r</div>
+          <div class="metric-val" id="mVal1">10,0 cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Okres obiegu T</div>
+          <div class="metric-val" id="mVal2">131,1 ns</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Prędkość v</div>
+          <div class="metric-val" id="mVal3">4,79 &times; 10⁶ m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Energia kinetyczna E<sub>k</sub></div>
+          <div class="metric-val" id="mVal4">119 keV</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry pola i cząstek</h2>
+
+      <!-- Zwrot indukcji B -->
+      <div class="sub-switch" id="wrapBDir">
+        <button type="button" class="sub-btn active" id="btnBIn">Pole B: &otimes; za ekran</button>
+        <button type="button" class="sub-btn" id="btnBOut">Pole B: &odot; przed ekran</button>
+      </div>
+
+      <!-- Kontrolki Trybu 1: Spektrometr mas -->
+      <div id="ctrlSpec">
+        <div class="control-group">
+          <div class="control-row"><label for="selPair">Wariant cząstek (z notatki)</label></div>
+          <select id="selPair">
+            <option value="proton">Proton p⁺ (Zad. 1: zawrócenie)</option>
+            <option value="c_vs_o">Spektrometr: ¹²C²⁺ vs ¹⁶O²⁺ (Zad. 2)</option>
+            <option value="p_vs_alpha">Porównanie: proton p⁺ vs α²⁺ (Zad. C)</option>
+            <option value="sign">Znak ładunku: jon +e vs −e (ta sama masa)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSpecB">Indukcja magnetyczna B</label>
+            <strong id="lblSpecB">0,50 T</strong>
+          </div>
+          <input type="range" id="slSpecB" min="0.20" max="1.20" step="0.02" value="0.50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSpecU">Napięcie przyspieszające U</label>
+            <strong id="lblSpecU">119 kV</strong>
+          </div>
+          <input type="range" id="slSpecU" min="20" max="300" step="1" value="119">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Selektor predkosci -->
+      <div id="ctrlSel" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSelE">Natężenie pola elektrycznego E</label>
+            <strong id="lblSelE">1,60 &times; 10⁶ V/m</strong>
+          </div>
+          <input type="range" id="slSelE" min="0.60" max="3.00" step="0.05" value="1.60">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSelB">Indukcja magnetyczna B (w obu strefach)</label>
+            <strong id="lblSelB">0,40 T</strong>
+          </div>
+          <input type="range" id="slSelB" min="0.20" max="0.80" step="0.02" value="0.40">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSelV">Prędkość wlotowa badanej cząstki v</label>
+            <strong id="lblSelV">4,00 &times; 10⁶ m/s (v = E/B)</strong>
+          </div>
+          <input type="range" id="slSelV" min="1.50" max="7.50" step="0.05" value="4.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slSelM">Masa jonu m (ładunek q = +e)</label>
+            <strong id="lblSelM">1,0 u (proton)</strong>
+          </div>
+          <input type="range" id="slSelM" min="1.0" max="4.0" step="0.5" value="1.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Cyklotron -->
+      <div id="ctrlCyc" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCycB">Indukcja magnetyczna B (R = 50 cm)</label>
+            <strong id="lblCycB">1,00 T</strong>
+          </div>
+          <input type="range" id="slCycB" min="0.50" max="1.60" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCycU">Napięcie w szczelinie U (skok energii)</label>
+            <strong id="lblCycU">400 kV (czytelna spirala)</strong>
+          </div>
+          <input type="range" id="slCycU" min="20" max="900" step="20" value="400">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCycDetune">Strojenie generatora f<sub>gen</sub> / f<sub>cykl</sub></label>
+            <strong id="lblCycDetune">1,00 (REZONANS!)</strong>
+          </div>
+          <input type="range" id="slCycDetune" min="0.80" max="1.20" step="0.01" value="1.00">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Zależności promienia toru oraz stałość energii kinetycznej w polu B</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,0 ns</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">r(B) [cm]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; odwrotna proporcjonalność</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">r(U) [cm]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; rośnie jak &radic;U</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">E<sub>k</sub>(t) [keV]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; W<sub>L</sub> = 0 &rArr; stała!</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Stale fizyczne SI
+  const QE = 1.602176634e-19;
+  const MP = 1.67262192e-27;
+  const AMU = 1.66053907e-27;
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const btnBIn = document.getElementById("btnBIn");
+  const btnBOut = document.getElementById("btnBOut");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const selPair = document.getElementById("selPair");
+  const slSpecB = document.getElementById("slSpecB");
+  const slSpecU = document.getElementById("slSpecU");
+
+  const slSelE = document.getElementById("slSelE");
+  const slSelB = document.getElementById("slSelB");
+  const slSelV = document.getElementById("slSelV");
+  const slSelM = document.getElementById("slSelM");
+
+  const slCycB = document.getElementById("slCycB");
+  const slCycU = document.getElementById("slCycU");
+  const slCycDetune = document.getElementById("slCycDetune");
+
+  const chkVectors = document.getElementById("chkVectors");
+  const chkFullB = document.getElementById("chkFullB");
+  const chkBeam3 = document.getElementById("chkBeam3");
+  const chkDims = document.getElementById("chkDims");
+
+  // Wymiary planszy fizycznej w metrach (0.56 m x 0.35 m dla Trybu 1 i 2)
+  const W_M = 0.56;
+  const H_M = 0.35;
+  const SPEC_X0 = 0.14;    // Granica pola B w spektrometrze
+  const SEL_X0 = 0.05;     // Poczatek kondensatora selektora
+  const SEL_X1 = 0.25;     // Koniec selektora / szczelina
+  const SEL_HALF_H = 0.055; // Polowa odstepu miedzy okladkami kondensatora [m]
+  const CYC_R = 0.50;      // Promien duantow cyklotronu [m] (jak w Zadaniu 3)
+
+  // Stan symulacji
+  const state = {
+    mode: "spectrometer", // "spectrometer" | "selector" | "cyclotron"
+    bSign: 1,             // +1 = B za ekran (X), -1 = B przed ekran (kropka)
+    running: true,
+    timeScale: 1.0,
+    simTime: 0,           // Czas fizyczny [s]
+
+    // Tryb 1: Spektrometr
+    pair: "proton",
+    specB: 0.50,          // [T]
+    specU: 119,           // [kV]
+
+    // Tryb 2: Selektor
+    selE: 1.60e6,         // [V/m]
+    selB: 0.40,           // [T]
+    selV: 4.00e6,         // [m/s]
+    selM: 1.0,            // [u]
+
+    // Tryb 3: Cyklotron
+    cycB: 1.00,           // [T]
+    cycU: 400,            // [kV]
+    cycDetune: 1.00,      // f_gen / f_cykl
+
+    particles: [],        // Aktywne czastki w biezacym trybie
+    cycHistory: []        // Probki {t, ekMeV, rCm, uNorm} w cyklotronie
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  // Definicje zestawow czastek w Trybie 1 (masa [kg], ladunek [C], etykieta, kolor)
+  function getSpecDefinitions() {
+    const defs = {
+      proton: [
+        { label: "p⁺", name: "Proton", m: MP, q: +QE, color: "#1d4ed8" }
+      ],
+      c_vs_o: [
+        { label: "¹²C²⁺", name: "Węgiel ¹²C²⁺", m: 12 * AMU, q: +2 * QE, color: "#1d4ed8" },
+        { label: "¹⁶O²⁺", name: "Tlen ¹⁶O²⁺ (X)", m: 16 * AMU, q: +2 * QE, color: "#dc2626" }
+      ],
+      p_vs_alpha: [
+        { label: "p⁺", name: "Proton", m: MP, q: +QE, color: "#1d4ed8" },
+        { label: "α²⁺", name: "Cząstka α", m: 4 * MP, q: +2 * QE, color: "#7e22ce" }
+      ],
+      sign: [
+        { label: "q = +e", name: "Jon dodatni (+e)", m: MP, q: +QE, color: "#1d4ed8" },
+        { label: "q = −e", name: "Jon ujemny (−e)", m: MP, q: -QE, color: "#dc2626" }
+      ]
+    };
+    return defs[state.pair] || defs.proton;
+  }
+
+  // Presety dydaktyczne dopasowane bezposrednio do zadan z notatki
+  const modePresets = {
+    spectrometer: [
+      { label: "Zad. 1: Proton (B = 0,5 T, d = 20 cm)", apply: () => { state.pair = "proton"; state.specB = 0.50; state.specU = 119; state.bSign = 1; chkFullB.checked = false; } },
+      { label: "Zad. 2: ¹²C²⁺ vs ¹⁶O²⁺ (r_C = 12,45 cm)", apply: () => { state.pair = "c_vs_o"; state.specB = 0.80; state.specU = 80; state.bSign = 1; chkFullB.checked = false; } },
+      { label: "Zad. C: Proton vs α (r_α / r_p = √2)", apply: () => { state.pair = "p_vs_alpha"; state.specB = 0.60; state.specU = 90; state.bSign = 1; chkFullB.checked = false; } },
+      { label: "Przeciwne znaki ładunku (+e i −e)", apply: () => { state.pair = "sign"; state.specB = 0.60; state.specU = 70; state.bSign = 1; chkFullB.checked = false; } }
+    ],
+    selector: [
+      { label: "Równowaga (v = E/B = 4,0·10⁶ m/s)", apply: () => { state.selE = 1.60e6; state.selB = 0.40; state.selV = 4.00e6; state.selM = 1.0; state.bSign = 1; } },
+      { label: "Za szybka (v > E/B → wygrywa F_L)", apply: () => { state.selE = 1.60e6; state.selB = 0.40; state.selV = 5.40e6; state.selM = 1.0; state.bSign = 1; } },
+      { label: "Za wolna (v < E/B → wygrywa F_e)", apply: () => { state.selE = 1.60e6; state.selB = 0.40; state.selV = 2.60e6; state.selM = 1.0; state.bSign = 1; } },
+      { label: "Cięższy jon (m = 2 u → 2× większe R)", apply: () => { state.selE = 1.60e6; state.selB = 0.40; state.selV = 4.00e6; state.selM = 2.0; state.bSign = 1; } }
+    ],
+    cyclotron: [
+      { label: "Czytelna spirala (B = 1 T, U = 400 kV)", apply: () => { state.cycB = 1.00; state.cycU = 400; state.cycDetune = 1.00; state.bSign = 1; } },
+      { label: "Zad. 3 z notatki (B = 1 T, U = 20 kV → 12 MeV)", apply: () => { state.cycB = 1.00; state.cycU = 20; state.cycDetune = 1.00; state.bSign = 1; } },
+      { label: "Rozstrojenie (f_gen = 1,12 f_cykl → hamowanie!)", apply: () => { state.cycB = 1.00; state.cycU = 400; state.cycDetune = 1.12; state.bSign = 1; } }
+    ]
+  };
+
+  // Inicjalizacja czastek dla biezacego trybu
+  function resetSimulation() {
+    state.simTime = 0;
+    state.particles = [];
+    state.cycHistory = [];
+
+    if (state.mode === "spectrometer") {
+      const defs = getSpecDefinitions();
+      const U = state.specU * 1e3;
+      const startY = state.pair === "sign" ? H_M * 0.50 : (state.bSign > 0 ? H_M * 0.12 : H_M * 0.88);
+      const startX = chkFullB.checked ? W_M * 0.50 : 0.04;
+
+      defs.forEach((d) => {
+        const v0 = Math.sqrt((2 * Math.abs(d.q) * U) / d.m);
+        state.particles.push({
+          ...d,
+          x: startX,
+          y: startY,
+          vx: v0,
+          vy: 0,
+          v0,
+          trail: [{ x: startX, y: startY }],
+          ekHist: [{ t: 0, ekKeV: (0.5 * d.m * v0 * v0) / (QE * 1e3) }],
+          inField: chkFullB.checked,
+          tEnter: chkFullB.checked ? 0 : null,
+          tExit: null,
+          stopped: false,
+          hitY: null
+        });
+      });
+    } else if (state.mode === "selector") {
+      const vSel = state.selE / state.selB;
+      const mIon = state.selM * AMU;
+      const list = [
+        { label: "Badana", v: state.selV, color: "#1d4ed8", primary: true }
+      ];
+      if (chkBeam3.checked) {
+        list.push({ label: "0,75 v_sel", v: 0.75 * vSel, color: "#d97706", primary: false });
+        list.push({ label: "1,25 v_sel", v: 1.25 * vSel, color: "#dc2626", primary: false });
+      }
+      const yMid = state.bSign > 0 ? H_M * 0.28 : H_M * 0.72;
+      list.forEach((item) => {
+        state.particles.push({
+          label: item.label,
+          m: mIon,
+          q: +QE,
+          color: item.color,
+          primary: item.primary,
+          x: 0.015,
+          y: yMid,
+          vx: item.v,
+          vy: 0,
+          v0: item.v,
+          trail: [{ x: 0.015, y: yMid }],
+          stopped: false,
+          status: "in_selector" // "in_selector" | "blocked" | "in_spec" | "detected"
+        });
+      });
+    } else {
+      // Tryb 3: Cyklotron (proton startuje ze srodka z niewielka predkoscia po 1. impulsie U/2)
+      const U = state.cycU * 1e3;
+      const vInit = Math.sqrt((QE * U) / MP);
+      state.particles.push({
+        label: "p⁺",
+        m: MP,
+        q: +QE,
+        color: "#1d4ed8",
+        x: 0.0,
+        y: 0.0,
+        vx: vInit,
+        vy: 0,
+        trail: [{ x: 0, y: 0 }],
+        crossings: 1,
+        extracted: false,
+        stopped: false
+      });
+      const ek0MeV = (0.5 * MP * vInit * vInit) / (QE * 1e6);
+      state.cycHistory.push({ t: 0, ekMeV: ek0MeV, rCm: 0, uNorm: 1 });
+    }
+  }
+
+  // Krok fizyczny metodą Borisa (zachowuje energie w polu B z precyzja maszynowa!)
+  function borisStep(p, Ex, Ey, Bz, dt) {
+    // Uklad matematyczny (x w prawo, y w gore, z przed ekran):
+    // B za ekran => Bz = -B; B przed ekran => Bz = +B
+    const qm = p.q / p.m;
+    const vxMinus = p.vx + qm * Ex * 0.5 * dt;
+    const vyMinus = p.vy + qm * Ey * 0.5 * dt;
+
+    const tz = qm * Bz * 0.5 * dt;
+    const sz = (2 * tz) / (1 + tz * tz);
+
+    const vxPrime = vxMinus + vyMinus * tz;
+    const vyPrime = vyMinus - vxMinus * tz;
+
+    const vxPlus = vxMinus + vyPrime * sz;
+    const vyPlus = vyMinus - vxPrime * sz;
+
+    p.vx = vxPlus + qm * Ex * 0.5 * dt;
+    p.vy = vyPlus + qm * Ey * 0.5 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+
+  // Przeliczenie kroku animacji dla biezacego trybu
+  function stepPhysics(realDt) {
+    if (state.mode === "spectrometer") {
+      // Tempo wizualne dopasowane do okresu cyklotronowego pierwszej czastki (~2,4 s na pelny okrag)
+      const p0 = state.particles[0];
+      const Tref = (2 * Math.PI * p0.m) / (Math.abs(p0.q) * state.specB);
+      const dtPhys = (realDt * state.timeScale) * (Tref / 2.2);
+      const subSteps = 12;
+      const hDt = dtPhys / subSteps;
+      const Bz = -state.bSign * state.specB; // bSign=+1 => B za ekran (Bz < 0)
+
+      let anyMoving = false;
+      for (const p of state.particles) {
+        if (p.stopped) continue;
+        anyMoving = true;
+
+        for (let s = 0; s < subSteps; s++) {
+          if (p.stopped) break;
+          const prevX = p.x;
+          const activeB = (chkFullB.checked || p.x >= SPEC_X0) ? Bz : 0;
+
+          if (!p.inField && p.x >= SPEC_X0) {
+            p.inField = true;
+            p.tEnter = state.simTime + s * hDt;
+          }
+
+          borisStep(p, 0, 0, activeB, hDt);
+
+          // W trybie polprzestrzeni (spektrometr) zatrzymujemy czastke na detektorze x = SPEC_X0
+          if (!chkFullB.checked && p.inField && prevX >= SPEC_X0 && p.x < SPEC_X0 && p.vx < 0) {
+            const frac = (prevX - SPEC_X0) / (prevX - p.x);
+            p.x = SPEC_X0;
+            p.y = p.y - p.vy * hDt * (1 - frac);
+            p.tExit = state.simTime + (s + frac) * hDt;
+            p.hitY = p.y;
+            p.stopped = true;
+          }
+
+          // Ograniczenie granic planszy
+          if (p.x < 0 || p.x > W_M || p.y < 0 || p.y > H_M) {
+            p.stopped = true;
+          }
+        }
+
+        const lastPt = p.trail[p.trail.length - 1];
+        if (!lastPt || Math.hypot(p.x - lastPt.x, p.y - lastPt.y) > 0.0025) {
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 700) p.trail.shift();
+        }
+        const ekKeV = (0.5 * p.m * (p.vx * p.vx + p.vy * p.vy)) / (QE * 1e3);
+        p.ekHist.push({ t: state.simTime + dtPhys, ekKeV });
+        if (p.ekHist.length > 260) p.ekHist.shift();
+      }
+
+      if (anyMoving) state.simTime += dtPhys;
+    } else if (state.mode === "selector") {
+      // Czas przelotu selektora ~1.1 s czasu rzeczywistego
+      const vSel = state.selE / state.selB;
+      const dtPhys = (realDt * state.timeScale) * ((0.20 / vSel) / 0.85);
+      const subSteps = 14;
+      const hDt = dtPhys / subSteps;
+      const Bz = -state.bSign * state.selB;
+      // Pole E skierowane tak, by F_e bylo dokladnie przeciwne do F_L dla q > 0 i vx > 0:
+      // F_L = q*(v x B): dla vx>0 i Bz<0 (za ekran), v x B jest w GORE (+y). Wiec E musi byc w DOL (-y)!
+      const EySel = state.bSign > 0 ? -state.selE : +state.selE;
+      const yMid = state.bSign > 0 ? H_M * 0.28 : H_M * 0.72;
+      const slitHalf = 0.008;
+
+      let anyMoving = false;
+      for (const p of state.particles) {
+        if (p.stopped) continue;
+        anyMoving = true;
+
+        for (let s = 0; s < subSteps; s++) {
+          if (p.stopped) break;
+          const prevX = p.x;
+          let Ex = 0, Ey = 0, Bcur = 0;
+
+          if (p.x >= SEL_X0 && p.x < SEL_X1) {
+            Ey = EySel;
+            Bcur = Bz;
+          } else if (p.x >= SEL_X1) {
+            Bcur = Bz;
+          }
+
+          borisStep(p, Ex, Ey, Bcur, hDt);
+
+          // Zderzenie z okladkami kondensatora
+          if (p.x >= SEL_X0 && p.x <= SEL_X1 && Math.abs(p.y - yMid) >= SEL_HALF_H) {
+            p.status = "blocked";
+            p.stopped = true;
+          }
+
+          // Przejscie przez szczeline w x = SEL_X1
+          if (prevX < SEL_X1 && p.x >= SEL_X1) {
+            if (Math.abs(p.y - yMid) > slitHalf) {
+              p.x = SEL_X1;
+              p.status = "blocked";
+              p.stopped = true;
+            } else {
+              p.status = "in_spec";
+            }
+          }
+
+          // Detektor na tylnej sciance x = SEL_X1 po zawroceniu w polu B
+          if (p.status === "in_spec" && prevX >= SEL_X1 && p.x < SEL_X1 && p.vx < 0) {
+            p.x = SEL_X1;
+            p.status = "detected";
+            p.stopped = true;
+          }
+
+          if (p.x < 0 || p.x > W_M || p.y < 0.008 || p.y > H_M - 0.008) {
+            p.stopped = true;
+          }
+        }
+
+        const lastPt = p.trail[p.trail.length - 1];
+        if (!lastPt || Math.hypot(p.x - lastPt.x, p.y - lastPt.y) > 0.0025) {
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 650) p.trail.shift();
+        }
+      }
+
+      if (anyMoving) state.simTime += dtPhys;
+    } else {
+      // Tryb 3: Cyklotron (okres cyklotronowy T = 2*pi*m/(qB) -> 1.1 s na ekranie)
+      const p = state.particles[0];
+      if (p.stopped) return;
+
+      const Tcyc = (2 * Math.PI * MP) / (QE * state.cycB);
+      const omegaGen = (2 * Math.PI / Tcyc) * state.cycDetune;
+      const dtPhys = (realDt * state.timeScale) * (Tcyc / 1.1);
+      const subSteps = 20;
+      const hDt = dtPhys / subSteps;
+      const Bz = -state.bSign * state.cycB;
+      const U = state.cycU * 1e3;
+
+      for (let s = 0; s < subSteps; s++) {
+        if (p.stopped) break;
+        const prevX = p.x;
+        const tCur = state.simTime + s * hDt;
+
+        borisStep(p, 0, 0, Bz, hDt);
+
+        // Przejscie przez waska szczeline x = 0: impulsowy skok energii Delta Ek = q*U_gen(t)
+        if ((prevX < 0 && p.x >= 0) || (prevX > 0 && p.x <= 0)) {
+          const dirX = p.vx >= 0 ? 1 : -1;
+          // Generator: cos(omegaGen * t) = +1 przy t=0 (kierunek +x), -1 przy t=T/2 (kierunek -x)
+          const uInst = Math.cos(omegaGen * tCur); // w [-1, +1]
+          const dEk = p.q * U * uInst * dirX;      // Dodatnie, gdy pole E zgodne ze zwrotem ruchu
+          const curEk = 0.5 * p.m * (p.vx * p.vx + p.vy * p.vy);
+          const newEk = Math.max(0.05 * QE * U, curEk + dEk);
+          const newSpeed = Math.sqrt((2 * newEk) / p.m);
+          const curSpeed = Math.hypot(p.vx, p.vy) || 1;
+          p.vx = (p.vx / curSpeed) * newSpeed;
+          p.vy = (p.vy / curSpeed) * newSpeed;
+          p.crossings += 1;
+        }
+
+        // Sprawdzenie wylotu z duantow (promien r >= CYC_R)
+        if (Math.hypot(p.x, p.y) >= CYC_R) {
+          p.extracted = true;
+          p.stopped = true;
+          break;
+        }
+      }
+
+      state.simTime += dtPhys;
+      const lastPt = p.trail[p.trail.length - 1];
+      if (!lastPt || Math.hypot(p.x - lastPt.x, p.y - lastPt.y) > 0.004) {
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > 2600) p.trail.shift();
+      }
+
+      const ekMeV = (0.5 * p.m * (p.vx * p.vx + p.vy * p.vy)) / (QE * 1e6);
+      const rCm = Math.hypot(p.x, p.y) * 100;
+      const uNorm = Math.cos(omegaGen * state.simTime);
+      state.cycHistory.push({ t: state.simTime, ekMeV, rCm, uNorm });
+      if (state.cycHistory.length > 600) state.cycHistory.shift();
+    }
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.4) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 13, (y1 + y2) * 0.5 + ny * 13);
+    }
+    ctx.restore();
+  }
+
+  // Siatka symboli pola magnetycznego (X za ekran lub kropka przed ekran)
+  function drawBFieldGrid(xMin, yMin, xMax, yMax, bSign, spacing = 36) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.28)";
+    ctx.fillStyle = "rgba(15, 118, 110, 0.35)";
+    ctx.lineWidth = 1.4;
+    for (let x = xMin + spacing * 0.5; x < xMax - 6; x += spacing) {
+      for (let y = yMin + spacing * 0.5; y < yMax - 6; y += spacing) {
+        if (bSign > 0) {
+          // Krzyzyk (za ekran)
+          const r = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r);
+          ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
+          ctx.stroke();
+        } else {
+          // Kropka w kolku (przed ekran)
+          ctx.beginPath();
+          ctx.arc(x, y, 5.2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Pole B i Spektrometr mas
+  function renderSpectrometer(w, h) {
+    // Jednolite skalowanie 1:1 (zachowanie kolistosci okregow!)
+    const scale = Math.min(w / W_M, h / H_M);
+    const ox = (w - W_M * scale) * 0.5;
+    const oy = (h - H_M * scale) * 0.5;
+    // Konwersja z ukladu matematycznego (y w gore) na canvas (y w dol)
+    const toX = (xm) => ox + xm * scale;
+    const toY = (ym) => oy + (H_M - ym) * scale;
+
+    const bxPx = chkFullB.checked ? 0 : toX(SPEC_X0);
+
+    // Tlo obszaru pola B
+    ctx.fillStyle = "#f0fdfa";
+    ctx.fillRect(bxPx, 0, w - bxPx, h);
+    drawBFieldGrid(bxPx, 0, w, h, state.bSign, 38);
+
+    // Granica pola B / ekran detektora
+    if (!chkFullB.checked) {
+      ctx.save();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bxPx, 10); ctx.lineTo(bxPx, h - 10);
+      ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("Akcelerator U", bxPx - 10, 26);
+      ctx.fillText("(ekran detektora)", bxPx - 10, 41);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0f766e";
+      ctx.fillText(`Jednorodne pole B = ${fmt(state.specB, 2)} T (${state.bSign > 0 ? "⊗ za ekran" : "⊙ przed ekran"})`, bxPx + 10, 26);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#0f766e";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`Pełne pole B = ${fmt(state.specB, 2)} T (${state.bSign > 0 ? "⊗" : "⊙"})`, w - 12, 24);
+    }
+
+    // Rysowanie torow, znacznikow trafien i czastek
+    state.particles.forEach((p, idx) => {
+      // Slad toru
+      if (p.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        p.trail.forEach((pt, i) => {
+          const px = toX(pt.x), py = toY(pt.y);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Wymiarowanie teoretycznego promienia i srednicy d = 2r
+      if (chkDims.checked && !chkFullB.checked) {
+        const rM = (p.m * p.v0) / (Math.abs(p.q) * state.specB);
+        const dirY = (p.q > 0 ? 1 : -1) * state.bSign; // +1 w gore (mat.), -1 w dol
+        const yStart = p.trail[0].y;
+        const yCenter = yStart + dirY * rM;
+        const yHit = yStart + 2 * dirY * rM;
+
+        ctx.save();
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(bxPx, toY(yCenter));
+        ctx.lineTo(toX(SPEC_X0 + rM), toY(yCenter));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Zaznaczenie punktu trafienia na ekranie detektora
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(bxPx, toY(yHit), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`${p.label}: d=${fmt(2 * rM * 100, 1)} cm`, bxPx - 8, toY(yHit) + (idx === 0 ? -4 : 11));
+        ctx.restore();
+      }
+
+      // Wektory v i F_L przy czastce
+      const px = toX(p.x), py = toY(p.y);
+      if (chkVectors.checked && !p.stopped) {
+        const spd = Math.hypot(p.vx, p.vy) || 1;
+        const vux = p.vx / spd, vuy = p.vy / spd;
+        // W canvasie os y jest odwrocona (-vuy)
+        drawArrow(px, py, px + vux * 44, py - vuy * 44, "#1d4ed8", idx === 0 ? "v" : "", -1, 2.3);
+
+        if (chkFullB.checked || p.x >= SPEC_X0) {
+          // Kierunek sily Lorentza q*(v x B): dla Bz = -bSign*B => Fx = q*vy*Bz, Fy = -q*vx*Bz
+          const Bz = -state.bSign * state.specB;
+          const fx = p.q * p.vy * Bz;
+          const fy = -p.q * p.vx * Bz;
+          const fm = Math.hypot(fx, fy) || 1;
+          drawArrow(px, py, px + (fx / fm) * 40, py - (fy / fm) * 40, "#dc2626", idx === 0 ? "F_L" : "", 1, 2.5);
+        }
+      }
+
+      // Cialo czastki
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 8.5px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(p.q > 0 ? "+" : "−", px, py);
+      ctx.restore();
+    });
+  }
+
+  // Render Trybu 2: Selektor predkosci + komora spektrometru (Zad. D)
+  function renderSelector(w, h) {
+    const scale = Math.min(w / W_M, h / H_M);
+    const ox = (w - W_M * scale) * 0.5;
+    const oy = (h - H_M * scale) * 0.5;
+    const toX = (xm) => ox + xm * scale;
+    const toY = (ym) => oy + (H_M - ym) * scale;
+
+    const yMid = state.bSign > 0 ? H_M * 0.28 : H_M * 0.72;
+    const x0Px = toX(SEL_X0);
+    const x1Px = toX(SEL_X1);
+    const yTopPx = toY(yMid + SEL_HALF_H);
+    const yBotPx = toY(yMid - SEL_HALF_H);
+
+    // Tlo pola magnetycznego (w selektorze i za szczelina)
+    ctx.fillStyle = "#f0fdfa";
+    ctx.fillRect(x0Px, 0, w - x0Px, h);
+    drawBFieldGrid(x0Px, 0, w, h, state.bSign, 36);
+
+    // Strefa pola elektrycznego miedzy okladkami
+    ctx.save();
+    ctx.fillStyle = "rgba(245, 158, 11, 0.11)";
+    ctx.fillRect(x0Px, yTopPx, x1Px - x0Px, yBotPx - yTopPx);
+
+    // Linie pola elektrycznego E
+    const eDown = state.bSign > 0;
+    for (let x = x0Px + 22; x < x1Px - 12; x += 26) {
+      drawArrow(
+        x, eDown ? yTopPx + 8 : yBotPx - 8,
+        x, eDown ? yBotPx - 8 : yTopPx + 8,
+        "rgba(217, 119, 6, 0.45)", "", 1, 1.4
+      );
+    }
+
+    // Okladki kondensatora (+ i -)
+    ctx.fillStyle = eDown ? "#dc2626" : "#1d4ed8";
+    ctx.fillRect(x0Px, yTopPx - 6, x1Px - x0Px, 6);
+    ctx.fillStyle = eDown ? "#1d4ed8" : "#dc2626";
+    ctx.fillRect(x0Px, yBotPx, x1Px - x0Px, 6);
+
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = eDown ? "#dc2626" : "#1d4ed8";
+    ctx.fillText(eDown ? "+ + + + + (E w dół)" : "− − − − −", (x0Px + x1Px) * 0.5, yTopPx - 11);
+    ctx.fillStyle = eDown ? "#1d4ed8" : "#dc2626";
+    ctx.fillText(eDown ? "− − − − −" : "+ + + + + (E w górę)", (x0Px + x1Px) * 0.5, yBotPx + 16);
+
+    // Przeslona ze szczelina na wyjsciu z selektora (x = SEL_X1)
+    const slitHalfPx = 0.009 * scale;
+    const yMidPx = toY(yMid);
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(x1Px - 4, 0, 8, yMidPx - slitHalfPx);
+    ctx.fillRect(x1Px - 4, yMidPx + slitHalfPx, 8, h - (yMidPx + slitHalfPx));
+
+    // Opisy stref
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("1. Selektor (E ⊥ B)", (x0Px + x1Px) * 0.5, 22);
+    ctx.fillStyle = "#0f766e";
+    ctx.fillText("2. Tylko pole B (spektrometr)", (x1Px + w) * 0.5, 22);
+    ctx.restore();
+
+    // Tory i czastki
+    state.particles.forEach((p) => {
+      if (p.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.primary ? 2.8 : 1.7;
+        if (!p.primary) ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        p.trail.forEach((pt, i) => {
+          const px = toX(pt.x), py = toY(pt.y);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const px = toX(p.x), py = toY(p.y);
+      // Wektory F_e oraz F_L na glownej czastce wewnatrz selektora
+      if (chkVectors.checked && p.primary && !p.stopped) {
+        const vSel = state.selE / state.selB;
+        const refLen = 36;
+        if (p.x >= SEL_X0 && p.x < SEL_X1) {
+          const feDirY = state.bSign > 0 ? 1 : -1; // W canvasie +1 = w dol
+          drawArrow(px, py, px, py + feDirY * refLen, "#d97706", "F_e", 1, 2.4);
+          const flRatio = Math.min(1.8, p.v0 / vSel);
+          drawArrow(px, py, px, py - feDirY * refLen * flRatio, "#dc2626", "F_L", -1, 2.4);
+        } else if (p.x >= SEL_X1) {
+          const Bz = -state.bSign * state.selB;
+          const fx = p.q * p.vy * Bz, fy = -p.q * p.vx * Bz;
+          const fm = Math.hypot(fx, fy) || 1;
+          drawArrow(px, py, px + (fx / fm) * 36, py - (fy / fm) * 36, "#dc2626", "F_L", 1, 2.4);
+        }
+      }
+
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, p.primary ? 7.2 : 5.2, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Wymiarowanie promienia R w prawej komorze
+    if (chkDims.checked) {
+      const vSel = state.selE / state.selB;
+      const mIon = state.selM * AMU;
+      const Rspec = (mIon * vSel) / (QE * state.selB);
+      const yHit = yMid + (state.bSign > 0 ? 2 * Rspec : -2 * Rspec);
+      if (yHit > 0.01 && yHit < H_M - 0.01) {
+        ctx.save();
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`R = ${fmt(Rspec * 100, 1)} cm (dla v = E/B)`, x1Px + 10, toY(yHit));
+        ctx.restore();
+      }
+    }
+  }
+
+  // Render Trybu 3: Cyklotron (dwa duanty D + przelaczana szczelina E(t))
+  function renderCyclotron(w, h) {
+    const cx = w * 0.50;
+    const cy = h * 0.52;
+    const rPx = Math.min(w * 0.40, h * 0.43);
+    const scale = rPx / CYC_R;
+    const gapPx = 10;
+
+    // Tlo pola B
+    ctx.fillStyle = "#f0fdfa";
+    ctx.fillRect(0, 0, w, h);
+    drawBFieldGrid(0, 0, w, h, state.bSign, 36);
+
+    // Aktualna polaryzacja napiecia w szczelinie
+    const Tcyc = (2 * Math.PI * MP) / (QE * state.cycB);
+    const omegaGen = (2 * Math.PI / Tcyc) * state.cycDetune;
+    const uNorm = Math.cos(omegaGen * state.simTime); // +1 => E w prawo (+x)
+
+    // Lewy duant D1 oraz prawy duant D2
+    ctx.save();
+    ctx.lineWidth = 2.6;
+
+    // Lewy duant (wyzszy potencjal gdy uNorm > 0)
+    ctx.fillStyle = uNorm >= 0 ? "rgba(220, 38, 38, 0.12)" : "rgba(29, 78, 216, 0.12)";
+    ctx.strokeStyle = uNorm >= 0 ? "#dc2626" : "#1d4ed8";
+    ctx.beginPath();
+    ctx.arc(cx - gapPx * 0.5, cy, rPx, Math.PI * 0.5, Math.PI * 1.5, false);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Prawy duant
+    ctx.fillStyle = uNorm < 0 ? "rgba(220, 38, 38, 0.12)" : "rgba(29, 78, 216, 0.12)";
+    ctx.strokeStyle = uNorm < 0 ? "#dc2626" : "#1d4ed8";
+    ctx.beginPath();
+    ctx.arc(cx + gapPx * 0.5, cy, rPx, -Math.PI * 0.5, Math.PI * 0.5, false);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Strzalki pola elektrycznego E(t) w szczelinie
+    if (Math.abs(uNorm) > 0.12) {
+      const dir = Math.sign(uNorm);
+      for (let dy = -rPx * 0.7; dy <= rPx * 0.7; dy += rPx * 0.35) {
+        drawArrow(cx - dir * 12, cy + dy, cx + dir * 12, cy + dy, "#d97706", "", 1, 2.0);
+      }
+    }
+
+    // Etykiety znakow duantow
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = uNorm >= 0 ? "#dc2626" : "#1d4ed8";
+    ctx.fillText(uNorm >= 0 ? "D₁ (+)" : "D₁ (−)", cx - rPx * 0.55, cy - rPx - 8);
+    ctx.fillStyle = uNorm < 0 ? "#dc2626" : "#1d4ed8";
+    ctx.fillText(uNorm < 0 ? "D₂ (+)" : "D₂ (−)", cx + rPx * 0.55, cy - rPx - 8);
+    ctx.restore();
+
+    // Tor spiralny protonu
+    const p = state.particles[0];
+    if (p && p.trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      p.trail.forEach((pt, i) => {
+        const px = cx + pt.x * scale;
+        const py = cy - pt.y * scale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (p) {
+      const px = cx + p.x * scale;
+      const py = cy - p.y * scale;
+
+      if (chkVectors.checked && !p.stopped) {
+        const spd = Math.hypot(p.vx, p.vy) || 1;
+        drawArrow(px, py, px + (p.vx / spd) * 34, py - (p.vy / spd) * 34, "#1d4ed8", "v", -1, 2.2);
+      }
+
+      ctx.save();
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Wymiar promienia R duantow
+    if (chkDims.checked) {
+      ctx.save();
+      ctx.fillStyle = "#0f766e";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`R = 50 cm, B = ${fmt(state.cycB, 2)} T (${state.bSign > 0 ? "⊗" : "⊙"})`, w - 12, 22);
+      ctx.restore();
+    }
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "spectrometer") renderSpectrometer(w, h);
+    else if (state.mode === "selector") renderSelector(w, h);
+    else renderCyclotron(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D dla dolnych kart
+  function drawSimpleChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xUnit = "", yDigits = 0, xDigits = 1, series, curX = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const midYVal = (yMin + yMax) * 0.5;
+    [yMax, midYVal].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(midYVal, yDigits), padL - 4, toY(midYVal));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textAlign = "left"; gCtx.textBaseline = "top";
+    gCtx.fillText(`${fmt(xMin, xDigits)}${xUnit}`, padL, padT + plotH + 4);
+    gCtx.textAlign = "right";
+    gCtx.fillText(`${fmt(xMax, xDigits)}${xUnit}`, padL + plotW, padT + plotH + 4);
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.3)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "spectrometer") {
+      const defs = getSpecDefinitions();
+      const U = state.specU * 1e3;
+
+      // Wykres 1: r(B) w cm dla B in [0.2, 1.2] T
+      const s1 = defs.map((d) => {
+        const pts = [];
+        for (let i = 0; i <= 60; i++) {
+          const b = 0.2 + (i / 60) * 1.0;
+          const rCm = (1 / b) * Math.sqrt((2 * d.m * U) / Math.abs(d.q)) * 100;
+          pts.push({ x: b, y: rCm });
+        }
+        const curR = (1 / state.specB) * Math.sqrt((2 * d.m * U) / Math.abs(d.q)) * 100;
+        return { color: d.color, pts, dot: { x: state.specB, y: curR } };
+      });
+      drawSimpleChart(graph1, gctx1, { xMin: 0.2, xMax: 1.2, yMax: 45, xUnit: " T", curX: state.specB, series: s1 });
+
+      // Wykres 2: r(U) w cm dla U in [20, 300] kV
+      const s2 = defs.map((d) => {
+        const pts = [];
+        for (let i = 0; i <= 60; i++) {
+          const uKv = 20 + (i / 60) * 280;
+          const rCm = (1 / state.specB) * Math.sqrt((2 * d.m * uKv * 1e3) / Math.abs(d.q)) * 100;
+          pts.push({ x: uKv, y: rCm });
+        }
+        const curR = (1 / state.specB) * Math.sqrt((2 * d.m * U) / Math.abs(d.q)) * 100;
+        return { color: d.color, pts, dot: { x: state.specU, y: curR } };
+      });
+      drawSimpleChart(graph2, gctx2, { xMin: 20, xMax: 300, yMax: 35, xUnit: " kV", xDigits: 0, curX: state.specU, series: s2 });
+
+      // Wykres 3: Energia kinetyczna Ek(t) w keV (plaska linia => W_L = 0!)
+      const p0 = state.particles[0];
+      const tMaxNs = Math.max(80, state.simTime * 1e9);
+      const s3 = state.particles.map((p) => ({
+        color: p.color,
+        pts: p.ekHist.map((pt) => ({ x: pt.t * 1e9, y: pt.ekKeV })),
+        dot: p.ekHist.length ? { x: p.ekHist[p.ekHist.length - 1].t * 1e9, y: p.ekHist[p.ekHist.length - 1].ekKeV } : null
+      }));
+      const maxEk = Math.max(150, state.specU * 2.4);
+      drawSimpleChart(graph3, gctx3, { xMin: 0, xMax: tMaxNs, yMax: maxEk, xUnit: " ns", xDigits: 0, series: s3 });
+    } else if (state.mode === "selector") {
+      const vSel = state.selE / state.selB;
+      // Wykres 1: F_e (stala) oraz F_L(v) w pN (przeciecie w v = E/B)
+      const fePN = QE * state.selE * 1e12;
+      const maxF = Math.max(fePN * 2.0, QE * 7.5e6 * state.selB * 1e12);
+      const ptsFe = [{ x: 1.5, y: fePN }, { x: 7.5, y: fePN }];
+      const ptsFl = [{ x: 1.5, y: QE * 1.5e6 * state.selB * 1e12 }, { x: 7.5, y: QE * 7.5e6 * state.selB * 1e12 }];
+      drawSimpleChart(graph1, gctx1, {
+        xMin: 1.5, xMax: 7.5, yMax: maxF, xUnit: "·10⁶", yDigits: 2, curX: state.selV / 1e6,
+        series: [
+          { color: "#d97706", dashed: true, pts: ptsFe },
+          { color: "#dc2626", pts: ptsFl, dot: { x: state.selV / 1e6, y: QE * state.selV * state.selB * 1e12 } }
+        ]
+      });
+
+      // Wykres 2: Sila wypadkowa F_wyp = F_L - F_e w selektorze (zero przy v = E/B)
+      const fDiffLim = Math.max(0.25, fePN * 1.2);
+      const ptsNet = [
+        { x: 1.5, y: QE * (1.5e6 * state.selB - state.selE) * 1e12 },
+        { x: 7.5, y: QE * (7.5e6 * state.selB - state.selE) * 1e12 }
+      ];
+      drawSimpleChart(graph2, gctx2, {
+        xMin: 1.5, xMax: 7.5, yMin: -fDiffLim, yMax: fDiffLim, xUnit: "·10⁶", yDigits: 2, curX: state.selV / 1e6,
+        series: [
+          { color: "#94a3b8", dashed: true, lw: 1.2, pts: [{ x: 1.5, y: 0 }, { x: 7.5, y: 0 }] },
+          { color: "#0f766e", pts: ptsNet, dot: { x: state.selV / 1e6, y: QE * (state.selV * state.selB - state.selE) * 1e12 } }
+        ]
+      });
+
+      // Wykres 3: Promien R(m) w prawej komorze dla v = E/B (R = m*E / (q*B^2))
+      const ptsR = [];
+      for (let i = 0; i <= 50; i++) {
+        const mu = 1.0 + (i / 50) * 3.0;
+        const rCm = ((mu * AMU * vSel) / (QE * state.selB)) * 100;
+        ptsR.push({ x: mu, y: rCm });
+      }
+      const curRCm = ((state.selM * AMU * vSel) / (QE * state.selB)) * 100;
+      drawSimpleChart(graph3, gctx3, {
+        xMin: 1.0, xMax: 4.0, yMax: Math.max(30, Math.ceil(ptsR[ptsR.length - 1].y / 10) * 10),
+        xUnit: " u", curX: state.selM,
+        series: [{ color: "#7e22ce", pts: ptsR, dot: { x: state.selM, y: curRCm } }]
+      });
+    } else {
+      // Tryb 3: Cyklotron (schodki Ek(t), rosnacy promien r(t), napiecie generatora)
+      const ekMaxTheo = ((QE * QE * state.cycB * state.cycB * CYC_R * CYC_R) / (2 * MP)) / (QE * 1e6);
+      const tMaxNs = Math.max(180, state.simTime * 1e9);
+
+      const ptsEk = state.cycHistory.map((pt) => ({ x: pt.t * 1e9, y: pt.ekMeV }));
+      const ptsR = state.cycHistory.map((pt) => ({ x: pt.t * 1e9, y: pt.rCm }));
+      const ptsU = state.cycHistory.map((pt) => ({ x: pt.t * 1e9, y: pt.uNorm }));
+
+      drawSimpleChart(graph1, gctx1, {
+        xMin: 0, xMax: tMaxNs, yMax: Math.max(2, ekMaxTheo * 1.1), xUnit: " ns", xDigits: 0, yDigits: 1,
+        series: [{ color: "#1d4ed8", pts: ptsEk, dot: ptsEk.length ? ptsEk[ptsEk.length - 1] : null }]
+      });
+
+      drawSimpleChart(graph2, gctx2, {
+        xMin: 0, xMax: tMaxNs, yMax: 55, xUnit: " ns", xDigits: 0,
+        series: [
+          { color: "#dc2626", dashed: true, lw: 1.3, pts: [{ x: 0, y: 50 }, { x: tMaxNs, y: 50 }] },
+          { color: "#0f766e", pts: ptsR, dot: ptsR.length ? ptsR[ptsR.length - 1] : null }
+        ]
+      });
+
+      drawSimpleChart(graph3, gctx3, {
+        xMin: 0, xMax: tMaxNs, yMin: -1.2, yMax: 1.2, xUnit: " ns", xDigits: 0, yDigits: 1,
+        series: [
+          { color: "#94a3b8", dashed: true, lw: 1.1, pts: [{ x: 0, y: 0 }, { x: tMaxNs, y: 0 }] },
+          { color: "#d97706", pts: ptsU, dot: ptsU.length ? ptsU[ptsU.length - 1] : null }
+        ]
+      });
+    }
+  }
+
+  // Aktualizacja rownan, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("lblSpecB").textContent = `${fmt(state.specB, 2)} T`;
+    document.getElementById("lblSpecU").textContent = `${state.specU} kV`;
+    document.getElementById("lblSelE").textContent = `${fmt(state.selE / 1e6, 2)} × 10⁶ V/m`;
+    document.getElementById("lblSelB").textContent = `${fmt(state.selB, 2)} T`;
+    const vSel = state.selE / state.selB;
+    document.getElementById("lblSelV").textContent = `${fmt(state.selV / 1e6, 2)} × 10⁶ m/s (v_sel = ${fmt(vSel / 1e6, 2)})`;
+    document.getElementById("lblSelM").textContent = `${fmt(state.selM, 1)} u`;
+    document.getElementById("lblCycB").textContent = `${fmt(state.cycB, 2)} T`;
+    document.getElementById("lblCycU").textContent = `${state.cycU} kV`;
+    document.getElementById("lblCycDetune").textContent = Math.abs(state.cycDetune - 1) < 0.005
+      ? "1,00 (REZONANS!)"
+      : `${fmt(state.cycDetune, 2)} (rozstrojony!)`;
+
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.simTime * 1e9, 1)} ns`;
+
+    if (state.mode === "spectrometer") {
+      const defs = getSpecDefinitions();
+      const U = state.specU * 1e3;
+      const d1 = defs[0];
+      const v1 = Math.sqrt((2 * Math.abs(d1.q) * U) / d1.m);
+      const r1Cm = ((d1.m * v1) / (Math.abs(d1.q) * state.specB)) * 100;
+      const T1Ns = ((2 * Math.PI * d1.m) / (Math.abs(d1.q) * state.specB)) * 1e9;
+      const ek1KeV = (Math.abs(d1.q) * U) / (QE * 1e3);
+
+      eqLabel1.textContent = "1. Promień toru r i czas półobiegu t = T/2";
+      if (defs.length === 1) {
+        eqBox1.innerHTML =
+          `r = mv / (|q|B) = <span class="eq-val">${fmt(r1Cm, 2)} cm</span> &nbsp;(średnica d = ${fmt(2 * r1Cm, 2)} cm)<br>` +
+          `T = 2&pi;m / (|q|B) = ${fmt(T1Ns, 1)} ns &rArr; czas w polu (półokrąg): t = <span class="eq-val">${fmt(T1Ns * 0.5, 1)} ns</span>`;
+        eqLabel2.textContent = "2. Energia kinetyczna (W_L = 0 ⇒ E_k = const)";
+        eqBox2.innerHTML =
+          `E<sub>k</sub> = q&sup2;B&sup2;r&sup2; / (2m) = |q|U = <span class="eq-val">${fmt(ek1KeV, 1)} keV</span> &nbsp;|&nbsp; v = ${fmt(v1 / 1e6, 2)}&middot;10⁶ m/s`;
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Własność cyklotronowa (Zad. 1):</strong> spróbuj zmienić napięcie U — promień r rośnie jak &radic;U, ale <strong>czas pobytu w polu t = T/2 w ogóle się nie zmienia</strong>!";
+      } else {
+        const d2 = defs[1];
+        const v2 = Math.sqrt((2 * Math.abs(d2.q) * U) / d2.m);
+        const r2Cm = ((d2.m * v2) / (Math.abs(d2.q) * state.specB)) * 100;
+        const ratio = r2Cm / r1Cm;
+        eqBox1.innerHTML =
+          `${d1.label}: r<sub>1</sub> = <span class="eq-val">${fmt(r1Cm, 2)} cm</span> &nbsp;|&nbsp; ` +
+          `${d2.label}: r<sub>2</sub> = <span class="eq-val">${fmt(r2Cm, 2)} cm</span><br>` +
+          `Stosunek promieni: r<sub>2</sub> / r<sub>1</sub> = &radic;((m<sub>2</sub>/m<sub>1</sub>)&middot;(q<sub>1</sub>/q<sub>2</sub>)) = <span class="eq-val">${fmt(ratio, 3)}</span>`;
+        eqLabel2.textContent = "2. Rozdział wiązek na ekranie detektora (Δd = 2|r₂ − r₁|)";
+        eqBox2.innerHTML =
+          `Różnica promieni: &Delta;r = ${fmt(Math.abs(r2Cm - r1Cm), 2)} cm &nbsp;|&nbsp; odstęp plamek: &Delta;d = <span class="eq-val">${fmt(2 * Math.abs(r2Cm - r1Cm), 2)} cm</span>`;
+        note.className = state.pair === "sign" ? "callout alert" : "callout ok";
+        note.innerHTML = state.pair === "sign"
+          ? "<strong>Reguła prawej dłoni a znak ładunku:</strong> ładunek ujemny (&minus;e) doznaje siły Lorentza skierowanej dokładnie <strong>przeciwnie</strong> niż dodatni (+e), więc skręca w drugą stronę!"
+          : `<strong>Spektrometr mas (Zad. 2 i C):</strong> przy jednakowym napięciu U promień zależy od &radic;(m/|q|). Przełącz pole B (&otimes; / &odot;), aby zobaczyć odwrócenie kierunku skrętu!`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Promień r<sub>1</sub> (d = 2r)";
+      document.getElementById("mVal1").textContent = `${fmt(r1Cm, 2)} cm (${fmt(2 * r1Cm, 1)})`;
+      document.getElementById("mLabel2").innerHTML = "Okres T / półokrąg";
+      document.getElementById("mVal2").textContent = `${fmt(T1Ns, 1)} / ${fmt(T1Ns * 0.5, 1)} ns`;
+      document.getElementById("mLabel3").innerHTML = "Prędkość v<sub>1</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(v1 / 1e6, 2)} × 10⁶ m/s`;
+      document.getElementById("mLabel4").innerHTML = "Energia E<sub>k</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(ek1KeV, 1)} keV`;
+
+      const p0 = state.particles[0];
+      pill.className = p0.stopped ? "status-pill warn" : "status-pill ok";
+      pill.textContent = p0.stopped ? "Cząstka dotarła do ekranu — kliknij Wystrzel od nowa" : `Ruch w polu B (${state.bSign > 0 ? "⊗" : "⊙"})`;
+
+      document.getElementById("graphsTitle").textContent = "Zależności promienia r(B), r(U) oraz stałość energii kinetycznej E_k(t)";
+      document.getElementById("gTitle1").innerHTML = "r(B) [cm]";
+      document.getElementById("gSub1").textContent = " — hiperbola 1/B";
+      document.getElementById("gVal1").textContent = `r₁ = ${fmt(r1Cm, 1)} cm`;
+      document.getElementById("gTitle2").innerHTML = "r(U) [cm]";
+      document.getElementById("gSub2").textContent = " — proporcjonalny do √U";
+      document.getElementById("gVal2").textContent = `U = ${state.specU} kV`;
+      document.getElementById("gTitle3").innerHTML = "E<sub>k</sub>(t) [keV]";
+      document.getElementById("gSub3").textContent = " — W_L = 0 ⇒ stała!";
+      document.getElementById("gVal3").textContent = `${fmt(ek1KeV, 0)} keV`;
+    } else if (state.mode === "selector") {
+      const mIon = state.selM * AMU;
+      const RspecCm = ((mIon * vSel) / (QE * state.selB)) * 100;
+      const qm = QE / mIon;
+      const relErr = Math.abs(state.selV - vSel) / vSel;
+
+      eqLabel1.textContent = "1. Warunek prostoliniowego przelotu przez selektor";
+      eqBox1.innerHTML =
+        `F<sub>e</sub> = F<sub>L</sub> &rArr; qE = qvB &rArr; v<sub>sel</sub> = E / B = <span class="eq-val">${fmt(vSel / 1e6, 2)}&middot;10⁶ m/s</span>`;
+
+      eqLabel2.textContent = "2. Wyznaczenie q/m z promienia R za szczeliną (Zad. D)";
+      eqBox2.innerHTML =
+        `q / m = E / (B&sup2;R) = <span class="eq-val">${fmt(qm / 1e7, 2)}&middot;10⁷ C/kg</span> &nbsp;(R = ${fmt(RspecCm, 2)} cm)`;
+
+      if (relErr < 0.025) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Równowaga sił (v = E/B):</strong> siły F<sub>e</sub> i F<sub>L</sub> dokładnie się znoszą (niezależnie od masy i znaku ładunku!) — niebieska cząstka przelatuje przez szczelinę prosto do spektrometru.";
+        pill.className = "status-pill ok";
+        pill.textContent = "v = E/B — cząstka przechodzi przez szczelinę!";
+      } else if (state.selV > vSel) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Za duża prędkość (v &gt; E/B):</strong> siła Lorentza F<sub>L</sub> = qvB przewyższa stałą siłę elektryczną F<sub>e</sub> = qE — cząstka odchyla się i zostaje zablokowana przed szczeliną.";
+        pill.className = "status-pill alert";
+        pill.textContent = "v > E/B (wygrywa F_L) — zablokowana!";
+      } else {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Za mała prędkość (v &lt; E/B):</strong> siła elektryczna F<sub>e</sub> = qE przewyższa słabszą siłę Lorentza F<sub>L</sub> = qvB — cząstka odchyla się w stronę okładki i nie trafia w szczelinę.";
+        pill.className = "status-pill alert";
+        pill.textContent = "v < E/B (wygrywa F_e) — zablokowana!";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Prędkość selektora E/B";
+      document.getElementById("mVal1").textContent = `${fmt(vSel / 1e6, 2)} × 10⁶ m/s`;
+      document.getElementById("mLabel2").innerHTML = "Promień R (dla v = E/B)";
+      document.getElementById("mVal2").textContent = `${fmt(RspecCm, 2)} cm`;
+      document.getElementById("mLabel3").innerHTML = "Siła F<sub>e</sub> = qE";
+      document.getElementById("mVal3").textContent = `${fmt(QE * state.selE * 1e12, 3)} pN`;
+      document.getElementById("mLabel4").innerHTML = "Siła F<sub>L</sub> = qvB";
+      document.getElementById("mVal4").textContent = `${fmt(QE * state.selV * state.selB * 1e12, 3)} pN`;
+
+      document.getElementById("graphsTitle").textContent = "Równowaga sił F_e i F_L w selektorze oraz zależność promienia R od masy";
+      document.getElementById("gTitle1").innerHTML = "F<sub>e</sub> oraz F<sub>L</sub>(v) [pN]";
+      document.getElementById("gSub1").textContent = " — przecięcie w v = E/B";
+      document.getElementById("gVal1").textContent = `v_sel = ${fmt(vSel / 1e6, 2)}·10⁶`;
+      document.getElementById("gTitle2").innerHTML = "F<sub>wyp</sub> = F<sub>L</sub> &minus; F<sub>e</sub> [pN]";
+      document.getElementById("gSub2").textContent = " — zero w równowadze";
+      document.getElementById("gVal2").textContent = `${fmt(QE * (state.selV * state.selB - state.selE) * 1e12, 2)} pN`;
+      document.getElementById("gTitle3").innerHTML = "Promień R(m) [cm]";
+      document.getElementById("gSub3").textContent = " — liniowy wzrost z masą";
+      document.getElementById("gVal3").textContent = `R = ${fmt(RspecCm, 1)} cm`;
+    } else {
+      // Tryb 3: Cyklotron
+      const Tcyc = (2 * Math.PI * MP) / (QE * state.cycB);
+      const fCycMHz = (1 / Tcyc) / 1e6;
+      const ekMaxMeV = ((QE * QE * state.cycB * state.cycB * CYC_R * CYC_R) / (2 * MP)) / (QE * 1e6);
+      const nTurns = (ekMaxMeV * 1e6) / (2 * state.cycU * 1e3);
+      const tTotalUs = nTurns * Tcyc * 1e6;
+
+      const p = state.particles[0];
+      const curEkMeV = p ? (0.5 * p.m * (p.vx * p.vx + p.vy * p.vy)) / (QE * 1e6) : 0;
+      const curRCm = p ? Math.hypot(p.x, p.y) * 100 : 0;
+
+      eqLabel1.textContent = "1. Częstotliwość rezonansowa i energia końcowa (Zad. 3)";
+      eqBox1.innerHTML =
+        `f<sub>cykl</sub> = qB / (2&pi;m) = <span class="eq-val">${fmt(fCycMHz, 2)} MHz</span> &nbsp;(T = ${fmt(Tcyc * 1e9, 1)} ns)<br>` +
+        `E<sub>k,max</sub> = q&sup2;B&sup2;R&sup2; / (2m) = <span class="eq-val">${fmt(ekMaxMeV, 2)} MeV</span> (nie zależy od U!)`;
+
+      eqLabel2.textContent = "2. Liczba obiegów i czas całkowity w rezonansie";
+      eqBox2.innerHTML =
+        `N = E<sub>k,max</sub> / (2qU) = <span class="eq-val">${fmt(nTurns, 1)} obr.</span> &rArr; t<sub>całk</sub> = N&middot;T = <span class="eq-val">${fmt(tTotalUs, 2)} &mu;s</span>`;
+
+      if (Math.abs(state.cycDetune - 1) > 0.005) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Brak rezonansu (f<sub>gen</sub> &ne; f<sub>cykl</sub>)!</strong> Generator traci synchronizację z protonem — po kilku obiegach cząstka trafia na hamujące pole elektryczne w szczelinie i cofa się ku środkowi!";
+        pill.className = "status-pill alert";
+        pill.textContent = `ROZSTROJENIE (${fmt(state.cycDetune, 2)} f_cykl) — brak ciągłego przyspieszania!`;
+      } else if (p && p.extracted) {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Wylot z cyklotronu (r = R = 50 cm)!</strong> Zauważ schodki na wykresie E<sub>k</sub>(t): w duantach energia jest stała (W<sub>L</sub> = 0), a rośnie skokowo wyłącznie przy przelotach przez szczelinę.`;
+        pill.className = "status-pill warn";
+        pill.textContent = `Osiągnięto promień R = 50 cm (${fmt(curEkMeV, 2)} MeV)!`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Kluczowy wniosek (Zad. 3):</strong> zmiana napięcia U zmienia tylko liczbę okrążeń N (gęstość spirali) i czas t<sub>całk</sub> — końcowa energia E<sub>k,max</sub> przy wylocie zależy wyłącznie od B i R!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Rezonans: przejść przez szczelinę = ${p ? p.crossings : 0}, E_k = ${fmt(curEkMeV, 2)} MeV`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Bieżące E<sub>k</sub> / E<sub>max</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(curEkMeV, 2)} / ${fmt(ekMaxMeV, 1)} MeV`;
+      document.getElementById("mLabel2").innerHTML = "Bieżący promień r";
+      document.getElementById("mVal2").textContent = `${fmt(curRCm, 1)} cm`;
+      document.getElementById("mLabel3").innerHTML = "Częstotliwość f<sub>cykl</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(fCycMHz, 2)} MHz`;
+      document.getElementById("mLabel4").innerHTML = "Obiegów N (dla U)";
+      document.getElementById("mVal4").textContent = `${fmt(nTurns, 1)} obr.`;
+
+      document.getElementById("graphsTitle").textContent = "Schodkowy wzrost energii E_k(t), promień spirali r(t) oraz napięcie generatora";
+      document.getElementById("gTitle1").innerHTML = "E<sub>k</sub>(t) [MeV]";
+      document.getElementById("gSub1").textContent = " — skoki o qU w szczelinie";
+      document.getElementById("gVal1").textContent = `${fmt(curEkMeV, 2)} MeV`;
+      document.getElementById("gTitle2").innerHTML = "r(t) [cm]";
+      document.getElementById("gSub2").textContent = " — cel: R = 50 cm";
+      document.getElementById("gVal2").textContent = `${fmt(curRCm, 1)} cm`;
+      document.getElementById("gTitle3").innerHTML = "Napięcie U<sub>gen</sub>(t)";
+      document.getElementById("gSub3").textContent = " — okres zmian f_gen";
+      document.getElementById("gVal3").textContent = `${fmt(state.cycDetune, 2)} f_cykl`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        resetSimulation();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isSpec = state.mode === "spectrometer";
+    const isSel = state.mode === "selector";
+    const isCyc = state.mode === "cyclotron";
+
+    document.getElementById("ctrlSpec").style.display = isSpec ? "block" : "none";
+    document.getElementById("ctrlSel").style.display = isSel ? "block" : "none";
+    document.getElementById("ctrlCyc").style.display = isCyc ? "block" : "none";
+
+    document.getElementById("wrapChkFullB").style.display = isSpec ? "inline-flex" : "none";
+    document.getElementById("wrapChkBeam3").style.display = isSel ? "inline-flex" : "none";
+
+    const hints = {
+      spectrometer: "Obserwuj wektory v i F_L — zawsze tworzą kąt 90°, więc siła Lorentza nie zmienia wartości prędkości ani energii kinetycznej.",
+      selector: "Przez szczelinę przelatują wyłącznie cząstki o prędkości v = E/B (F_e = F_L). Zmień v lub m, aby zobaczyć działanie obu stref.",
+      cyclotron: "Wewnątrz duantów działa tylko pole B (stałe E_k), a w szczelinie zmienne pole E przyspiesza proton. Rozstrój f_gen, aby zepsuć rezonans!"
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    btnBIn.classList.toggle("active", state.bSign > 0);
+    btnBOut.classList.toggle("active", state.bSign < 0);
+
+    selPair.value = state.pair;
+    slSpecB.value = state.specB;
+    slSpecU.value = state.specU;
+    slSelE.value = (state.selE / 1e6).toFixed(2);
+    slSelB.value = state.selB;
+    slSelV.value = (state.selV / 1e6).toFixed(2);
+    slSelM.value = state.selM;
+    slCycB.value = state.cycB;
+    slCycU.value = state.cycU;
+    slCycDetune.value = state.cycDetune;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      syncControlsVisibility();
+      resetSimulation();
+      renderPresets();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  btnBIn.addEventListener("click", () => { state.bSign = 1; syncControlsVisibility(); resetSimulation(); refreshAll(); });
+  btnBOut.addEventListener("click", () => { state.bSign = -1; syncControlsVisibility(); resetSimulation(); refreshAll(); });
+
+  selPair.addEventListener("change", () => { state.pair = selPair.value; resetSimulation(); refreshAll(); });
+  slSpecB.addEventListener("input", () => { state.specB = parseFloat(slSpecB.value); resetSimulation(); refreshAll(); });
+  slSpecU.addEventListener("input", () => { state.specU = parseFloat(slSpecU.value); resetSimulation(); refreshAll(); });
+
+  slSelE.addEventListener("input", () => { state.selE = parseFloat(slSelE.value) * 1e6; resetSimulation(); refreshAll(); });
+  slSelB.addEventListener("input", () => { state.selB = parseFloat(slSelB.value); resetSimulation(); refreshAll(); });
+  slSelV.addEventListener("input", () => { state.selV = parseFloat(slSelV.value) * 1e6; resetSimulation(); refreshAll(); });
+  slSelM.addEventListener("input", () => { state.selM = parseFloat(slSelM.value); resetSimulation(); refreshAll(); });
+
+  slCycB.addEventListener("input", () => { state.cycB = parseFloat(slCycB.value); resetSimulation(); refreshAll(); });
+  slCycU.addEventListener("input", () => { state.cycU = parseFloat(slCycU.value); resetSimulation(); refreshAll(); });
+  slCycDetune.addEventListener("input", () => { state.cycDetune = parseFloat(slCycDetune.value); resetSimulation(); refreshAll(); });
+
+  chkFullB.addEventListener("change", () => { resetSimulation(); refreshAll(); });
+  chkBeam3.addEventListener("change", () => { resetSimulation(); refreshAll(); });
+  [chkVectors, chkDims].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.running = true;
+    btnPlay.textContent = "Pauza";
+    lastTimestamp = null;
+    resetSimulation();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      stepPhysics(dt);
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.spectrometer[0].apply();
+  syncControlsVisibility();
+  resetSimulation();
+  renderPresets();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

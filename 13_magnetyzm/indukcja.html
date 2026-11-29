@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magnetyzm — Indukcja elektromagnetyczna, reguła Lenza i pręt na szynach</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Pasek bilansu energii */
+    .energy-wrap {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .energy-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .energy-bar {
+      width: 100%;
+      height: 12px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .eb-kin { background: var(--blue); transition: width 0.06s linear; }
+    .eb-heat { background: var(--red); transition: width 0.06s linear; }
+    .eb-pot { background: #94a3b8; transition: width 0.06s linear; }
+
+    .energy-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.81rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Magnetyzm: Indukcja elektromagnetyczna, reguła Lenza i pręt na szynach</h1>
+        <p>Prawo Faradaya (&#8496; = &minus;&Delta;&Phi;/&Delta;t), ramka w polu B (Zad. A), hamowanie pręta (Zad. 7) oraz prędkość graniczna na równi (Zad. B)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu indukcji elektromagnetycznej">
+      <button type="button" class="mode-btn active" data-mode="loop">
+        <span class="mode-name">1. Ramka wchodząca w pole B (Zad. A)</span>
+        <span class="mode-formula">&Phi;(t) = B&middot;S(t) &nbsp;|&nbsp; &#8496; = &minus;&Delta;&Phi;/&Delta;t &nbsp;|&nbsp; reguła Lenza</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="rails">
+        <span class="mode-name">2. Pręt na poziomych szynach (Zad. 7)</span>
+        <span class="mode-formula">a<sub>0</sub> = B&sup2;l&sup2;v<sub>0</sub> / (mR) &nbsp;|&nbsp; E<sub>k,0</sub> &rarr; Q<sub>Joule</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="incline">
+        <span class="mode-name">3. Pręt na pochyłych szynach (Zad. B)</span>
+        <span class="mode-formula">v<sub>gr</sub> = mgR&middot;sin(&alpha;) / (B&sup2;l&sup2;cos&sup2;&alpha;)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena fizyczna i bilans energii -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Wchodzenie w pole B</div>
+    </div>
+
+    <!-- Pasek bilansu energii (aktywny w trybie 2 i 3) -->
+    <div class="energy-wrap" id="energyWrap" style="display:none;">
+      <div class="energy-header">
+        <span id="lblEnergyTitle">Bilans energii: zamiana E<sub>k</sub> w ciepło na oporniku R</span>
+        <span id="lblEnergyTotal">E<sub>c</sub> = 5,00 J</span>
+      </div>
+      <div class="energy-bar">
+        <div class="eb-pot" id="barPot" style="width: 0%;"></div>
+        <div class="eb-kin" id="barKin" style="width: 100%;"></div>
+        <div class="eb-heat" id="barHeat" style="width: 0%;"></div>
+      </div>
+      <div class="energy-legend">
+        <span id="wrapEp" style="display:none;"><span class="dot" style="background:#94a3b8"></span>E<sub>p</sub>: <strong id="lblEp">0,00 J</strong></span>
+        <span><span class="dot" style="background:var(--blue)"></span>E<sub>k</sub> pręta: <strong id="lblEk">5,00 J</strong></span>
+        <span><span class="dot" style="background:var(--red)"></span>Ciepło na oporniku Q: <strong id="lblHeat">0,00 J</strong></span>
+      </div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Ruch ze stałą prędkością v wymusza siła zewnętrzna F<sub>zew</sub> (zielona), która równoważy siłę hamującą F<sub>ham</sub> podczas wchodzenia i wychodzenia z pola.
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Start od początku</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="chkForces" checked> Wektory sił (F<sub>ham</sub>, F<sub>A</sub>, F<sub>zew</sub>)</label>
+      <label id="wrapChkBind"><input type="checkbox" id="chkBind" checked> Indukowane pole B<sub>ind</sub> (reguła Lenza)</label>
+      <label id="wrapChkCurrent"><input type="checkbox" id="chkCurrent" checked> Kierunek prądu indukcyjnego I</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Prawo Faradaya i bilans na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Strumień i siła elektromotoryczna</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Natężenie prądu i siła hamująca</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Strumień &Phi;</div>
+          <div class="metric-val" id="mVal1">0,00 mWb</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">SEM indukcji &#8496;</div>
+          <div class="metric-val" id="mVal2">0,00 V</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Prąd indukcyjny I</div>
+          <div class="metric-val" id="mVal3">0,00 A</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Siła F<sub>zew</sub> = F<sub>ham</sub></div>
+          <div class="metric-val" id="mVal4">0,00 N</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Zwrot zewnetrznego pola B -->
+      <div class="sub-switch">
+        <button type="button" class="sub-btn active" id="btnBIn">Pole B: &otimes; za ekran / w dół</button>
+        <button type="button" class="sub-btn" id="btnBOut">Pole B: &odot; przed ekran / w górę</button>
+      </div>
+
+      <!-- Kontrolki Trybu 1: Ramka (Zad. A) -->
+      <div id="ctrlLoop">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLoopB">Indukcja magnetyczna B</label>
+            <strong id="lblLoopB">1,00 T</strong>
+          </div>
+          <input type="range" id="slLoopB" min="0.20" max="2.00" step="0.10" value="1.00">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLoopA">Bok kwadratowej ramki a</label>
+            <strong id="lblLoopA">0,25 m</strong>
+          </div>
+          <input type="range" id="slLoopA" min="0.12" max="0.34" step="0.02" value="0.25">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLoopV">Stała prędkość ramki v</label>
+            <strong id="lblLoopV">0,40 m/s</strong>
+          </div>
+          <input type="range" id="slLoopV" min="0.15" max="1.00" step="0.05" value="0.40">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLoopR">Opór ramki R</label>
+            <strong id="lblLoopR">0,50 &Omega;</strong>
+          </div>
+          <input type="range" id="slLoopR" min="0.20" max="2.00" step="0.10" value="0.50">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Poziome szyny (Zad. 7) -->
+      <div id="ctrlRails" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRailB">Indukcja magnetyczna B</label>
+            <strong id="lblRailB">1,00 T</strong>
+          </div>
+          <input type="range" id="slRailB" min="0.40" max="2.00" step="0.10" value="1.00">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRailL">Rozstaw szyn (długość pręta) l</label>
+            <strong id="lblRailL">0,50 m</strong>
+          </div>
+          <input type="range" id="slRailL" min="0.20" max="1.00" step="0.05" value="0.50">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRailR">Opór opornika R</label>
+            <strong id="lblRailR">2,0 &Omega;</strong>
+          </div>
+          <input type="range" id="slRailR" min="0.5" max="6.0" step="0.5" value="2.0">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRailM">Masa pręta m</label>
+            <strong id="lblRailM">0,10 kg</strong>
+          </div>
+          <input type="range" id="slRailM" min="0.05" max="0.40" step="0.05" value="0.10">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slRailV0">Prędkość początkowa v<sub>0</sub></label>
+            <strong id="lblRailV0">10,0 m/s</strong>
+          </div>
+          <input type="range" id="slRailV0" min="2.0" max="16.0" step="1.0" value="10.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Pochyle szyny (Zad. B) -->
+      <div id="ctrlIncline" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIncAlpha">Kąt nachylenia równi &alpha;</label>
+            <strong id="lblIncAlpha">30&deg;</strong>
+          </div>
+          <input type="range" id="slIncAlpha" min="15" max="50" step="1" value="30">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIncB">Pionowa indukcja magnetyczna B</label>
+            <strong id="lblIncB">1,00 T</strong>
+          </div>
+          <input type="range" id="slIncB" min="0.40" max="2.00" step="0.10" value="1.00">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIncR">Opór opornika R</label>
+            <strong id="lblIncR">2,0 &Omega;</strong>
+          </div>
+          <input type="range" id="slIncR" min="0.5" max="5.0" step="0.5" value="2.0">
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIncM">Masa pręta m (l = 0,50 m)</label>
+            <strong id="lblIncM">0,10 kg</strong>
+          </div>
+          <input type="range" id="slIncM" min="0.05" max="0.30" step="0.05" value="0.10">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Wykresy w czasie: strumień &Phi;(t), SEM indukcji &#8496;(t) oraz prąd I(t)</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">&Phi;(t) [mWb]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; trapez (liniowy wzrost i spadek)</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">&#8496;(t) [V]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; pochodna &minus;&Delta;&Phi;/&Delta;t</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">I(t) [A]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; (+ CCW, &minus; CW)</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const G = 10.0;
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const btnBIn = document.getElementById("btnBIn");
+  const btnBOut = document.getElementById("btnBOut");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slLoopB = document.getElementById("slLoopB");
+  const slLoopA = document.getElementById("slLoopA");
+  const slLoopV = document.getElementById("slLoopV");
+  const slLoopR = document.getElementById("slLoopR");
+
+  const slRailB = document.getElementById("slRailB");
+  const slRailL = document.getElementById("slRailL");
+  const slRailR = document.getElementById("slRailR");
+  const slRailM = document.getElementById("slRailM");
+  const slRailV0 = document.getElementById("slRailV0");
+
+  const slIncAlpha = document.getElementById("slIncAlpha");
+  const slIncB = document.getElementById("slIncB");
+  const slIncR = document.getElementById("slIncR");
+  const slIncM = document.getElementById("slIncM");
+
+  const chkForces = document.getElementById("chkForces");
+  const chkBind = document.getElementById("chkBind");
+  const chkCurrent = document.getElementById("chkCurrent");
+
+  // Geometria toru dla Trybu 1 (Ramka) w metrach
+  const LOOP_X_MAX = 1.40;
+  const FIELD_X1 = 0.42;
+  const FIELD_X2 = 0.94; // Szerokosc pola W_B = 0.52 m > max a (0.34 m)
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "loop",      // "loop" | "rails" | "incline"
+    bSign: 1,          // +1 = B za ekran / w dol, -1 = B przed ekran / w gore
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+    finished: false,
+
+    // Tryb 1: Ramka (Zad. A)
+    loopB: 1.00,
+    loopA: 0.25,
+    loopV: 0.40,
+    loopR: 0.50,
+    loopRightX: 0.34,
+
+    // Tryb 2: Poziome szyny (Zad. 7)
+    railB: 1.00,
+    railL: 0.50,
+    railR: 2.0,
+    railM: 0.10,
+    railV0: 10.0,
+    railX: 0,
+    railV: 10.0,
+    railHeat: 0,
+
+    // Tryb 3: Pochyle szyny (Zad. B)
+    incAlpha: 30,
+    incB: 1.00,
+    incL: 0.50,
+    incR: 2.0,
+    incM: 0.10,
+    incS: 0,
+    incV: 0,
+    incHeat: 0,
+
+    history: []
+  };
+
+  let draggingLoop = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dopasowane bezposrednio do Zad. A, Zad. 7 i Zad. B
+  const modePresets = {
+    loop: [
+      { label: "Zad. A: Klasyczny przejazd (B = 1 T, ⊗)", apply: () => { state.bSign = 1; state.loopB = 1.0; state.loopA = 0.25; state.loopV = 0.40; state.loopR = 0.50; } },
+      { label: "Odwrócone pole B (⊙ przed ekran)", apply: () => { state.bSign = -1; state.loopB = 1.0; state.loopA = 0.25; state.loopV = 0.40; state.loopR = 0.50; } },
+      { label: "2× szybsza ramka (2× większe ℰ i I)", apply: () => { state.bSign = 1; state.loopB = 1.0; state.loopA = 0.25; state.loopV = 0.80; state.loopR = 0.50; } }
+    ],
+    rails: [
+      { label: "Zad. 7 z notatki (a₀ = 12,5 m/s², Q = 5 J)", apply: () => { state.bSign = 1; state.railB = 1.0; state.railL = 0.50; state.railR = 2.0; state.railM = 0.10; state.railV0 = 10.0; } },
+      { label: "Słaby opór R = 0,5 Ω (gwałtowne hamowanie)", apply: () => { state.bSign = 1; state.railB = 1.0; state.railL = 0.50; state.railR = 0.5; state.railM = 0.10; state.railV0 = 10.0; } },
+      { label: "Silne pole B = 1,8 T (krótka droga)", apply: () => { state.bSign = 1; state.railB = 1.8; state.railL = 0.50; state.railR = 2.0; state.railM = 0.10; state.railV0 = 10.0; } }
+    ],
+    incline: [
+      { label: "Zad. B: Równia 30° (v_gr = 5,33 m/s)", apply: () => { state.bSign = 1; state.incAlpha = 30; state.incB = 1.0; state.incR = 2.0; state.incM = 0.10; } },
+      { label: "Stroma równia 45° (duże v_gr)", apply: () => { state.bSign = 1; state.incAlpha = 45; state.incB = 1.0; state.incR = 2.0; state.incM = 0.10; } },
+      { label: "Silne pole B = 1,6 T (szybkie nasycenie)", apply: () => { state.bSign = 1; state.incAlpha = 30; state.incB = 1.6; state.incR = 2.0; state.incM = 0.10; } }
+    ]
+  };
+
+  // Obliczenia dla Trybu 1: Ramka (Zad. A)
+  function calcLoopState(xr = state.loopRightX) {
+    const xl = xr - state.loopA;
+    const overlap = Math.max(0, Math.min(xr, FIELD_X2) - Math.max(xl, FIELD_X1));
+    const phi = state.loopB * state.loopA * overlap;
+    const phiMax = state.loopB * state.loopA * state.loopA;
+
+    const rightIn = xr > FIELD_X1 && xr < FIELD_X2;
+    const leftIn = xl > FIELD_X1 && xl < FIELD_X2;
+
+    let phase = "outside"; // "outside" | "entering" | "inside" | "exiting"
+    let dPhiDt = 0;
+    if (rightIn && !leftIn) {
+      phase = "entering";
+      dPhiDt = state.loopB * state.loopA * state.loopV;
+    } else if (!rightIn && leftIn) {
+      phase = "exiting";
+      dPhiDt = -state.loopB * state.loopA * state.loopV;
+    } else if (overlap >= state.loopA - 1e-5) {
+      phase = "inside";
+      dPhiDt = 0;
+    }
+
+    const emfSigned = -dPhiDt;
+    const Iabs = Math.abs(emfSigned) / state.loopR;
+    // Znak pradu (+ = CCW, - = CW): dla B za ekran (bSign=+1) i wchodzenia (dPhiDt > 0) prad jest CCW (+1)
+    const dirCCW = dPhiDt === 0 ? 0 : (dPhiDt > 0 ? state.bSign : -state.bSign);
+    const Isigned = dirCCW * Iabs;
+    const Fh = Iabs > 0 ? state.loopB * Iabs * state.loopA : 0;
+
+    return { xl, xr, overlap, phi, phiMax, phase, dPhiDt, emfSigned, Iabs, dirCCW, Isigned, Fh };
+  }
+
+  // Obliczenia dla Trybu 2: Poziome szyny (Zad. 7)
+  function calcRailsParams() {
+    const k = (state.railB * state.railB * state.railL * state.railL) / state.railR;
+    const tau = state.railM / k;
+    const a0 = state.railV0 / tau;
+    const xMax = state.railV0 * tau;
+    const ek0 = 0.5 * state.railM * state.railV0 * state.railV0;
+
+    const emf = state.railB * state.railL * state.railV;
+    const I = emf / state.railR;
+    const Fh = state.railB * I * state.railL;
+    const aCur = -Fh / state.railM;
+    const ekCur = 0.5 * state.railM * state.railV * state.railV;
+    const power = I * I * state.railR;
+    return { tau, a0, xMax, ek0, emf, I, Fh, aCur, ekCur, power };
+  }
+
+  // Obliczenia dla Trybu 3: Pochyle szyny w pionowym polu B (Zad. B)
+  function calcInclineParams() {
+    const aRad = (state.incAlpha * Math.PI) / 180;
+    const sinA = Math.sin(aRad), cosA = Math.cos(aRad);
+    const kEff = (state.incB * state.incB * state.incL * state.incL * cosA * cosA) / state.incR;
+    const Fzsuw = state.incM * G * sinA;
+    const vGr = Fzsuw / kEff;
+    const tau = state.incM / kEff;
+    // Wydluzony tor (5.2 * vGr * tau): 95% vGr osiagane w ok. 39% rowni -> dlugie plateau jednostajne
+    const sTrackMax = Math.max(6.0, 5.2 * vGr * tau);
+
+    const emf = state.incB * state.incL * state.incV * cosA;
+    const I = emf / state.incR;
+    const FA = state.incB * I * state.incL;
+    const Fham = FA * cosA;
+    const aCur = (Fzsuw - Fham) / state.incM;
+    const power = I * I * state.incR;
+
+    const hTot = sTrackMax * sinA;
+    const hCur = Math.max(0, (sTrackMax - state.incS) * sinA);
+    const Ep0 = state.incM * G * hTot;
+    const EpCur = state.incM * G * hCur;
+    const EkCur = 0.5 * state.incM * state.incV * state.incV;
+    return { aRad, sinA, cosA, Fzsuw, vGr, tau, sTrackMax, emf, I, FA, Fham, aCur, power, Ep0, EpCur, EkCur };
+  }
+
+  function pushHistory() {
+    if (state.mode === "loop") {
+      const lp = calcLoopState();
+      state.history.push({ t: state.time, y1: lp.phi * 1e3, y2: lp.emfSigned, y3: lp.Isigned });
+    } else if (state.mode === "rails") {
+      const rp = calcRailsParams();
+      state.history.push({ t: state.time, y1: state.railV, y2: rp.I, y3a: rp.ekCur, y3b: state.railHeat });
+    } else {
+      const ip = calcInclineParams();
+      state.history.push({ t: state.time, y1: state.incV, y2: ip.aCur, y3: ip.I });
+    }
+    if (state.history.length > 900) state.history.shift();
+  }
+
+  function resetSimulation() {
+    state.time = 0;
+    state.finished = false;
+    state.history = [];
+    state.running = true;
+    btnPlay.textContent = "Pauza";
+
+    state.loopRightX = FIELD_X1 - 0.12;
+    state.railX = 0;
+    state.railV = state.railV0;
+    state.railHeat = 0;
+    state.incS = 0;
+    state.incV = 0;
+    state.incHeat = 0;
+
+    pushHistory();
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5, dashed = false) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    if (dashed) ctx.setLineDash([4, 3]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 14, (y1 + y2) * 0.5 + ny * 14);
+    }
+    ctx.restore();
+  }
+
+  // Siatka symboli pola magnetycznego (X za ekran / kropka przed ekran)
+  function drawBGrid(xMin, yMin, xMax, yMax, bSign, spacing = 34) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.30)";
+    ctx.fillStyle = "rgba(15, 118, 110, 0.38)";
+    ctx.lineWidth = 1.4;
+    for (let x = xMin + spacing * 0.5; x < xMax - 4; x += spacing) {
+      for (let y = yMin + spacing * 0.5; y < yMax - 4; y += spacing) {
+        if (bSign > 0) {
+          const r = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r);
+          ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
+          ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(x, y, 5.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Symbol indukowanego pola B_ind (regula Lenza)
+  function drawBindBadge(cx, cy, signIn) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.strokeStyle = "#7e22ce";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    if (signIn > 0) {
+      const r = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
+      ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#7e22ce";
+      ctx.beginPath(); ctx.arc(cx, cy, 4.0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#7e22ce";
+    ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(signIn > 0 ? "B_ind (⊗)" : "B_ind (⊙)", cx, cy + 25);
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Kwadratowa ramka przechodzaca przez obszar pola B (Zad. A)
+  function renderLoopScene(w, h) {
+    const lp = calcLoopState();
+    const padX = 24;
+    const scale = (w - 2 * padX) / LOOP_X_MAX;
+    const toX = (xm) => padX + xm * scale;
+    const midY = h * 0.54;
+
+    const fx1 = toX(FIELD_X1);
+    const fx2 = toX(FIELD_X2);
+    const fy1 = 44;
+    const fy2 = h - 30;
+
+    // Obszar pola magnetycznego B
+    ctx.save();
+    ctx.fillStyle = "#f0fdfa";
+    ctx.fillRect(fx1, fy1, fx2 - fx1, fy2 - fy1);
+    drawBGrid(fx1, fy1, fx2, fy2, state.bSign, 36);
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(fx1, fy1, fx2 - fx1, fy2 - fy1);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Jednorodne pole B = ${fmt(state.loopB, 1)} T (${state.bSign > 0 ? "⊗ za ekran" : "⊙ przed ekran"})`, (fx1 + fx2) * 0.5, fy1 - 10);
+    ctx.restore();
+
+    const aPx = state.loopA * scale;
+    const rx = toX(lp.xr);
+    const lx = toX(lp.xl);
+    const ty = midY - aPx * 0.5;
+    const by = midY + aPx * 0.5;
+
+    // Cieniowanie zanurzonej czesci pola S(t)
+    if (lp.overlap > 0.002) {
+      const ovX1 = Math.max(lx, fx1);
+      const ovX2 = Math.min(rx, fx2);
+      ctx.fillStyle = "rgba(29, 78, 216, 0.14)";
+      ctx.fillRect(ovX1, ty, ovX2 - ovX1, aPx);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = lp.Iabs > 1e-4 ? "#1d4ed8" : "#475569";
+    ctx.lineWidth = 4.2;
+    ctx.strokeRect(lx, ty, aPx, aPx);
+
+    // Strzalki pradu indukcyjnego na bokach ramki
+    if (chkCurrent.checked && lp.dirCCW !== 0) {
+      const c = "#dc2626";
+      const s = lp.dirCCW;
+      const seg = Math.min(26, aPx * 0.38);
+      drawArrow((lx + rx) * 0.5 + s * seg * 0.5, ty, (lx + rx) * 0.5 - s * seg * 0.5, ty, c, "I", -1, 2.4);
+      drawArrow((lx + rx) * 0.5 - s * seg * 0.5, by, (lx + rx) * 0.5 + s * seg * 0.5, by, c, "", 1, 2.4);
+      drawArrow(rx, midY + s * seg * 0.5, rx, midY - s * seg * 0.5, c, "", 1, 2.4);
+      drawArrow(lx, midY - s * seg * 0.5, lx, midY + s * seg * 0.5, c, "", -1, 2.4);
+    }
+
+    if (chkBind.checked && lp.dirCCW !== 0) {
+      drawBindBadge((lx + rx) * 0.5, midY, -lp.dirCCW);
+    } else if (lp.phase === "inside") {
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ΔΦ = 0 ⇒ I = 0!", (lx + rx) * 0.5, midY);
+    }
+
+    // Wektory: stala predkosc v, sila hamujaca F_ham oraz rownowazaca ja sila zewnetrzna F_zew
+    if (chkForces.checked) {
+      drawArrow(rx + 6, ty - 16, rx + 50, ty - 16, "#1d4ed8", "v = const", -1, 2.3);
+      if (lp.Fh > 1e-4) {
+        const activeSideX = lp.phase === "entering" ? rx : lx;
+        const fLen = Math.min(72, 26 + lp.Fh * 34);
+        // Sila hamujaca Ampera dziala na aktywny bok w lewo
+        drawArrow(activeSideX, by + 18, activeSideX - fLen, by + 18, "#dc2626", `F_ham = ${fmt(lp.Fh, 2)} N`, 1, 2.7);
+        // Sila zewnetrzna ciagnaca ramke w prawo z dokladnie taka sama wartoscia (v = const!)
+        drawArrow(rx, by + 18, rx + fLen, by + 18, "#15803d", `F_zew = ${fmt(lp.Fh, 2)} N`, 1, 2.7);
+      } else {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("F_ham = 0, F_zew = 0 (ruch bezwładny)", (lx + rx) * 0.5, by + 18);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Pret na poziomych szynach (Zad. 7 — widok z gory)
+  function renderRailsScene(w, h) {
+    const rp = calcRailsParams();
+    const xVisMax = Math.max(3.5, rp.xMax * 1.15);
+    const leftX = 96;
+    const rightX = w - 34;
+    const trackW = rightX - leftX;
+    const toX = (xm) => leftX + (xm / xVisMax) * trackW;
+
+    const railGap = Math.min(h * 0.44, 150);
+    const yTop = h * 0.52 - railGap * 0.5;
+    const yBot = h * 0.52 + railGap * 0.5;
+    const midY = h * 0.52;
+
+    ctx.fillStyle = "#f0fdfa";
+    ctx.fillRect(leftX - 8, 34, rightX - leftX + 24, h - 54);
+    drawBGrid(leftX - 8, 34, rightX + 16, h - 20, state.bSign, 36);
+
+    ctx.save();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(leftX, yTop); ctx.lineTo(rightX, yTop);
+    ctx.moveTo(leftX, yBot); ctx.lineTo(rightX, yBot);
+    ctx.moveTo(leftX, yTop); ctx.lineTo(leftX, midY - 24);
+    ctx.moveTo(leftX, midY + 24); ctx.lineTo(leftX, yBot);
+    ctx.stroke();
+
+    // Opornik R z poswiata ciepla proporcjonalna do P = I^2 R
+    const glow = Math.min(1, rp.power / Math.max(2, (rp.ek0 * 2) / rp.tau));
+    if (glow > 0.03) {
+      ctx.fillStyle = `rgba(220, 38, 38, ${(glow * 0.35).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(leftX, midY, 26 + glow * 10, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = glow > 0.25 ? "#fee2e2" : "#ffffff";
+    ctx.strokeStyle = glow > 0.25 ? "#dc2626" : "#334155";
+    ctx.lineWidth = 2.4;
+    ctx.fillRect(leftX - 11, midY - 24, 22, 48);
+    ctx.strokeRect(leftX - 11, midY - 24, 22, 48);
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`R = ${fmt(state.railR, 1)} Ω`, leftX - 18, midY - 4);
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "10.5px sans-serif";
+    ctx.fillText(`P = ${fmt(rp.power, 1)} W`, leftX - 18, midY + 12);
+
+    // Podzialka metrowa i znacznik drogi hamowania x_max
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    const stepM = xVisMax <= 6 ? 1 : (xVisMax <= 14 ? 2 : 5);
+    for (let m = 0; m <= xVisMax; m += stepM) {
+      const px = toX(m);
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(px, yBot + 4); ctx.lineTo(px, yBot + 10); ctx.stroke();
+      ctx.fillText(`${m} m`, px, yBot + 22);
+    }
+
+    const xStopPx = toX(rp.xMax);
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(xStopPx, yTop - 10); ctx.lineTo(xStopPx, yBot + 8); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 10.5px sans-serif";
+    ctx.fillText(`x_stop = ${fmt(rp.xMax, 2)} m`, xStopPx, yTop - 16);
+
+    // Ruchomy pret
+    const rodX = toX(state.railX);
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(rodX, yTop - 8); ctx.lineTo(rodX, yBot + 8);
+    ctx.stroke();
+
+    if (chkCurrent.checked && rp.I > 0.04) {
+      const s = state.bSign;
+      drawArrow(rodX, midY + s * 22, rodX, midY - s * 22, "#dc2626", `I=${fmt(rp.I, 2)}A`, 1, 2.5);
+      if (rodX - leftX > 48) {
+        const mx = (leftX + rodX) * 0.5;
+        drawArrow(mx + s * 16, yTop, mx - s * 16, yTop, "#dc2626", "", -1, 2.2);
+        drawArrow(mx - s * 16, yBot, mx + s * 16, yBot, "#dc2626", "", 1, 2.2);
+      }
+    }
+
+    if (chkBind.checked && rp.I > 0.04 && rodX - leftX > 52) {
+      drawBindBadge((leftX + rodX) * 0.5, midY, -state.bSign);
+    }
+
+    if (chkForces.checked && state.railV > 0.05) {
+      const vLen = Math.min(78, 12 + (state.railV / state.railV0) * 62);
+      drawArrow(rodX + 6, yTop - 22, rodX + 6 + vLen, yTop - 22, "#1d4ed8", `v = ${fmt(state.railV, 2)} m/s`, -1, 2.4);
+      const fLen = Math.min(78, 12 + (state.railV / state.railV0) * 62);
+      drawArrow(rodX - 6, midY, rodX - 6 - fLen, midY, "#dc2626", `F_h = ${fmt(rp.Fh, 2)} N`, -1, 2.7);
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Pret na pochylych szynach w pionowym polu B (Zad. B — widok z boku)
+  function renderInclineScene(w, h) {
+    const ip = calcInclineParams();
+    const padL = 64, padR = 54, padT = 56, padB = 34;
+    const maxDx = w - padL - padR;
+    const maxDy = h - padT - padB;
+    const dx = Math.min(maxDx, maxDy / Math.tan(ip.aRad));
+    const dy = dx * Math.tan(ip.aRad);
+
+    const xTop = (w - dx) * 0.5;
+    const yFloor = h - padB;
+    const yTop = yFloor - dy;
+    const xBot = xTop + dx;
+
+    ctx.save();
+    for (let x = 36; x < w - 26; x += 52) {
+      const yA = state.bSign > 0 ? 40 : yFloor - 4;
+      const yB = state.bSign > 0 ? yFloor - 4 : 40;
+      drawArrow(x, yA, x, yB, "rgba(15, 118, 110, 0.24)", "", 1, 1.5);
+    }
+
+    ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(xTop, yTop); ctx.lineTo(xBot, yFloor); ctx.lineTo(xTop, yFloor); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Znacznik miejsca osiagniecia 95% v_gr (t = 3*tau) na rowni
+    const s95 = ip.vGr * ip.tau * (2 + Math.exp(-3));
+    const frac95 = s95 / ip.sTrackMax;
+    if (frac95 > 0.08 && frac95 < 0.92) {
+      const mx = xTop + frac95 * dx;
+      const my = yTop + frac95 * dy;
+      ctx.strokeStyle = "rgba(15, 118, 110, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx - 12 * ip.sinA, my + 12 * ip.cosA);
+      ctx.lineTo(mx + 14 * ip.sinA, my - 14 * ip.cosA);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#0f766e";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("95% v_gr (ruch ≈ jednostajny)", mx + 16 * ip.sinA + 4, my - 16 * ip.cosA);
+    }
+
+    // Opornik u dolu rowni
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(xBot - 16, yFloor - 18, 32, 16, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("R", xBot, yFloor - 10);
+
+    // Luk kata alpha
+    ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(xBot, yFloor, 42, Math.PI, Math.PI + ip.aRad, false); ctx.stroke();
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(`${state.incAlpha}°`, xBot - 48, yFloor - 10);
+
+    const frac = Math.min(1, state.incS / ip.sTrackMax);
+    const rx = xTop + frac * dx;
+    const ry = yTop + frac * dy;
+
+    if (chkForces.checked) {
+      const fScale = Math.min(88, h * 0.23) / Math.max(0.5, state.incM * G);
+
+      drawArrow(rx, ry, rx, ry + state.incM * G * fScale, "#dc2626", "mg", 1, 2.4);
+      drawArrow(rx, ry, rx + ip.Fzsuw * fScale * ip.cosA, ry + ip.Fzsuw * fScale * ip.sinA, "#ef4444", "mg·sinα", -1, 2.0, true);
+
+      if (ip.FA > 0.01) {
+        drawArrow(rx, ry, rx - ip.FA * fScale, ry, "#0f766e", "F_A (pozioma!)", -1, 2.8);
+        drawArrow(rx, ry, rx - ip.Fham * fScale * ip.cosA, ry - ip.Fham * fScale * ip.sinA, "#7e22ce", "F_ham = F_A·cosα", 1, 2.2, true);
+      }
+
+      if (state.incV > 0.05) {
+        const vLen = Math.min(64, 14 + (state.incV / ip.vGr) * 48);
+        drawArrow(rx + 14 * ip.sinA, ry - 14 * ip.cosA, rx + 14 * ip.sinA + vLen * ip.cosA, ry - 14 * ip.cosA + vLen * ip.sinA, "#1d4ed8", "v", -1, 2.3);
+      }
+    }
+
+    // Przekroj preta z kierunkiem pradu indukcyjnego
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(rx, ry, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (chkCurrent.checked && ip.I > 0.02) {
+      if (state.bSign > 0) {
+        const r = 4.5;
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(rx - r, ry - r); ctx.lineTo(rx + r, ry + r); ctx.moveTo(rx + r, ry - r); ctx.lineTo(rx - r, ry + r); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.arc(rx, ry, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`Pionowe pole B = ${fmt(state.incB, 1)} T (${state.bSign > 0 ? "↓ w dół" : "↑ w górę"})`, w - 14, 24);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Długość szyn: ${fmt(ip.sTrackMax, 1)} m`, xTop + 4, yFloor + 16);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "loop") renderLoopScene(w, h);
+    else if (state.mode === "rails") renderRailsScene(w, h);
+    else renderInclineScene(w, h);
+  }
+
+  // Uniwersalny wykres czasowy dla dolnych kart
+  function drawTimePlot(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { tMax, yMin = 0, yMax, yDigits = 1, series, refLine = null } = opts;
+
+    const toX = (t) => padL + (t / Math.max(0.5, tMax)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    if (yMin < 0 && yMax > 0) {
+      gCtx.moveTo(padL, toY(0)); gCtx.lineTo(padL + plotW, toY(0));
+    }
+    gCtx.stroke();
+
+    if (refLine !== null && refLine >= yMin && refLine <= yMax) {
+      gCtx.save();
+      gCtx.strokeStyle = "rgba(220, 38, 38, 0.55)";
+      gCtx.setLineDash([5, 3]);
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(refLine)); gCtx.lineTo(padL + plotW, toY(refLine)); gCtx.stroke();
+      gCtx.restore();
+    }
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMin < 0 ? 0 : yMid, yDigits), padL - 4, toY(yMin < 0 ? 0 : yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textAlign = "left"; gCtx.textBaseline = "top";
+    gCtx.fillText("0 s", padL, padT + plotH + 4);
+    gCtx.textAlign = "right"; gCtx.fillText(`${fmt(tMax, 1)} s`, padL + plotW, padT + plotH + 4);
+
+    if (state.history.length > 1) {
+      series.forEach((s) => {
+        gCtx.save();
+        gCtx.strokeStyle = s.color;
+        gCtx.lineWidth = s.lw || 2.2;
+        if (s.dashed) gCtx.setLineDash([5, 3]);
+        gCtx.beginPath();
+        let lx = padL, ly = toY(0);
+        state.history.forEach((pt, idx) => {
+          const px = toX(pt.t), py = toY(pt[s.field]);
+          if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+          lx = px; ly = py;
+        });
+        gCtx.stroke();
+        gCtx.restore();
+
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(lx, ly, 3.2, 0, Math.PI * 2); gCtx.fill();
+      });
+    }
+  }
+
+  function renderGraphs() {
+    if (state.mode === "loop") {
+      const lp = calcLoopState();
+      const tMax = Math.max(2.6, state.time);
+      const phiMaxMwb = Math.max(10, lp.phiMax * 1e3 * 1.2);
+      const emfMax = Math.max(0.2, state.loopB * state.loopA * state.loopV * 1.3);
+      const iMax = Math.max(0.2, (state.loopB * state.loopA * state.loopV / state.loopR) * 1.3);
+
+      drawTimePlot(graph1, gctx1, { tMax, yMin: 0, yMax: phiMaxMwb, yDigits: 0, series: [{ field: "y1", color: "#1d4ed8" }] });
+      drawTimePlot(graph2, gctx2, { tMax, yMin: -emfMax, yMax: emfMax, yDigits: 2, series: [{ field: "y2", color: "#0f766e" }] });
+      drawTimePlot(graph3, gctx3, { tMax, yMin: -iMax, yMax: iMax, yDigits: 2, series: [{ field: "y3", color: "#7e22ce" }] });
+    } else if (state.mode === "rails") {
+      const rp = calcRailsParams();
+      const tMax = Math.max(3.5 * rp.tau, state.time);
+      const i0 = (state.railB * state.railL * state.railV0) / state.railR;
+
+      drawTimePlot(graph1, gctx1, { tMax, yMin: 0, yMax: state.railV0 * 1.1, yDigits: 1, series: [{ field: "y1", color: "#1d4ed8" }] });
+      drawTimePlot(graph2, gctx2, { tMax, yMin: 0, yMax: Math.max(0.5, i0 * 1.1), yDigits: 1, series: [{ field: "y2", color: "#0f766e" }] });
+      drawTimePlot(graph3, gctx3, {
+        tMax, yMin: 0, yMax: Math.max(1, rp.ek0 * 1.12), yDigits: 1, refLine: rp.ek0,
+        series: [
+          { field: "y3a", color: "#1d4ed8" },
+          { field: "y3b", color: "#dc2626", dashed: true }
+        ]
+      });
+    } else {
+      const ip = calcInclineParams();
+      const tMax = Math.max(6.2 * ip.tau, state.time);
+      const aMax = G * ip.sinA;
+      const iGr = (state.incB * state.incL * ip.vGr * ip.cosA) / state.incR;
+
+      drawTimePlot(graph1, gctx1, { tMax, yMin: 0, yMax: ip.vGr * 1.18, yDigits: 1, refLine: ip.vGr, series: [{ field: "y1", color: "#1d4ed8" }] });
+      drawTimePlot(graph2, gctx2, { tMax, yMin: 0, yMax: aMax * 1.15, yDigits: 1, series: [{ field: "y2", color: "#0f766e" }] });
+      drawTimePlot(graph3, gctx3, { tMax, yMin: 0, yMax: Math.max(0.5, iGr * 1.18), yDigits: 2, refLine: iGr, series: [{ field: "y3", color: "#7e22ce" }] });
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet, bilansu energii i statusow
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("lblLoopB").textContent = `${fmt(state.loopB, 2)} T`;
+    document.getElementById("lblLoopA").textContent = `${fmt(state.loopA, 2)} m`;
+    document.getElementById("lblLoopV").textContent = `${fmt(state.loopV, 2)} m/s`;
+    document.getElementById("lblLoopR").textContent = `${fmt(state.loopR, 2)} Ω`;
+
+    document.getElementById("lblRailB").textContent = `${fmt(state.railB, 2)} T`;
+    document.getElementById("lblRailL").textContent = `${fmt(state.railL, 2)} m`;
+    document.getElementById("lblRailR").textContent = `${fmt(state.railR, 1)} Ω`;
+    document.getElementById("lblRailM").textContent = `${fmt(state.railM, 2)} kg`;
+    document.getElementById("lblRailV0").textContent = `${fmt(state.railV0, 1)} m/s`;
+
+    document.getElementById("lblIncAlpha").textContent = `${state.incAlpha}°`;
+    document.getElementById("lblIncB").textContent = `${fmt(state.incB, 2)} T`;
+    document.getElementById("lblIncR").textContent = `${fmt(state.incR, 1)} Ω`;
+    document.getElementById("lblIncM").textContent = `${fmt(state.incM, 2)} kg`;
+
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+
+    if (state.mode === "loop") {
+      const lp = calcLoopState();
+      const dirTxt = lp.dirCCW > 0 ? "przeciwnie do zegara (CCW)" : (lp.dirCCW < 0 ? "zgodnie z zegarem (CW)" : "brak prądu (I = 0)");
+
+      eqLabel1.textContent = "1. Strumień magnetyczny i prawo Faradaya (Zad. A)";
+      eqBox1.innerHTML =
+        `&Phi; = B&middot;a&middot;x<sub>zan</sub> = <span class="eq-val">${fmt(lp.phi * 1e3, 1)} mWb</span> &nbsp;(max ${fmt(lp.phiMax * 1e3, 1)} mWb)<br>` +
+        `&#8496; = &minus;&Delta;&Phi;/&Delta;t = <span class="eq-val">${fmtSigned(lp.emfSigned, 3)} V</span>`;
+
+      eqLabel2.textContent = "2. Prąd indukcyjny oraz siła zewnętrzna podtrzymująca v = const";
+      eqBox2.innerHTML =
+        `I = |&#8496;|/R = <span class="eq-val">${fmt(lp.Iabs, 2)} A</span> &nbsp;&rArr;&nbsp; <strong>${dirTxt}</strong><br>` +
+        `Równowaga sił (v = const): F<sub>zew</sub> = F<sub>ham</sub> = B&middot;I&middot;a = <strong>${fmt(lp.Fh, 2)} N</strong>`;
+
+      if (lp.phase === "entering") {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Etap 1 — Wchodzenie w pole:</strong> strumień ${state.bSign > 0 ? "&otimes;" : "&odot;"} rośnie liniowo (&Phi; = Bavt), więc ramka wytwarza pole B<sub>ind</sub> skierowane ${state.bSign > 0 ? "&odot; (prąd CCW)" : "&otimes; (prąd CW)"}. Aby utrzymać v = const, siła zewnętrzna F<sub>zew</sub> równoważy siłę hamującą F<sub>ham</sub>.`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Wchodzenie: Φ rośnie → prąd ${lp.dirCCW > 0 ? "CCW" : "CW"} (F_zew = F_ham)`;
+      } else if (lp.phase === "inside") {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Etap 2 — Pułapka maturalna (cała ramka w polu):</strong> strumień jest maksymalny, ale <strong>STAŁY</strong> (&Delta;&Phi;/&Delta;t = 0)! Dlatego &#8496; = 0, I = 0, F<sub>ham</sub> = 0 i ramka jedzie dalej samą bezwładnością (F<sub>zew</sub> = 0).";
+        pill.className = "status-pill warn";
+        pill.textContent = "Wewnątrz jednorodnego pola: ΔΦ = 0 ⇒ I = 0, F_zew = 0!";
+      } else if (lp.phase === "exiting") {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Etap 3 — Wychodzenie z pola:</strong> strumień ${state.bSign > 0 ? "&otimes;" : "&odot;"} maleje, więc ramka stara się go podtrzymać — wytwarza pole B<sub>ind</sub> skierowane ${state.bSign > 0 ? "&otimes; (prąd CW)" : "&odot; (prąd CCW)"}. Ponownie trzeba ciągnąć ramkę siłą F<sub>zew</sub> = F<sub>ham</sub>.`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Wychodzenie: Φ maleje → prąd ${lp.dirCCW > 0 ? "CCW" : "CW"} (F_zew = F_ham)`;
+      } else {
+        note.innerHTML = "<strong>Poza obszarem pola B:</strong> brak strumienia magnetycznego (&Phi; = 0, I = 0, F<sub>zew</sub> = 0) — ramka porusza się bezwładnością ze stałą prędkością v. Możesz też przeciągać ją myszką!";
+        pill.className = "status-pill";
+        pill.textContent = "Poza polem magnetycznym (Φ = 0)";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Strumień &Phi;";
+      document.getElementById("mVal1").textContent = `${fmt(lp.phi * 1e3, 1)} mWb`;
+      document.getElementById("mLabel2").innerHTML = "SEM indukcji &#8496;";
+      document.getElementById("mVal2").textContent = `${fmtSigned(lp.emfSigned, 3)} V`;
+      document.getElementById("mLabel3").innerHTML = "Prąd I";
+      document.getElementById("mVal3").textContent = `${fmt(lp.Iabs, 2)} A`;
+      document.getElementById("mLabel4").innerHTML = "Siła F<sub>zew</sub> = F<sub>ham</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(lp.Fh, 2)} N`;
+
+      document.getElementById("graphsTitle").textContent = "Wykresy Zadania A: strumień Φ(t), SEM indukcji ℰ(t) = −ΔΦ/Δt oraz prąd I(t)";
+      document.getElementById("gTitle1").innerHTML = "&Phi;(t) [mWb]";
+      document.getElementById("gSub1").textContent = " — trapez (wzrost / plateau / spadek)";
+      document.getElementById("gVal1").textContent = `${fmt(lp.phi * 1e3, 1)} mWb`;
+      document.getElementById("gTitle2").innerHTML = "&#8496;(t) [V]";
+      document.getElementById("gSub2").textContent = " — pochodna −ΔΦ/Δt";
+      document.getElementById("gVal2").textContent = `${fmtSigned(lp.emfSigned, 2)} V`;
+      document.getElementById("gTitle3").innerHTML = "I(t) [A]";
+      document.getElementById("gSub3").textContent = " — + CCW, − CW";
+      document.getElementById("gVal3").textContent = `${fmtSigned(lp.Isigned, 2)} A`;
+    } else if (state.mode === "rails") {
+      const rp = calcRailsParams();
+      eqLabel1.textContent = "1. Siła hamująca i początkowe opóźnienie (Zad. 7)";
+      eqBox1.innerHTML =
+        `F<sub>h</sub> = B&sup2;l&sup2;v / R = <span class="eq-val">${fmt(rp.Fh, 2)} N</span> &nbsp;|&nbsp; ` +
+        `a<sub>0</sub> = B&sup2;l&sup2;v<sub>0</sub> / (mR) = <span class="eq-val">${fmt(rp.a0, 2)} m/s&sup2;</span>`;
+
+      eqLabel2.textContent = "2. Bilans energii (E_k,0 zamienia się w 100% w ciepło Q)";
+      eqBox2.innerHTML =
+        `E<sub>k,0</sub> = &frac12;mv<sub>0</sub>&sup2; = <span class="eq-val">${fmt(rp.ek0, 2)} J</span> = E<sub>k</sub>(${fmt(rp.ekCur, 2)} J) + Q(${fmt(state.railHeat, 2)} J)<br>` +
+        `Stała czasowa &tau; = mR/(B&sup2;l&sup2;) = ${fmt(rp.tau, 2)} s &nbsp;|&nbsp; droga hamowania: x<sub>max</sub> = v<sub>0</sub>&tau; = <strong>${fmt(rp.xMax, 2)} m</strong>`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Hamowanie wykładnicze (Zad. 7):</strong> pręt zwalnia szybko na początku (duże v &rArr; duży prąd I &rArr; duże F<sub>h</sub>), a im wolniej jedzie, tym słabiej jest hamowany. Cała energia kinetyczna wydziela się na oporniku R!";
+
+      pill.className = state.finished ? "status-pill warn" : "status-pill ok";
+      pill.textContent = state.finished
+        ? `Pręt wyhamował (Q = ${fmt(state.railHeat, 2)} J ≈ E_k,0)`
+        : `Hamowanie: v = ${fmt(state.railV, 2)} m/s, Q = ${fmt(state.railHeat, 2)} J`;
+
+      document.getElementById("mLabel1").innerHTML = "Prędkość v(t)";
+      document.getElementById("mVal1").textContent = `${fmt(state.railV, 2)} m/s`;
+      document.getElementById("mLabel2").innerHTML = "Opóźnienie |a(t)| / a₀";
+      document.getElementById("mVal2").textContent = `${fmt(Math.abs(rp.aCur), 2)} / ${fmt(rp.a0, 1)}`;
+      document.getElementById("mLabel3").innerHTML = "Prąd I = Blv/R";
+      document.getElementById("mVal3").textContent = `${fmt(rp.I, 2)} A`;
+      document.getElementById("mLabel4").innerHTML = "Wydzielone ciepło Q";
+      document.getElementById("mVal4").textContent = `${fmt(state.railHeat, 2)} / ${fmt(rp.ek0, 2)} J`;
+
+      document.getElementById("lblEnergyTitle").innerHTML = "Bilans energii (Zad. 7): E<sub>k</sub>(t) + Q(t) = E<sub>k,0</sub>";
+      document.getElementById("lblEnergyTotal").innerHTML = `E<sub>k,0</sub> = ${fmt(rp.ek0, 2)} J`;
+      document.getElementById("lblEk").textContent = `${fmt(rp.ekCur, 2)} J`;
+      document.getElementById("lblHeat").textContent = `${fmt(state.railHeat, 2)} J`;
+      document.getElementById("barPot").style.width = "0%";
+      document.getElementById("barKin").style.width = `${(rp.ekCur / Math.max(1e-6, rp.ek0)) * 100}%`;
+      document.getElementById("barHeat").style.width = `${(state.railHeat / Math.max(1e-6, rp.ek0)) * 100}%`;
+
+      document.getElementById("graphsTitle").textContent = "Wykładnicze hamowanie pręta: v(t), prąd I(t) oraz zamiana E_k w ciepło Q";
+      document.getElementById("gTitle1").innerHTML = "v(t) [m/s]";
+      document.getElementById("gSub1").textContent = " — zanik wykładniczy v₀·e^(−t/τ)";
+      document.getElementById("gVal1").textContent = `${fmt(state.railV, 2)} m/s`;
+      document.getElementById("gTitle2").innerHTML = "I(t) [A]";
+      document.getElementById("gSub2").textContent = " — proporcjonalny do v(t)";
+      document.getElementById("gVal2").textContent = `${fmt(rp.I, 2)} A`;
+      document.getElementById("gTitle3").innerHTML = "E<sub>k</sub>(t) i Q(t) [J]";
+      document.getElementById("gSub3").textContent = " — nieb. E_k, czerw. ciepło Q";
+      document.getElementById("gVal3").textContent = `Q = ${fmt(state.railHeat, 2)} J`;
+    } else {
+      const ip = calcInclineParams();
+      eqLabel1.textContent = "1. Siła zsuwająca vs hamująca w pionowym polu B (Zad. B)";
+      eqBox1.innerHTML =
+        `F<sub>zsuw</sub> = mg&middot;sin&alpha; = <strong>${fmt(ip.Fzsuw, 2)} N</strong> &nbsp;|&nbsp; ` +
+        `F<sub>ham</sub> = F<sub>A</sub>cos&alpha; = B&sup2;l&sup2;v&middot;cos&sup2;&alpha; / R = <span class="eq-val">${fmt(ip.Fham, 2)} N</span>`;
+
+      eqLabel2.textContent = "2. Prędkość graniczna v_gr (gdy F_ham = F_zsuw ⇒ a = 0)";
+      eqBox2.innerHTML =
+        `v<sub>gr</sub> = mgR&middot;sin&alpha; / (B&sup2;l&sup2;cos&sup2;&alpha;) = <span class="eq-val">${fmt(ip.vGr, 2)} m/s</span> &nbsp;(&tau; = ${fmt(ip.tau, 2)} s)`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Kluczowe dwa cosinusy w Zadaniu B:</strong> pierwszy cos(&alpha;) pojawia się w &#8496; = Bl(vcos&alpha;), bo pręt tnie pionowe linie pola, a drugi w F<sub>ham</sub> = F<sub>A</sub>cos&alpha;, bo siła Ampera działa <strong>ściśle poziomo</strong>! Po przekroczeniu znacznika 95% v<sub>gr</sub> spadek E<sub>p</sub> zamienia się niemal w całości w ciepło Q.";
+
+      const pctV = (state.incV / ip.vGr) * 100;
+      pill.className = pctV >= 95 ? "status-pill warn" : "status-pill ok";
+      pill.textContent = pctV >= 95
+        ? `Prędkość graniczna osiągnięta: v = ${fmt(state.incV, 2)} m/s (${fmt(pctV, 0)}% v_gr, a ≈ 0)`
+        : `Rozpędzanie: v = ${fmt(state.incV, 2)} / ${fmt(ip.vGr, 2)} m/s (${fmt(pctV, 0)}%)`;
+
+      document.getElementById("mLabel1").innerHTML = "Prędkość v / v<sub>gr</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(state.incV, 2)} / ${fmt(ip.vGr, 2)} m/s`;
+      document.getElementById("mLabel2").innerHTML = "Przyspieszenie a(t)";
+      document.getElementById("mVal2").textContent = `${fmt(ip.aCur, 2)} m/s²`;
+      document.getElementById("mLabel3").innerHTML = "Prąd I = Blvcosα / R";
+      document.getElementById("mVal3").textContent = `${fmt(ip.I, 2)} A`;
+      document.getElementById("mLabel4").innerHTML = "Moc cieplna P = I²R";
+      document.getElementById("mVal4").textContent = `${fmt(ip.power, 2)} W`;
+
+      document.getElementById("lblEnergyTitle").innerHTML = "Bilans energii na równi: E<sub>p,0</sub> = E<sub>p</sub> + E<sub>k</sub> + Q";
+      document.getElementById("lblEnergyTotal").innerHTML = `E<sub>p,0</sub> = ${fmt(ip.Ep0, 1)} J`;
+      document.getElementById("lblEp").textContent = `${fmt(ip.EpCur, 1)} J`;
+      document.getElementById("lblEk").textContent = `${fmt(ip.EkCur, 2)} J`;
+      document.getElementById("lblHeat").textContent = `${fmt(state.incHeat, 1)} J`;
+      const denom = Math.max(1e-6, ip.Ep0);
+      document.getElementById("barPot").style.width = `${(ip.EpCur / denom) * 100}%`;
+      document.getElementById("barKin").style.width = `${(ip.EkCur / denom) * 100}%`;
+      document.getElementById("barHeat").style.width = `${(state.incHeat / denom) * 100}%`;
+
+      document.getElementById("graphsTitle").textContent = "Dochodzenie do prędkości granicznej v(t) → v_gr, spadek przyspieszenia a(t) oraz prąd I(t)";
+      document.getElementById("gTitle1").innerHTML = "v(t) [m/s]";
+      document.getElementById("gSub1").textContent = " — czerwona linia = v_gr";
+      document.getElementById("gVal1").textContent = `${fmt(state.incV, 2)} m/s`;
+      document.getElementById("gTitle2").innerHTML = "a(t) [m/s&sup2;]";
+      document.getElementById("gSub2").textContent = " — maleje do 0 przy v_gr";
+      document.getElementById("gVal2").textContent = `${fmt(ip.aCur, 2)} m/s²`;
+      document.getElementById("gTitle3").innerHTML = "I(t) [A]";
+      document.getElementById("gSub3").textContent = " — dąży do stałego I_gr";
+      document.getElementById("gVal3").textContent = `${fmt(ip.I, 2)} A`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        resetSimulation();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isLoop = state.mode === "loop";
+    const isRails = state.mode === "rails";
+    const isInc = state.mode === "incline";
+
+    document.getElementById("ctrlLoop").style.display = isLoop ? "block" : "none";
+    document.getElementById("ctrlRails").style.display = isRails ? "block" : "none";
+    document.getElementById("ctrlIncline").style.display = isInc ? "block" : "none";
+
+    document.getElementById("energyWrap").style.display = isLoop ? "none" : "block";
+    document.getElementById("wrapEp").style.display = isInc ? "inline" : "none";
+    document.getElementById("wrapChkBind").style.display = isInc ? "none" : "inline-flex";
+
+    btnBIn.textContent = isInc ? "Pole B: pionowo w dół (↓)" : "Pole B: ⊗ za ekran";
+    btnBOut.textContent = isInc ? "Pole B: pionowo w górę (↑)" : "Pole B: ⊙ przed ekran";
+    btnBIn.classList.toggle("active", state.bSign > 0);
+    btnBOut.classList.toggle("active", state.bSign < 0);
+
+    const hints = {
+      loop: "Ruch ze stałą prędkością v wymusza siła zewnętrzna F_zew (zielona), która równoważy siłę hamującą F_ham podczas wchodzenia i wychodzenia z pola. Możesz też przeciągać ramkę myszką!",
+      rails: "Pręt startuje z prędkością v₀ i hamuje wyłącznie przez indukcję (brak tarcia!). Obserwuj zamianę E_k w ciepło Q na oporniku R.",
+      incline: "Pręt zsuwa się bez tarcia w pionowym polu B — siła Ampera działa poziomo, a od znacznika 95% v_gr pręt jedzie niemal jednostajnie z prędkością graniczną."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slLoopB.value = state.loopB;
+    slLoopA.value = state.loopA;
+    slLoopV.value = state.loopV;
+    slLoopR.value = state.loopR;
+
+    slRailB.value = state.railB;
+    slRailL.value = state.railL;
+    slRailR.value = state.railR;
+    slRailM.value = state.railM;
+    slRailV0.value = state.railV0;
+
+    slIncAlpha.value = state.incAlpha;
+    slIncB.value = state.incB;
+    slIncR.value = state.incR;
+    slIncM.value = state.incM;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      syncControlsVisibility();
+      resetSimulation();
+      renderPresets();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  btnBIn.addEventListener("click", () => { state.bSign = 1; syncControlsVisibility(); resetSimulation(); refreshAll(); });
+  btnBOut.addEventListener("click", () => { state.bSign = -1; syncControlsVisibility(); resetSimulation(); refreshAll(); });
+
+  [slLoopB, slLoopA, slLoopV, slLoopR].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.loopB = parseFloat(slLoopB.value);
+      state.loopA = parseFloat(slLoopA.value);
+      state.loopV = parseFloat(slLoopV.value);
+      state.loopR = parseFloat(slLoopR.value);
+      resetSimulation();
+      refreshAll();
+    });
+  });
+
+  [slRailB, slRailL, slRailR, slRailM, slRailV0].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.railB = parseFloat(slRailB.value);
+      state.railL = parseFloat(slRailL.value);
+      state.railR = parseFloat(slRailR.value);
+      state.railM = parseFloat(slRailM.value);
+      state.railV0 = parseFloat(slRailV0.value);
+      resetSimulation();
+      refreshAll();
+    });
+  });
+
+  [slIncAlpha, slIncB, slIncR, slIncM].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.incAlpha = parseFloat(slIncAlpha.value);
+      state.incB = parseFloat(slIncB.value);
+      state.incR = parseFloat(slIncR.value);
+      state.incM = parseFloat(slIncM.value);
+      resetSimulation();
+      refreshAll();
+    });
+  });
+
+  [chkForces, chkBind, chkCurrent].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    if (state.finished) resetSimulation();
+    else {
+      state.running = !state.running;
+      btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    }
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnReset.addEventListener("click", () => {
+    resetSimulation();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Reczne przesuwanie ramki myszka w Trybie 1
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state.mode !== "loop") return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const scale = (canvas.clientWidth - 48) / LOOP_X_MAX;
+    const lx = 24 + (state.loopRightX - state.loopA) * scale;
+    const rx = 24 + state.loopRightX * scale;
+    if (mx >= lx - 14 && mx <= rx + 14) {
+      draggingLoop = true;
+      state.running = false;
+      btnPlay.textContent = "Wznów";
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (state.mode !== "loop") return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const scale = (canvas.clientWidth - 48) / LOOP_X_MAX;
+    if (!draggingLoop) {
+      const lx = 24 + (state.loopRightX - state.loopA) * scale;
+      const rx = 24 + state.loopRightX * scale;
+      canvas.style.cursor = (mx >= lx - 14 && mx <= rx + 14) ? "grab" : "default";
+      return;
+    }
+    const centerX = (mx - 24) / scale;
+    state.loopRightX = Math.max(state.loopA + 0.02, Math.min(LOOP_X_MAX - 0.02, centerX + state.loopA * 0.5));
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingLoop = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla calkowania
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      const subSteps = 6;
+      const hDt = dt / subSteps;
+
+      if (state.mode === "loop") {
+        state.time += dt;
+        state.loopRightX += state.loopV * dt;
+        if (state.loopRightX - state.loopA > FIELD_X2 + 0.14) {
+          state.running = false;
+          state.finished = true;
+          btnPlay.textContent = "Start od nowa";
+        }
+      } else if (state.mode === "rails") {
+        // Dokladny krok analityczny (scisly bilans Ek + Q = Ek0)
+        const rp = calcRailsParams();
+        state.time += dt;
+        const vNew = state.railV0 * Math.exp(-state.time / rp.tau);
+        state.railV = vNew;
+        state.railX = rp.xMax * (1 - Math.exp(-state.time / rp.tau));
+        state.railHeat = rp.ek0 * (1 - Math.exp((-2 * state.time) / rp.tau));
+        if (state.time >= 4.2 * rp.tau) {
+          state.running = false;
+          state.finished = true;
+          btnPlay.textContent = "Start od nowa";
+        }
+      } else {
+        // Analityczny krok zjazdu po rowni z oporem magnetycznym
+        const ip = calcInclineParams();
+        for (let s = 0; s < subSteps; s++) {
+          const prevV = state.incV;
+          state.time += hDt;
+          state.incV = ip.vGr * (1 - Math.exp(-state.time / ip.tau));
+          state.incS = ip.vGr * (state.time - ip.tau * (1 - Math.exp(-state.time / ip.tau)));
+          const vMid = 0.5 * (prevV + state.incV);
+          const pMid = (state.incB * state.incL * vMid * ip.cosA) ** 2 / state.incR;
+          state.incHeat += pMid * hDt;
+
+          if (state.incS >= ip.sTrackMax) {
+            state.incS = ip.sTrackMax;
+            state.running = false;
+            state.finished = true;
+            btnPlay.textContent = "Start od nowa";
+            break;
+          }
+        }
+      }
+
+      pushHistory();
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.loop[0].apply();
+  syncControlsVisibility();
+  resetSimulation();
+  renderPresets();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
