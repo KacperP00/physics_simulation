@@ -390,6 +390,28 @@
       cursor: pointer;
     }
 
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.81rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .presets-bar {
       display: flex;
       flex-wrap: wrap;
@@ -456,8 +478,8 @@
   <div class="header-inner">
     <div class="header-top">
       <div class="header-title">
-        <h1>Magnetyzm: Prądnica AC, wartości skuteczne i transformator przesyłowy</h1>
-        <p>Przesunięcie fazowe 90&deg; między &Phi;(t) a &#8496;(t), sens cieplny U<sub>sk</sub> = U<sub>max</sub>/&radic;2 oraz rola wysokiego napięcia w sieci (Zad. 8)</p>
+        <h1>Magnetyzm: Prądnica AC, wartości skuteczne i transformator</h1>
+        <p>Przesunięcie fazowe 90&deg; między &Phi;(t) a &#8496;(t), sens cieplny U<sub>sk</sub> = U<sub>max</sub>/&radic;2 oraz budowa transformatora (n<sub>1</sub>, n<sub>2</sub>)</p>
       </div>
       <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
     </div>
@@ -473,8 +495,8 @@
         <span class="mode-formula">U<sub>sk</sub> = U<sub>max</sub>/&radic;2 &nbsp;|&nbsp; P<sub>AC,śr</sub> = P<sub>DC</sub></span>
       </button>
       <button type="button" class="mode-btn" data-mode="transformer">
-        <span class="mode-name">3. Transformator i linia przesyłowa (Zad. 8)</span>
-        <span class="mode-formula">U<sub>2</sub>/U<sub>1</sub> = n<sub>2</sub>/n<sub>1</sub> = I<sub>1</sub>/I<sub>2</sub> &nbsp;|&nbsp; P<sub>str</sub> &prop; 1/k&sup2;</span>
+        <span class="mode-name">3. Transformator (n<sub>1</sub>, n<sub>2</sub>) i linia przesyłowa</span>
+        <span class="mode-formula">U<sub>2</sub>/U<sub>1</sub> = n<sub>2</sub>/n<sub>1</sub> = I<sub>1</sub>/I<sub>2</sub> &nbsp;|&nbsp; AC vs DC</span>
       </button>
     </div>
   </div>
@@ -501,6 +523,7 @@
     <div class="toggles" id="togglesBar">
       <label id="wrapChkNormal"><input type="checkbox" id="chkNormal" checked> Wektor normalny n i kąt &alpha; = &omega;t</label>
       <label id="wrapChkVel"><input type="checkbox" id="chkVel" checked> Wektory prędkości boków ramki v</label>
+      <label id="wrapChkFlux" style="display:none;"><input type="checkbox" id="chkFlux" checked> Linie zmiennego strumienia &Phi;(t) w rdzeniu</label>
       <label id="wrapChkMatch" style="display:none;"><button type="button" id="btnMatchRms" class="preset">Dopasuj U<sub>DC</sub> = U<sub>sk</sub></button></label>
     </div>
   </section>
@@ -609,35 +632,83 @@
         </div>
       </div>
 
-      <!-- Kontrolki Trybu 3: Transformator i linia przesylowa (Zad. 8) -->
+      <!-- Kontrolki Trybu 3: Transformator (2 podtryby: Budowa n1/n2 + Linia przesylowa) -->
       <div id="ctrlTrans" style="display:none;">
-        <div class="control-group">
-          <div class="control-row">
-            <label for="slTrK">Przekładnia transformatora k = n<sub>2</sub> / n<sub>1</sub></label>
-            <strong id="lblTrK">100&times; (U<sub>2</sub> = 100 kV)</strong>
-          </div>
-          <input type="range" id="slTrK" min="1" max="100" step="1" value="100">
+        <div class="sub-switch">
+          <button type="button" class="sub-btn active" id="btnSubTrCore">1. Transformator (n<sub>1</sub>, n<sub>2</sub>)</button>
+          <button type="button" class="sub-btn" id="btnSubTrLine">2. Linia przesyłowa (Zad. 8)</button>
         </div>
-        <div class="control-group">
-          <div class="control-row">
-            <label for="slTrP">Moc przesyłana z elektrowni P</label>
-            <strong id="lblTrP">100 kW</strong>
+
+        <!-- Podtryb 3A: Budowa i dzialanie transformatora -->
+        <div id="groupTrCore">
+          <div class="sub-switch" style="margin-bottom:8px;">
+            <button type="button" class="sub-btn active" id="btnTrAC">Zasilanie: AC (przemienne)</button>
+            <button type="button" class="sub-btn" id="btnTrDC">Zasilanie: DC (stałe!)</button>
           </div>
-          <input type="range" id="slTrP" min="20" max="200" step="10" value="100">
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrN1">Uzwojenie pierwotne n<sub>1</sub></label>
+              <strong id="lblTrN1">200 zwojów</strong>
+            </div>
+            <input type="range" id="slTrN1" min="50" max="500" step="25" value="200">
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrN2">Uzwojenie wtórne n<sub>2</sub></label>
+              <strong id="lblTrN2">100 zwojów</strong>
+            </div>
+            <input type="range" id="slTrN2" min="50" max="500" step="25" value="100">
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrCoreU1">Napięcie pierwotne U<sub>1,sk</sub></label>
+              <strong id="lblTrCoreU1">230 V</strong>
+            </div>
+            <input type="range" id="slTrCoreU1" min="20" max="240" step="10" value="230">
+          </div>
+
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrCoreR">Opór odbiornika (żarówki) R<sub>odb</sub></label>
+              <strong id="lblTrCoreR">50 &Omega;</strong>
+            </div>
+            <input type="range" id="slTrCoreR" min="10" max="200" step="10" value="50">
+          </div>
         </div>
-        <div class="control-group">
-          <div class="control-row">
-            <label for="slTrU1">Napięcie wyjściowe elektrowni U<sub>1</sub></label>
-            <strong id="lblTrU1">1,0 kV</strong>
+
+        <!-- Podtryb 3B: Dodatek — linia przesylowa (Zad. 8) -->
+        <div id="groupTrLine" style="display:none;">
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrK">Przekładnia transformatora k = n<sub>2</sub> / n<sub>1</sub></label>
+              <strong id="lblTrK">100&times; (U<sub>2</sub> = 100 kV)</strong>
+            </div>
+            <input type="range" id="slTrK" min="1" max="100" step="1" value="100">
           </div>
-          <input type="range" id="slTrU1" min="0.5" max="5.0" step="0.5" value="1.0">
-        </div>
-        <div class="control-group">
-          <div class="control-row">
-            <label for="slTrR">Opór całkowity linii przesyłowej R</label>
-            <strong id="lblTrR">10 &Omega;</strong>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrP">Moc przesyłana z elektrowni P</label>
+              <strong id="lblTrP">100 kW</strong>
+            </div>
+            <input type="range" id="slTrP" min="20" max="200" step="10" value="100">
           </div>
-          <input type="range" id="slTrR" min="1" max="30" step="1" value="10">
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrU1">Napięcie wyjściowe elektrowni U<sub>1</sub></label>
+              <strong id="lblTrU1">1,0 kV</strong>
+            </div>
+            <input type="range" id="slTrU1" min="0.5" max="5.0" step="0.5" value="1.0">
+          </div>
+          <div class="control-group">
+            <div class="control-row">
+              <label for="slTrR">Opór całkowity linii przesyłowej R</label>
+              <strong id="lblTrR">10 &Omega;</strong>
+            </div>
+            <input type="range" id="slTrR" min="1" max="30" step="1" value="10">
+          </div>
         </div>
       </div>
 
@@ -709,6 +780,11 @@
   const btnMatchRms = document.getElementById("btnMatchRms");
   const presetsBar = document.getElementById("presetsBar");
 
+  const btnSubTrCore = document.getElementById("btnSubTrCore");
+  const btnSubTrLine = document.getElementById("btnSubTrLine");
+  const btnTrAC = document.getElementById("btnTrAC");
+  const btnTrDC = document.getElementById("btnTrDC");
+
   const slGenF = document.getElementById("slGenF");
   const slGenN = document.getElementById("slGenN");
   const slGenB = document.getElementById("slGenB");
@@ -719,6 +795,11 @@
   const slRmsUdc = document.getElementById("slRmsUdc");
   const slRmsR = document.getElementById("slRmsR");
 
+  const slTrN1 = document.getElementById("slTrN1");
+  const slTrN2 = document.getElementById("slTrN2");
+  const slTrCoreU1 = document.getElementById("slTrCoreU1");
+  const slTrCoreR = document.getElementById("slTrCoreR");
+
   const slTrK = document.getElementById("slTrK");
   const slTrP = document.getElementById("slTrP");
   const slTrU1 = document.getElementById("slTrU1");
@@ -726,13 +807,15 @@
 
   const chkNormal = document.getElementById("chkNormal");
   const chkVel = document.getElementById("chkVel");
+  const chkFlux = document.getElementById("chkFlux");
 
-  // Glowny stan aplikacji
+  // Glowny stan symulacji
   const state = {
     mode: "generator", // "generator" | "rms" | "transformer"
+    trSub: "core",     // "core" (budowa n1, n2) | "line" (linia przesylowa Zad. 8)
     running: true,
     timeScale: 1.0,
-    phase: 0,          // Kat fazy [rad] dla animacji AC i przeplywu pradu
+    phase: 0,
 
     // Tryb 1: Pradnica AC
     genF: 50,
@@ -750,7 +833,14 @@
     qDc: 0,
     rmsHist: [],
 
-    // Tryb 3: Transformator (Zad. 8)
+    // Tryb 3A: Transformator (budowa n1, n2)
+    trIsAC: true,
+    trN1: 200,
+    trN2: 100,
+    trCoreU1: 230,
+    trCoreR: 50,
+
+    // Tryb 3B: Linia przesylowa (Zad. 8)
     trK: 100,
     trP_kW: 100,
     trU1_kV: 1.0,
@@ -769,25 +859,37 @@
     return s + fmt(val, digits);
   }
 
-  // Presety dydaktyczne dopasowane do notatki (w tym Zad. 8)
-  const modePresets = {
-    generator: [
-      { label: "Sieć 230 V / 50 Hz (U_max ≈ 325 V)", apply: () => { state.genF = 50; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
-      { label: "2× szybsze obroty (100 Hz → 2× większe ℰ)", apply: () => { state.genF = 100; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
-      { label: "Wolna prądnica (20 Hz)", apply: () => { state.genF = 20; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } }
-    ],
-    rms: [
-      { label: "Idealne dopasowanie (U_DC = U_sk = 230 V)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 230; state.rmsR = 100; resetRmsHeat(); } },
-      { label: "Pułapka 1: U_DC = U_max (2× za duża moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 325; state.rmsR = 100; resetRmsHeat(); } },
-      { label: "Pułapka 2: U_DC = ½U_max (2× za mała moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 162; state.rmsR = 100; resetRmsHeat(); } }
-    ],
-    transformer: [
+  // Presety dla trybow i podtrybow
+  function getActivePresets() {
+    if (state.mode === "generator") {
+      return [
+        { label: "Sieć 230 V / 50 Hz (U_max ≈ 325 V)", apply: () => { state.genF = 50; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
+        { label: "2× szybsze obroty (100 Hz → 2× większe ℰ)", apply: () => { state.genF = 100; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } },
+        { label: "Wolna prądnica (20 Hz)", apply: () => { state.genF = 20; state.genN = 150; state.genB = 0.46; state.genS_cm2 = 150; state.genR = 100; } }
+      ];
+    }
+    if (state.mode === "rms") {
+      return [
+        { label: "Idealne dopasowanie (U_DC = U_sk = 230 V)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 230; state.rmsR = 100; resetRmsHeat(); } },
+        { label: "Pułapka 1: U_DC = U_max (2× za duża moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 325; state.rmsR = 100; resetRmsHeat(); } },
+        { label: "Pułapka 2: U_DC = ½U_max (2× za mała moc!)", apply: () => { state.rmsUmax = 325; state.rmsUdc = 162; state.rmsR = 100; resetRmsHeat(); } }
+      ];
+    }
+    if (state.trSub === "core") {
+      return [
+        { label: "Obniżający 2:1 (n₁=200, n₂=100)", apply: () => { state.trIsAC = true; state.trN1 = 200; state.trN2 = 100; state.trCoreU1 = 230; state.trCoreR = 50; } },
+        { label: "Podwyższający 1:3 (n₁=100, n₂=300)", apply: () => { state.trIsAC = true; state.trN1 = 100; state.trN2 = 300; state.trCoreU1 = 100; state.trCoreR = 100; } },
+        { label: "Ładowarka 10:1 (n₁=500, n₂=50 → 23 V)", apply: () => { state.trIsAC = true; state.trN1 = 500; state.trN2 = 50; state.trCoreU1 = 230; state.trCoreR = 20; } },
+        { label: "Pułapka: Prąd stały DC (U₂ = 0 V!)", apply: () => { state.trIsAC = false; state.trN1 = 200; state.trN2 = 400; state.trCoreU1 = 120; state.trCoreR = 50; } }
+      ];
+    }
+    return [
       { label: "Zad. 8 cz. 1: Bez transformatora (k = 1 → 100% strat!)", apply: () => { state.trK = 1; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
       { label: "Zad. 8 cz. 2: Transformator k = 100 (straty 10 W!)", apply: () => { state.trK = 100; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
       { label: "Pośrednio: k = 10 (straty 100× mniejsze = 1 kW)", apply: () => { state.trK = 10; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 10; } },
       { label: "Długa linia (R = 30 Ω, k = 100 → 30 W strat)", apply: () => { state.trK = 100; state.trP_kW = 100; state.trU1_kV = 1.0; state.trR = 30; } }
-    ]
-  };
+    ];
+  }
 
   function resetRmsHeat() {
     state.rmsTime = 0;
@@ -800,7 +902,7 @@
   function calcGen() {
     const S = state.genS_cm2 * 1e-4;
     const omega = 2 * Math.PI * state.genF;
-    const phiMax = state.genB * S; // Strumien przez 1 zwoj [Wb]
+    const phiMax = state.genB * S;
     const Emax = state.genN * state.genB * S * omega;
     const Usk = Emax / Math.SQRT2;
     const Imax = Emax / state.genR;
@@ -827,8 +929,40 @@
     return { Usk, PmaxAc, PsrAc, Pdc, uAcCur, pAcCur, relErr };
   }
 
-  // Obliczenia dla Trybu 3: Transformator i linia przesylowa (Zad. 8)
-  function calcTrans(k = state.trK) {
+  // Obliczenia dla Podtrybu 3A: Budowa transformatora (n1, n2, AC/DC)
+  function calcTransCore() {
+    const k = state.trN2 / state.trN1;
+    const omega = 2 * Math.PI * 50;
+    const u1Sk = state.trCoreU1;
+    const u1Max = state.trIsAC ? u1Sk * Math.SQRT2 : u1Sk;
+
+    // Dla AC: U2 = k * U1, P1 = P2; dla DC: staly strumien => U2 = 0, I2 = 0
+    const u2Sk = state.trIsAC ? u1Sk * k : 0;
+    const u2Max = state.trIsAC ? u2Sk * Math.SQRT2 : 0;
+    const i2Sk = state.trIsAC ? u2Sk / state.trCoreR : 0;
+    const i2Max = i2Sk * Math.SQRT2;
+    const i1Sk = state.trIsAC ? i2Sk * k : 0;
+    const i1Max = i1Sk * Math.SQRT2;
+    const P2 = u2Sk * i2Sk;
+    const P1 = state.trIsAC ? u1Sk * i1Sk : 0;
+
+    // Amplituda strumienia w rdzeniu z prawa Faradaya [mWb]
+    const phiMaxMwb = ((u1Sk * Math.SQRT2) / (state.trN1 * omega)) * 1e3;
+    const sinP = Math.sin(state.phase);
+    const cosP = Math.cos(state.phase);
+
+    const u1Cur = state.trIsAC ? u1Max * sinP : u1Sk;
+    const u2Cur = state.trIsAC ? u2Max * sinP : 0;
+    const i1Cur = state.trIsAC ? i1Max * sinP : 0;
+    const i2Cur = state.trIsAC ? i2Max * sinP : 0;
+    const phiCurMwb = state.trIsAC ? -phiMaxMwb * cosP : phiMaxMwb * 0.75;
+    const p2Cur = u2Cur * i2Cur;
+
+    return { k, u1Sk, u1Max, u2Sk, u2Max, i1Sk, i1Max, i2Sk, i2Max, P1, P2, phiMaxMwb, u1Cur, u2Cur, i1Cur, i2Cur, phiCurMwb, p2Cur };
+  }
+
+  // Obliczenia dla Podtrybu 3B: Linia przesylowa (Zad. 8)
+  function calcTransLine(k = state.trK) {
     const P_W = state.trP_kW * 1e3;
     const U1_V = state.trU1_kV * 1e3;
     const I1 = P_W / U1_V;
@@ -838,9 +972,8 @@
     const Pstr_kW = Pstr_W / 1e3;
     const Pdost_kW = Math.max(0, state.trP_kW - Pstr_kW);
     const eta = Math.max(0, (1 - Pstr_kW / state.trP_kW) * 100);
-    const PstrNoTr_W = I1 * I1 * state.trR;
     const overload = Pstr_kW >= state.trP_kW - 1e-6;
-    return { P_W, I1, U2_kV, I2, Pstr_W, Pstr_kW, Pdost_kW, eta, PstrNoTr_W, overload };
+    return { P_W, I1, U2_kV, I2, Pstr_W, Pstr_kW, Pdost_kW, eta, overload };
   }
 
   function resizeCanvases() {
@@ -917,7 +1050,7 @@
     ctx.restore();
   }
 
-  // Rysowanie swiecacej zarowki/grzalki z poswiata proporcjonalna do glow [0..1]
+  // Rysowanie swiecacej zarowki z poswiata
   function drawBulb(cx, cy, r, glow, label, sublabel) {
     ctx.save();
     const g = Math.max(0, Math.min(1.4, glow));
@@ -935,7 +1068,6 @@
     ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    // Zarnik wewnatrz
     ctx.strokeStyle = g > 0.2 ? "#b45309" : "#94a3b8";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -946,10 +1078,12 @@
     ctx.lineTo(cx + r * 0.45, cy + r * 0.35);
     ctx.stroke();
 
-    ctx.fillStyle = "#1e293b";
-    ctx.font = "bold 11.5px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(label, cx, cy + r + 16);
+    if (label) {
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, cx, cy + r + 16);
+    }
     if (sublabel) {
       ctx.fillStyle = "#64748b";
       ctx.font = "10.5px sans-serif";
@@ -958,7 +1092,7 @@
     ctx.restore();
   }
 
-  // Render Trybu 1: Pradnica AC (wirujaca ramka miedzy biegunami + odbiornik)
+  // Render Trybu 1: Pradnica AC
   function renderGenerator(w, h) {
     const gen = calcGen();
     const cx = w * 0.38;
@@ -968,7 +1102,6 @@
     const poleH = Math.min(h * 0.66, 235);
 
     ctx.save();
-    // Bieguny magnesu N i S
     const xN = cx - rLoop - poleW - 26;
     const xS = cx + rLoop + 26;
     ctx.fillStyle = "#fee2e2"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2;
@@ -981,12 +1114,10 @@
     ctx.fillStyle = "#dc2626"; ctx.fillText("N", xN + poleW * 0.5, cy);
     ctx.fillStyle = "#1d4ed8"; ctx.fillText("S", xS + poleW * 0.5, cy);
 
-    // Linie pola magnetycznego B
     for (let y = cy - poleH * 0.4; y <= cy + poleH * 0.4 + 1; y += poleH * 0.2) {
       drawArrow(xN + poleW + 6, y, xS - 6, y, "rgba(15, 118, 110, 0.26)", "", 1, 1.5);
     }
 
-    // Wspolrzedne bokow ramki (obrot CCW: normalna n = (cos alpha, -sin alpha) w canvasie)
     const sinA = Math.sin(state.phase);
     const cosA = Math.cos(state.phase);
     const w1x = cx - rLoop * sinA, w1y = cy - rLoop * cosA;
@@ -996,7 +1127,6 @@
     ctx.lineWidth = 4.5;
     ctx.beginPath(); ctx.moveTo(w1x, w1y); ctx.lineTo(w2x, w2y); ctx.stroke();
 
-    // Wektor normalny n i luk kata alpha = omega*t
     if (chkNormal.checked) {
       const nLen = rLoop * 0.78;
       drawArrow(cx, cy, cx + nLen * cosA, cy - nLen * sinA, "#7e22ce", "n", -1, 2.2, true);
@@ -1006,22 +1136,18 @@
       ctx.setLineDash([]);
     }
 
-    // Wektory predkosci liniowej obu bokow ramki
     if (chkVel.checked) {
       const vLen = 36;
       drawArrow(w1x, w1y, w1x - vLen * cosA, w1y + vLen * sinA, "#0f766e", "v", -1, 2.2);
       drawArrow(w2x, w2y, w2x + vLen * cosA, w2y - vLen * sinA, "#0f766e", "v", 1, 2.2);
     }
 
-    // Kierunek indukowanego pradu w obu bokach
     drawWireDot(w1x, w1y, 10.5, sinA);
     drawWireDot(w2x, w2y, 10.5, -sinA);
 
-    // Pierscienie slizgowe na osi
     ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    // Prawa strona sceny: obwod odbiornika (zarowka R + miernik napiecia)
     const bx = w * 0.82;
     const by = cy - 10;
     const glow = gen.Pmax > 1e-6 ? gen.pCur / gen.Pmax : 0;
@@ -1033,7 +1159,6 @@
     ctx.moveTo(xS + poleW + 8, cy + 34); ctx.lineTo(bx, cy + 34); ctx.lineTo(bx, by + 26);
     ctx.stroke();
 
-    // Strzalka chwilowego kierunku pradu w obwodzie zewnetrznym
     if (Math.abs(sinA) > 0.12) {
       const dir = Math.sign(sinA);
       const midWireX = (xS + poleW + 8 + bx) * 0.5;
@@ -1042,7 +1167,6 @@
 
     drawBulb(bx, by, 26, glow, `Odbiornik R = ${state.genR} Ω`, `P(t) = ${fmt(gen.pCur, 0)} W`);
 
-    // Podpis kata i wartosci chwilowych
     const deg = Math.round(((state.phase * 180) / Math.PI) % 360);
     ctx.fillStyle = "#334155";
     ctx.font = "bold 11.5px sans-serif";
@@ -1051,7 +1175,7 @@
     ctx.restore();
   }
 
-  // Render Trybu 2: Porownanie cieplne AC vs DC (sens wartosci skutecznej)
+  // Render Trybu 2: Porownanie cieplne AC vs DC
   function renderRmsScene(w, h) {
     const rms = calcRms();
     const midX = w * 0.50;
@@ -1063,12 +1187,10 @@
     ctx.beginPath(); ctx.moveTo(midX, 34); ctx.lineTo(midX, h - 14); ctx.stroke();
     ctx.setLineDash([]);
 
-    const refP = Math.max(100, rms.PmaxAc);
     const leftCx = w * 0.25;
     const rightCx = w * 0.75;
     const bulbY = h * 0.44;
 
-    // Lewa strona: Obwod AC (pulsujacy)
     ctx.fillStyle = "#1d4ed8";
     ctx.font = "bold 13px sans-serif";
     ctx.textAlign = "center";
@@ -1079,7 +1201,6 @@
 
     drawBulb(leftCx, bulbY, 32, rms.pAcCur / (rms.PsrAc * 1.15), `P_śr = ${fmt(rms.PsrAc, 0)} W`, `chwilowe P(t) = ${fmt(rms.pAcCur, 0)} W`);
 
-    // Prawa strona: Obwod DC (staly)
     ctx.fillStyle = "#0f766e";
     ctx.font = "bold 13px sans-serif";
     ctx.fillText("Obwód DC (prąd stały)", rightCx, 36);
@@ -1089,7 +1210,6 @@
 
     drawBulb(rightCx, bulbY, 32, rms.Pdc / (rms.PsrAc * 1.15), `P_DC = ${fmt(rms.Pdc, 0)} W`, `stała moc w czasie`);
 
-    // Dolne paski zgromadzonego ciepla Q_AC vs Q_DC
     const barW = Math.min(180, w * 0.34);
     const barY = h - 54;
     const maxQ = Math.max(1.5, state.qAc, state.qDc) * 1.05;
@@ -1111,9 +1231,208 @@
     ctx.restore();
   }
 
-  // Render Trybu 3: Elektrownia -> Transformator -> Linia przesylowa -> Miasto (Zad. 8)
-  function renderTransformer(w, h) {
-    const tr = calcTrans();
+  // Render Podtrybu 3A: Budowa transformatora — rdzen, uzwojenie pierwotne n1 i wtorne n2
+  function renderTransformerCore(w, h) {
+    const tr = calcTransCore();
+    const cx = w * 0.50;
+    const cy = h * 0.52;
+
+    // Wymiary zamknietego rdzenia ferromagnetycznego
+    const coreW = Math.min(w * 0.42, 270);
+    const coreH = Math.min(h * 0.62, 230);
+    const legW = Math.max(28, coreW * 0.16);
+    const coreL = cx - coreW * 0.5;
+    const coreR = cx + coreW * 0.5;
+    const coreT = cy - coreH * 0.5;
+    const coreB = cy + coreH * 0.5;
+
+    const leftLegCx = coreL + legW * 0.5;
+    const rightLegCx = coreR - legW * 0.5;
+    const coilTop = coreT + legW + 10;
+    const coilBot = coreB - legW - 10;
+
+    // Liczba rysowanych zwojow proporcjonalna do n1 i n2 (3 .. 16)
+    const loops1 = Math.round(3 + ((state.trN1 - 50) / 450) * 13);
+    const loops2 = Math.round(3 + ((state.trN2 - 50) / 450) * 13);
+
+    const xSrc = Math.max(54, coreL - Math.min(115, w * 0.17));
+    const xLoad = Math.min(w - 54, coreR + Math.min(115, w * 0.17));
+
+    ctx.save();
+
+    // Tylne odcinki zwojow za rdzeniem (efekt nawiniecia)
+    const drawCoilBack = (legCx, loops, colDark) => {
+      const pitch = (coilBot - coilTop) / loops;
+      ctx.strokeStyle = colDark;
+      ctx.lineWidth = 3.0;
+      for (let i = 0; i < loops; i++) {
+        const y0 = coilTop + i * pitch;
+        ctx.beginPath();
+        ctx.moveTo(legCx - legW * 0.64, y0 + pitch * 0.15);
+        ctx.lineTo(legCx + legW * 0.64, y0 + pitch * 0.85);
+        ctx.stroke();
+      }
+    };
+    drawCoilBack(leftLegCx, loops1, "#1e3a8a");
+    drawCoilBack(rightLegCx, loops2, "#115e59");
+
+    // Rdzen ferromagnetyczny z oknem wewnetrznym
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(coreL, coreT, coreW, coreH, 8);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#fcfdff";
+    ctx.beginPath();
+    ctx.roundRect(coreL + legW, coreT + legW, coreW - 2 * legW, coreH - 2 * legW, 4);
+    ctx.fill(); ctx.stroke();
+
+    // Linia pakietowania blach rdzenia
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.28)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(coreL + legW * 0.35, coreT + legW * 0.35, coreW - legW * 0.7, coreH - legW * 0.7);
+
+    // Animowany strumien magnetyczny Phi(t) wewnatrz rdzenia
+    if (chkFlux.checked) {
+      const fluxNorm = tr.phiMaxMwb > 1e-6 ? tr.phiCurMwb / tr.phiMaxMwb : 0;
+      const fluxMag = Math.abs(fluxNorm);
+      const fluxDir = fluxNorm >= 0 ? 1 : -1;
+      const colAlpha = state.trIsAC ? Math.max(0.18, fluxMag * 0.88) : 0.65;
+      const fluxCol = state.trIsAC ? `rgba(126, 34, 206, ${colAlpha.toFixed(2)})` : "rgba(100, 116, 139, 0.72)";
+
+      const fL = coreL + legW * 0.5;
+      const fR = coreR - legW * 0.5;
+      const fT = coreT + legW * 0.5;
+      const fB = coreB - legW * 0.5;
+
+      ctx.save();
+      ctx.strokeStyle = fluxCol;
+      ctx.lineWidth = 2.0 + fluxMag * 1.4;
+      ctx.setLineDash([8, 6]);
+      if (state.trIsAC) {
+        ctx.lineDashOffset = -fluxDir * state.flowOffset * 42;
+      }
+      ctx.strokeRect(fL, fT, fR - fL, fB - fT);
+      ctx.setLineDash([]);
+
+      if (fluxMag > 0.08 || !state.trIsAC) {
+        const s = state.trIsAC ? fluxDir : 1;
+        drawArrow(cx - s * 22, fT, cx + s * 22, fT, fluxCol, "", 1, 2.3);
+        drawArrow(cx + s * 22, fB, cx - s * 22, fB, fluxCol, "", 1, 2.3);
+      }
+
+      ctx.fillStyle = state.trIsAC ? "#7e22ce" : "#64748b";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(state.trIsAC ? "Zmienny strumień Φ(t)" : "Stały strumień Φ = const", cx, cy - 10);
+      ctx.font = "11px sans-serif";
+      ctx.fillText(state.trIsAC ? `Φ = ${fmtSigned(tr.phiCurMwb, 2)} mWb` : "ΔΦ / Δt = 0 ⇒ U₂ = 0!", cx, cy + 8);
+      ctx.restore();
+    }
+
+    // Przednie zwoje uzwojenia pierwotnego (n1) i wtornego (n2)
+    const drawCoilFront = (legCx, loops, colMain) => {
+      const pitch = (coilBot - coilTop) / loops;
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let i = 0; i < loops; i++) {
+        const y0 = coilTop + i * pitch;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 5.4;
+        ctx.beginPath();
+        ctx.moveTo(legCx - legW * 0.66, y0 + pitch * 0.65);
+        ctx.lineTo(legCx + legW * 0.66, y0 + pitch * 0.25);
+        ctx.stroke();
+
+        ctx.strokeStyle = colMain;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(legCx - legW * 0.66, y0 + pitch * 0.65);
+        ctx.lineTo(legCx + legW * 0.66, y0 + pitch * 0.25);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawCoilFront(leftLegCx, loops1, "#1d4ed8");
+    drawCoilFront(rightLegCx, loops2, "#0f766e");
+
+    // Obwod pierwotny (zrodlo AC/DC po lewej)
+    const xCoilL = leftLegCx - legW * 0.66;
+    const xCoilR = rightLegCx + legW * 0.66;
+    const yLeadT = coilTop + 6;
+    const yLeadB = coilBot - 6;
+
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(xCoilL, yLeadT); ctx.lineTo(xSrc, yLeadT); ctx.lineTo(xSrc, cy - 22);
+    ctx.moveTo(xCoilL, yLeadB); ctx.lineTo(xSrc, yLeadB); ctx.lineTo(xSrc, cy + 22);
+    ctx.stroke();
+
+    ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(xSrc, cy, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(state.trIsAC ? "~" : "=", xSrc, cy - 4);
+    ctx.font = "bold 9.5px sans-serif";
+    ctx.fillText(state.trIsAC ? "AC" : "DC", xSrc, cy + 10);
+
+    ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`Pierwotne: n₁ = ${state.trN1}`, leftLegCx, coreT - 14);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`U₁ = ${fmt(tr.u1Sk, 0)} V`, xSrc, yLeadT - 14);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillText(state.trIsAC ? `I₁ = ${fmt(tr.i1Sk, 2)} A` : "prąd stały", xSrc, yLeadB + 16);
+
+    if (state.trIsAC && Math.abs(tr.i1Cur) > 0.05) {
+      const s1 = Math.sign(tr.i1Cur);
+      const xm1 = (xSrc + xCoilL) * 0.5;
+      drawArrow(xm1 - s1 * 16, yLeadT, xm1 + s1 * 16, yLeadT, "#dc2626", "I₁", -1, 2.3);
+    }
+
+    // Obwod wtorny (zarowka / odbiornik R po prawej)
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(xCoilR, yLeadT); ctx.lineTo(xLoad, yLeadT); ctx.lineTo(xLoad, cy - 24);
+    ctx.moveTo(xCoilR, yLeadB); ctx.lineTo(xLoad, yLeadB); ctx.lineTo(xLoad, cy + 24);
+    ctx.stroke();
+
+    const bulbGlow = state.trIsAC ? Math.min(1.25, tr.p2Cur / 1200) : 0;
+    drawBulb(xLoad, cy, 24, bulbGlow, "", "");
+
+    ctx.fillStyle = "#115e59"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`Wtórne: n₂ = ${state.trN2}`, rightLegCx, coreT - 14);
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`U₂ = ${fmt(tr.u2Sk, 1)} V`, xLoad, yLeadT - 14);
+    ctx.fillStyle = state.trIsAC ? "#dc2626" : "#64748b";
+    ctx.fillText(`I₂ = ${fmt(tr.i2Sk, 2)} A`, xLoad, yLeadB + 16);
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`R = ${state.trCoreR} Ω`, xLoad, cy + 36);
+
+    if (state.trIsAC && Math.abs(tr.i2Cur) > 0.05) {
+      const s2 = Math.sign(tr.i2Cur);
+      const xm2 = (xCoilR + xLoad) * 0.5;
+      drawArrow(xm2 - s2 * 16, yLeadT, xm2 + s2 * 16, yLeadT, "#dc2626", "I₂", -1, 2.3);
+    }
+
+    const typeLabel = !state.trIsAC
+      ? "Transformator NIE działa dla prądu stałego DC (brak zmian strumienia Φ)"
+      : (tr.k > 1.001
+          ? `Transformator PODWYŻSZAJĄCY (k = n₂/n₁ = ${fmt(tr.k, 2)}): U₂ rośnie, ale I₂ maleje w tej samej proporcji!`
+          : (tr.k < 0.999
+              ? `Transformator OBNIŻAJĄCY (k = n₂/n₁ = ${fmt(tr.k, 2)}): U₂ maleje, ale I₂ rośnie (P₁ = P₂)!`
+              : "Transformator SEPARUJĄCY 1:1 (n₁ = n₂ ⇒ U₂ = U₁, I₂ = I₁)"));
+    ctx.fillStyle = "#334155"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(typeLabel, cx, h - 12);
+    ctx.restore();
+  }
+
+  // Render Podtrybu 3B: Dodatek — linia przesylowa (Zad. 8)
+  function renderTransformerLine(w, h) {
+    const tr = calcTransLine();
     const cy = h * 0.52;
 
     const xPlant = w * 0.11;
@@ -1123,7 +1442,6 @@
     const coreH = Math.min(144, h * 0.44);
 
     ctx.save();
-    // 1. Elektrownia (lewy blok)
     ctx.fillStyle = "#eff6ff"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.roundRect(xPlant - 44, cy - 42, 88, 84, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
@@ -1133,7 +1451,6 @@
     ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
     ctx.fillText(`U₁ = ${fmt(state.trU1_kV, 1)} kV`, xPlant, cy + 20);
 
-    // Przewody pierwotne (elektrownia -> transformator)
     const xCoreL = xCore - coreW * 0.5;
     const xCoreR = xCore + coreW * 0.5;
     ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.6;
@@ -1142,7 +1459,6 @@
     ctx.moveTo(xPlant + 44, cy + 26); ctx.lineTo(xCoreL, cy + 26);
     ctx.stroke();
 
-    // Animowane kropki pradu pierwotnego I1
     const drawFlowDots = (x1, x2, y, count, col, rDot) => {
       ctx.fillStyle = col;
       for (let i = 0; i < count; i++) {
@@ -1155,7 +1471,7 @@
     ctx.fillStyle = "#dc2626"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(`I₁ = ${fmt(tr.I1, 1)} A`, (xPlant + 44 + xCoreL) * 0.5, cy - 37);
 
-    // 2. Rdzen ferromagnetyczny transformatora i uzwojenia n1, n2
+    // Rdzen transformatora
     ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
     ctx.fillRect(xCoreL, cy - coreH * 0.5, coreW, coreH);
     ctx.strokeRect(xCoreL, cy - coreH * 0.5, coreW, coreH);
@@ -1163,7 +1479,6 @@
     ctx.fillRect(xCoreL + 20, cy - coreH * 0.5 + 20, coreW - 40, coreH - 40);
     ctx.strokeRect(xCoreL + 20, cy - coreH * 0.5 + 20, coreW - 40, coreH - 40);
 
-    // Uzwojenie pierwotne (lewa kolumna) i wtorne (prawa kolumna — gestsze dla wiekszego k)
     const drawCoil = (xc, turns, col) => {
       ctx.strokeStyle = col; ctx.lineWidth = 2.4;
       const yTop = cy - coreH * 0.34, yBot = cy + coreH * 0.34;
@@ -1177,13 +1492,13 @@
     drawCoil(xCoreR - 10, secTurns, "#0f766e");
 
     ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(`Transformator`, xCore, cy - coreH * 0.5 - 22);
+    ctx.fillText("Transformator", xCore, cy - coreH * 0.5 - 22);
     ctx.fillStyle = "#0f766e";
     ctx.fillText(`k = n₂/n₁ = ${state.trK}×`, xCore, cy - coreH * 0.5 - 8);
     ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
     ctx.fillText(`U₂ = ${fmt(tr.U2_kV, 1)} kV`, xCore, cy + coreH * 0.5 + 16);
 
-    // 3. Linia przesylowa o oporze R (swieci na czerwono przy duzych stratach!)
+    // Linia przesylowa o oporze R
     const xLine1 = xCoreR;
     const xLine2 = xTown - 46;
     const lossFrac = Math.min(1, tr.Pstr_kW / state.trP_kW);
@@ -1204,7 +1519,6 @@
     ctx.moveTo(xLine1, cy + 26); ctx.lineTo(xLine2, cy + 26);
     ctx.stroke();
 
-    // Symbol oporu linii na gornym przewodzie
     const xm = (xLine1 + xLine2) * 0.5;
     ctx.fillStyle = lossFrac > 0.2 ? "#fee2e2" : "#ffffff";
     ctx.strokeStyle = lineCol; ctx.lineWidth = 2.2;
@@ -1213,7 +1527,6 @@
     ctx.fillStyle = "#1e293b"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(`R = ${state.trR} Ω`, xm, cy - 26);
 
-    // Kropki pradu w linii I2 (tym mniejsze/rzadsze, im mniejszy prad!)
     const dotCount = Math.max(2, Math.min(7, Math.round(2 + (tr.I2 / tr.I1) * 5)));
     const dotR = 2.2 + (tr.I2 / tr.I1) * 2.2;
     drawFlowDots(xLine1 + 4, xLine2 - 4, cy + 26, dotCount, lineCol, dotR);
@@ -1223,7 +1536,7 @@
     const pStrTxt = tr.Pstr_W < 1000 ? `${fmt(tr.Pstr_W, 0)} W` : `${fmt(tr.Pstr_kW, 2)} kW`;
     ctx.fillText(`Straty ciepła: ${pStrTxt} (${fmt(Math.min(100, (tr.Pstr_kW / state.trP_kW) * 100), 2)}%)`, xm, cy - 52);
 
-    // 4. Miasto / odbiorca (prawy blok)
+    // Miasto (odbiorca)
     const townGlow = tr.eta / 100;
     ctx.fillStyle = townGlow > 0.5 ? "#f0fdf4" : "#fef2f2";
     ctx.strokeStyle = townGlow > 0.5 ? "#15803d" : "#dc2626";
@@ -1233,7 +1546,6 @@
     ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif";
     ctx.fillText("Miasto", xTown, cy - 18);
     ctx.fillStyle = townGlow > 0.5 ? "#15803d" : "#dc2626";
-    ctx.font = "bold 11.5px sans-serif";
     ctx.fillText(`${fmt(tr.Pdost_kW, 2)} kW`, xTown, cy + 2);
     ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
     ctx.fillText(`η = ${fmt(tr.eta, 2)}%`, xTown, cy + 20);
@@ -1246,7 +1558,8 @@
 
     if (state.mode === "generator") renderGenerator(w, h);
     else if (state.mode === "rms") renderRmsScene(w, h);
-    else renderTransformer(w, h);
+    else if (state.trSub === "core") renderTransformerCore(w, h);
+    else renderTransformerLine(w, h);
   }
 
   // Uniwersalny wykres liniowy 2D dla dolnych kart
@@ -1367,7 +1680,7 @@
         const u = gen.Emax * Math.sin(r);
         ptsPhi.push({ x: d, y: gen.phiMax * 1e3 * Math.cos(r) });
         ptsU.push({ x: d, y: u });
-        ptsI.push({ x: d, y: (u / gen.Emax) * (gen.Emax * 0.65) }); // Przeskalowany ksztalt I(t) w fazie z U(t)
+        ptsI.push({ x: d, y: (u / gen.Emax) * (gen.Emax * 0.65) });
         ptsP.push({ x: d, y: (u * u) / state.genR });
       }
       const phiLim = Math.max(1, gen.phiMax * 1e3 * 1.15);
@@ -1427,9 +1740,46 @@
           { color: "#0f766e", dashed: true, pts: state.rmsHist.map((pt) => ({ x: pt.t, y: pt.qDc })) }
         ]
       });
+    } else if (state.trSub === "core") {
+      // Podtryb 3A: U1(t) vs U2(t), I1(t) vs I2(t) oraz strumien w rdzeniu Phi(t)
+      const tr = calcTransCore();
+      const ptsU1 = [], ptsU2 = [], ptsI1 = [], ptsI2 = [], ptsPhi = [];
+      for (let d = 0; d <= 360; d += 4) {
+        const r = (d * Math.PI) / 180;
+        const s = Math.sin(r), c = Math.cos(r);
+        ptsU1.push({ x: d, y: state.trIsAC ? tr.u1Max * s : tr.u1Sk });
+        ptsU2.push({ x: d, y: state.trIsAC ? tr.u2Max * s : 0 });
+        ptsI1.push({ x: d, y: state.trIsAC ? tr.i1Max * s : 0 });
+        ptsI2.push({ x: d, y: state.trIsAC ? tr.i2Max * s : 0 });
+        ptsPhi.push({ x: d, y: state.trIsAC ? -tr.phiMaxMwb * c : tr.phiMaxMwb * 0.75 });
+      }
+
+      const uLim = Math.max(80, tr.u1Max, tr.u2Max) * 1.15;
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 360, yMin: -uLim, yMax: uLim, yDigits: 0, xLabels: degLabels, curX: curDeg,
+        series: [
+          { color: "#1d4ed8", pts: ptsU1, dot: { x: curDeg, y: tr.u1Cur } },
+          { color: "#0f766e", lw: 2.5, pts: ptsU2, dot: { x: curDeg, y: tr.u2Cur } }
+        ]
+      });
+
+      const iLim = Math.max(2, tr.i1Max, tr.i2Max) * 1.15;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 360, yMin: -iLim, yMax: iLim, yDigits: iLim < 10 ? 1 : 0, xLabels: degLabels, curX: curDeg,
+        series: [
+          { color: "#1d4ed8", dashed: true, pts: ptsI1, dot: { x: curDeg, y: tr.i1Cur } },
+          { color: "#dc2626", lw: 2.4, pts: ptsI2, dot: { x: curDeg, y: tr.i2Cur } }
+        ]
+      });
+
+      const phiLim = Math.max(1, tr.phiMaxMwb * 1.2);
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: 360, yMin: -phiLim, yMax: phiLim, yDigits: 1, xLabels: degLabels, curX: curDeg,
+        series: [{ color: "#7e22ce", pts: ptsPhi, dot: { x: curDeg, y: tr.phiCurMwb } }]
+      });
     } else {
-      // Tryb 3: Transformator — wykresy w skali log10(k) z przedzialu k in [1, 100]
-      const tr = calcTrans();
+      // Podtryb 3B: Wykresy linii przesylowej (Zad. 8)
+      const tr = calcTransLine();
       const logLabels = [
         { x: 0, text: "k = 1", align: "left" },
         { x: 1, text: "k = 10", align: "center" },
@@ -1442,7 +1792,7 @@
         const kVal = Math.pow(10, lk);
         ptsIrel.push({ x: lk, y: (1 / kVal) * 100 });
         ptsPrel.push({ x: lk, y: (1 / (kVal * kVal)) * 100 });
-        ptsEta.push({ x: lk, y: calcTrans(kVal).eta });
+        ptsEta.push({ x: lk, y: calcTransLine(kVal).eta });
       }
 
       drawChart(graph1, gctx1, {
@@ -1467,7 +1817,7 @@
     }
   }
 
-  // Aktualizacja rownan, etykiet i statusu
+  // Aktualizacja rownan, etykiet i statusow
   function updateUI() {
     const eqLabel1 = document.getElementById("eqLabel1");
     const eqBox1 = document.getElementById("eqBox1");
@@ -1487,6 +1837,11 @@
     document.getElementById("lblRmsUmax").textContent = `${state.rmsUmax} V (U_sk = ${fmt(rmsUsk, 1)} V)`;
     document.getElementById("lblRmsUdc").textContent = `${state.rmsUdc} V`;
     document.getElementById("lblRmsR").textContent = `${state.rmsR} Ω`;
+
+    document.getElementById("lblTrN1").textContent = `${state.trN1} zwojów`;
+    document.getElementById("lblTrN2").textContent = `${state.trN2} zwojów`;
+    document.getElementById("lblTrCoreU1").textContent = `${state.trCoreU1} V`;
+    document.getElementById("lblTrCoreR").textContent = `${state.trCoreR} Ω`;
 
     document.getElementById("lblTrK").textContent = `${state.trK}× (U₂ = ${fmt(state.trU1_kV * state.trK, 1)} kV)`;
     document.getElementById("lblTrP").textContent = `${state.trP_kW} kW`;
@@ -1581,8 +1936,71 @@
       document.getElementById("gSub3").textContent = " — nieb. Q_AC, ziel. Q_DC";
       document.getElementById("gVal3").textContent = `${fmt(state.qAc, 2)} / ${fmt(state.qDc, 2)} kJ`;
       document.getElementById("graphStatus").textContent = `Czas grzania: ${fmt(state.rmsTime, 1)} s`;
+    } else if (state.trSub === "core") {
+      // Podtryb 3A: Budowa i zasada dzialania transformatora
+      const tr = calcTransCore();
+      eqLabel1.textContent = "1. Przekładnia zwojowa i napięcie wtórne (U₂ / U₁ = n₂ / n₁)";
+      eqBox1.innerHTML = state.trIsAC
+        ? `k = n<sub>2</sub> / n<sub>1</sub> = ${state.trN2} / ${state.trN1} = <span class="eq-val">${fmt(tr.k, 2)}</span><br>` +
+          `U<sub>2</sub> = U<sub>1</sub>&middot;(n<sub>2</sub>/n<sub>1</sub>) = ${fmt(tr.u1Sk, 0)}&middot;${fmt(tr.k, 2)} = <span class="eq-val">${fmt(tr.u2Sk, 1)} V</span>`
+        : `Zasilanie DC &rArr; strumień &Phi; = const (&Delta;&Phi;/&Delta;t = 0)<br>` +
+          `U<sub>2</sub> = &minus;n<sub>2</sub>(&Delta;&Phi;/&Delta;t) = <span style="color:var(--red); font-weight:700;">0,0 V</span>`;
+
+      eqLabel2.textContent = "2. Bilans mocy idealnego transformatora (P₁ = P₂ ⇒ U₁I₁ = U₂I₂)";
+      eqBox2.innerHTML = state.trIsAC
+        ? `I<sub>2</sub> = U<sub>2</sub> / R<sub>odb</sub> = <span class="eq-val">${fmt(tr.i2Sk, 2)} A</span> &nbsp;&rArr;&nbsp; ` +
+          `I<sub>1</sub> = I<sub>2</sub>&middot;(n<sub>2</sub>/n<sub>1</sub>) = <span class="eq-val">${fmt(tr.i1Sk, 2)} A</span><br>` +
+          `Moc: P<sub>1</sub> = P<sub>2</sub> = <strong>${fmt(tr.P2, 0)} W</strong> (częstotliwość f = 50 Hz bez zmian)`
+        : `I<sub>2</sub> = 0 A, &nbsp; P<sub>2</sub> = 0 W (brak przekazywania energii przez rdzeń!)`;
+
+      if (!state.trIsAC) {
+        note.className = "callout alert";
+        note.innerHTML =
+          "<strong>Pułapka maturalna (dlaczego transformator nie działa na prąd stały DC?):</strong> prąd stały wytwarza w rdzeniu stały strumień &Phi; = const (płaska linia na prawym wykresie). Z prawa Faradaya &Delta;&Phi;/&Delta;t = 0, więc na wtórnym uzwojeniu nie indukuje się żadne napięcie!";
+        pill.className = "status-pill alert";
+        pill.textContent = "DC: stały strumień Φ ⇒ U₂ = 0 V (transformator nie działa!)";
+      } else if (tr.k > 1.001) {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Transformator podwyższający (n₂ &gt; n₁):</strong> napięcie rośnie ${fmt(tr.k, 2)}&times;, ale prawo zachowania energii (U₁I₁ = U₂I₂) wymusza ${fmt(tr.k, 2)}&times; <strong>mniejszy prąd I₂</strong> po stronie wtórnej — spójrz na wykresy 1 i 2!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Podwyższający (${state.trN1}:${state.trN2}): ${fmt(tr.u1Sk, 0)} V → ${fmt(tr.u2Sk, 1)} V`;
+      } else if (tr.k < 0.999) {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Transformator obniżający (n₂ &lt; n₁):</strong> napięcie spada do ${fmt(tr.u2Sk, 1)} V, a prąd wtórny I₂ jest ${fmt(1 / tr.k, 2)}&times; <strong>większy</strong> od prądu pierwotnego I₁, dzięki czemu moc P₁ = P₂ pozostaje zachowana.`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Obniżający (${state.trN1}:${state.trN2}): ${fmt(tr.u1Sk, 0)} V → ${fmt(tr.u2Sk, 1)} V`;
+      } else {
+        note.innerHTML =
+          "<strong>Transformator separujący (n₁ = n₂):</strong> nie zmienia napięcia ani prądu (U₂ = U₁, I₂ = I₁), ale galwanicznie oddziela odbiornik od sieci energetycznej dla bezpieczeństwa.";
+        pill.className = "status-pill warn";
+        pill.textContent = `Separujący 1:1: U₁ = U₂ = ${fmt(tr.u1Sk, 0)} V`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Napięcie U<sub>1</sub> / U<sub>2</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(tr.u1Sk, 0)} / ${fmt(tr.u2Sk, 1)} V`;
+      document.getElementById("mLabel2").innerHTML = "Prąd I<sub>1</sub> / I<sub>2</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(tr.i1Sk, 2)} / ${fmt(tr.i2Sk, 2)} A`;
+      document.getElementById("mLabel3").innerHTML = "Przekładnia k = n<sub>2</sub>/n<sub>1</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(tr.k, 2)}×`;
+      document.getElementById("mLabel4").innerHTML = "Moc P<sub>1</sub> = P<sub>2</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(tr.P2, 0)} W`;
+
+      document.getElementById("graphsTitle").textContent = "Przebiegi transformatora: napięcia U₁ i U₂, prądy I₁ i I₂ oraz strumień w rdzeniu Φ(t)";
+      document.getElementById("gTitle1").innerHTML = "U<sub>1</sub>(t) i U<sub>2</sub>(t) [V]";
+      document.getElementById("gSub1").textContent = " — nieb. U₁, ziel. U₂";
+      document.getElementById("gVal1").textContent = `U₂ = ${fmt(tr.u2Sk, 1)} V`;
+      document.getElementById("gTitle2").innerHTML = "I<sub>1</sub>(t) i I<sub>2</sub>(t) [A]";
+      document.getElementById("gSub2").textContent = " — nieb. I₁, czerw. I₂";
+      document.getElementById("gVal2").textContent = `I₂ = ${fmt(tr.i2Sk, 2)} A`;
+      document.getElementById("gTitle3").innerHTML = "Strumień &Phi;(t) [mWb]";
+      document.getElementById("gSub3").textContent = state.trIsAC ? " — zmienny (indukuje U₂)" : " — stały (ΔΦ/Δt = 0!)";
+      document.getElementById("gVal3").textContent = `${fmt(tr.phiCurMwb, 2)} mWb`;
+      document.getElementById("graphStatus").textContent = state.trIsAC ? `AC 50 Hz | n₁=${state.trN1}, n₂=${state.trN2}` : "DC (f = 0 Hz) | brak indukcji!";
     } else {
-      const tr = calcTrans();
+      // Podtryb 3B: Linia przesylowa (Zad. 8)
+      const tr = calcTransLine();
       const pStrTxt = tr.Pstr_W < 1000 ? `${fmt(tr.Pstr_W, 1)} W` : `${fmt(tr.Pstr_kW, 2)} kW`;
 
       eqLabel1.textContent = "1. Idealny transformator podwyższający (P₁ = P₂ = const)";
@@ -1639,7 +2057,7 @@
 
   function renderPresets() {
     presetsBar.innerHTML = "";
-    (modePresets[state.mode] || []).forEach((p) => {
+    getActivePresets().forEach((p) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "preset";
@@ -1657,22 +2075,34 @@
     const isGen = state.mode === "generator";
     const isRms = state.mode === "rms";
     const isTr = state.mode === "transformer";
+    const isTrCore = isTr && state.trSub === "core";
+    const isTrLine = isTr && state.trSub === "line";
 
     document.getElementById("ctrlGen").style.display = isGen ? "block" : "none";
     document.getElementById("ctrlRms").style.display = isRms ? "block" : "none";
     document.getElementById("ctrlTrans").style.display = isTr ? "block" : "none";
+    document.getElementById("groupTrCore").style.display = isTrCore ? "block" : "none";
+    document.getElementById("groupTrLine").style.display = isTrLine ? "block" : "none";
 
     document.getElementById("wrapChkNormal").style.display = isGen ? "inline-flex" : "none";
     document.getElementById("wrapChkVel").style.display = isGen ? "inline-flex" : "none";
+    document.getElementById("wrapChkFlux").style.display = isTrCore ? "inline-flex" : "none";
     document.getElementById("wrapChkMatch").style.display = isRms ? "inline-flex" : "none";
-    document.getElementById("togglesBar").style.display = isTr ? "none" : "flex";
+    document.getElementById("togglesBar").style.display = isTrLine ? "none" : "flex";
 
-    const hints = {
-      generator: "Zwróć uwagę na przesunięcie o 90°: gdy strumień Φ jest maksymalny (α = 0°), napięcie ℰ wynosi 0; gdy Φ = 0 (α = 90°), napięcie osiąga maksimum!",
-      rms: "Reguluj napięcie stałe U_DC tak, aby moc cieplna obu grzałek była jednakowa — przekonasz się, że nie jest to ani U_max, ani ½U_max, lecz U_max / √2!",
-      transformer: "Przesuń przekładnię k od 1 do 100 (Zadanie 8) i obserwuj, jak spadek natężenia w linii przesyłowej gasi straty ciepła I²R aż 10 000 razy!"
-    };
-    document.getElementById("hintText").textContent = hints[state.mode];
+    btnSubTrCore.classList.toggle("active", state.trSub === "core");
+    btnSubTrLine.classList.toggle("active", state.trSub === "line");
+    btnTrAC.classList.toggle("active", state.trIsAC);
+    btnTrDC.classList.toggle("active", !state.trIsAC);
+
+    const hintText = isGen
+      ? "Zwróć uwagę na przesunięcie o 90°: gdy strumień Φ jest maksymalny (α = 0°), napięcie ℰ wynosi 0; gdy Φ = 0 (α = 90°), napięcie osiąga maksimum!"
+      : isRms
+        ? "Reguluj napięcie stałe U_DC tak, aby moc cieplna obu grzałek była jednakowa — przekonasz się, że nie jest to ani U_max, ani ½U_max, lecz U_max / √2!"
+        : isTrCore
+          ? "Zmieniaj liczbę zwojów n₁ i n₂, aby obserwować zamianę napięcia i prądu przy stałej mocy P₁ = P₂. Przełącz zasilanie na DC, aby zobaczyć dlaczego transformator wymaga prądu przemiennego!"
+          : "Przesuń przekładnię k od 1 do 100 (Zadanie 8) i obserwuj, jak spadek natężenia w linii przesyłowej gasi straty ciepła I²R aż 10 000 razy!";
+    document.getElementById("hintText").textContent = hintText;
 
     slGenF.value = state.genF;
     slGenN.value = state.genN;
@@ -1683,6 +2113,11 @@
     slRmsUmax.value = state.rmsUmax;
     slRmsUdc.value = state.rmsUdc;
     slRmsR.value = state.rmsR;
+
+    slTrN1.value = state.trN1;
+    slTrN2.value = state.trN2;
+    slTrCoreU1.value = state.trCoreU1;
+    slTrCoreR.value = state.trCoreR;
 
     slTrK.value = state.trK;
     slTrP.value = state.trP_kW;
@@ -1700,11 +2135,12 @@
     renderGraphs();
   }
 
-  // Przelaczanie trybow
+  // Przelaczanie trybow glownych
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       state.mode = btn.dataset.mode;
-      modePresets[state.mode][0].apply();
+      if (state.mode === "transformer") state.trSub = "core";
+      getActivePresets()[0].apply();
       state.phase = 0;
       resetRmsHeat();
       renderPresets();
@@ -1713,7 +2149,23 @@
     });
   });
 
-  // Zdarzenia kontrolek
+  // Podtryby w zakladce Transformator
+  btnSubTrCore.addEventListener("click", () => {
+    state.trSub = "core";
+    renderPresets();
+    syncControlsVisibility();
+    refreshAll();
+  });
+  btnSubTrLine.addEventListener("click", () => {
+    state.trSub = "line";
+    renderPresets();
+    syncControlsVisibility();
+    refreshAll();
+  });
+  btnTrAC.addEventListener("click", () => { state.trIsAC = true; syncControlsVisibility(); refreshAll(); });
+  btnTrDC.addEventListener("click", () => { state.trIsAC = false; syncControlsVisibility(); refreshAll(); });
+
+  // Zdarzenia suwakow
   [slGenF, slGenN, slGenB, slGenS, slGenR].forEach((el) => {
     el.addEventListener("input", () => {
       state.genF = parseFloat(slGenF.value);
@@ -1742,6 +2194,16 @@
     refreshAll();
   });
 
+  [slTrN1, slTrN2, slTrCoreU1, slTrCoreR].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.trN1 = parseFloat(slTrN1.value);
+      state.trN2 = parseFloat(slTrN2.value);
+      state.trCoreU1 = parseFloat(slTrCoreU1.value);
+      state.trCoreR = parseFloat(slTrCoreR.value);
+      refreshAll();
+    });
+  });
+
   [slTrK, slTrP, slTrU1, slTrR].forEach((el) => {
     el.addEventListener("input", () => {
       state.trK = parseFloat(slTrK.value);
@@ -1752,7 +2214,7 @@
     });
   });
 
-  [chkNormal, chkVel].forEach((el) => el.addEventListener("change", renderScene));
+  [chkNormal, chkVel, chkFlux].forEach((el) => el.addEventListener("change", renderScene));
 
   btnPlay.addEventListener("click", () => {
     state.running = !state.running;
@@ -1797,6 +2259,14 @@
         updateUI();
         renderScene();
         renderGraphs();
+      } else if (state.trSub === "core") {
+        state.flowOffset = (state.flowOffset + dt * 0.85) % 1;
+        if (state.trIsAC) {
+          state.phase = (state.phase + 2.0 * dt) % (2 * Math.PI);
+        }
+        updateUI();
+        renderScene();
+        renderGraphs();
       } else {
         state.flowOffset = (state.flowOffset + dt * 0.55) % 1;
         renderScene();
@@ -1815,7 +2285,7 @@
 
   // Inicjalizacja
   resizeCanvases();
-  modePresets.generator[0].apply();
+  getActivePresets()[0].apply();
   resetRmsHeat();
   renderPresets();
   syncControlsVisibility();
