@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drgania mechaniczne — Tłumienie, rezonans i zawieszenie pojazdu</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Drgania mechaniczne: Tłumienie, rezonans wymuszony i zawieszenie pojazdu</h1>
+        <p>Drgania swobodne z oporem ośrodka, krzywa rezonansowa A(f<sub>w</sub>) i dopompowywanie energii oraz samochód na płytach betonowych (Zad. 8)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu tłumienia i rezonansu">
+      <button type="button" class="mode-btn active" data-mode="damped">
+        <span class="mode-name">1. Drgania tłumione (swobodne)</span>
+        <span class="mode-formula">F<sub>op</sub> = &minus;b&middot;v &nbsp;|&nbsp; A(t) = A<sub>0</sub>&middot;e<sup>&minus;&beta;t</sup></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="forced">
+        <span class="mode-name">2. Drgania wymuszone i rezonans</span>
+        <span class="mode-formula">f<sub>w</sub> &approx; f<sub>0</sub> &rArr; A &rarr; A<sub>max</sub> &nbsp;|&nbsp; F<sub>w</sub> w fazie z v</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="car">
+        <span class="mode-name">3. Rezonans samochodu (Zad. 8)</span>
+        <span class="mode-formula">k = mg/x<sub>0</sub> &nbsp;|&nbsp; v<sub>rez</sub> = d / T<sub>0</sub> &approx; 53,5 km/h</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Słabe tłumienie</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Zmieniaj stopień tłumienia &zeta;: obserwuj zanik drgań przy słabym tłumieniu oraz najszybszy powrót bez oscylacji przy tłumieniu krytycznym (&zeta; = 1).</span>
+      <div class="legend" id="legendBar">
+        <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>v (prędkość)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>F<sub>w</sub> (wymuszająca)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>F<sub>op</sub> (tłumienie)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Resetuj ruch (t = 0)</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkVectors"><input type="checkbox" id="chkVectors" checked> Wektory sił i prędkości (v, F<sub>op</sub>, F<sub>w</sub>)</label>
+      <label id="wrapChkEnvelope"><input type="checkbox" id="chkEnvelope" checked> Obwiednia zaniku &plusmn;A<sub>0</sub>e<sup>&minus;&beta;t</sup> na wykresie</label>
+      <label id="wrapChkCurves" style="display:none;"><input type="checkbox" id="chkCurves" checked> Krzywe odniesienia dla innego tłumienia</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Analiza fizyczna na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Równanie ruchu drgań tłumionych</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label" id="eqLabel2">2. Reżim tłumienia i strata energii</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Częstotliwość własna f<sub>0</sub></div>
+          <div class="metric-val" id="mVal1">1,00 Hz</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Stopień tłumienia &zeta;</div>
+          <div class="metric-val" id="mVal2">0,08</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Bieżące wychylenie x</div>
+          <div class="metric-val" id="mVal3">+10,0 cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Energia mechaniczna E<sub>m</sub></div>
+          <div class="metric-val" id="mVal4">100%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Drgania tlumione -->
+      <div id="ctrlDamped">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slDampZeta">Stopień tłumienia &zeta; (0 = brak, 1 = krytyczne)</label>
+            <strong id="lblDampZeta">0,08 (słabe tłumienie)</strong>
+          </div>
+          <input type="range" id="slDampZeta" min="0" max="2.00" step="0.02" value="0.08">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slDampF0">Częstotliwość własna f<sub>0</sub> (bez oporu)</label>
+            <strong id="lblDampF0">0,80 Hz (T<sub>0</sub> = 1,25 s)</strong>
+          </div>
+          <input type="range" id="slDampF0" min="0.30" max="1.60" step="0.05" value="0.80">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Drgania wymuszone i rezonans -->
+      <div id="ctrlForced" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slForcFw">Częstotliwość siły wymuszającej f<sub>w</sub></label>
+            <strong id="lblForcFw">1,00 Hz (f<sub>w</sub> / f<sub>0</sub> = 1,00)</strong>
+          </div>
+          <input type="range" id="slForcFw" min="0.20" max="2.20" step="0.02" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slForcF0">Częstotliwość własna układu f<sub>0</sub></label>
+            <strong id="lblForcF0">1,00 Hz</strong>
+          </div>
+          <input type="range" id="slForcF0" min="0.50" max="1.50" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slForcZeta">Tłumienie w układzie &zeta;</label>
+            <strong id="lblForcZeta">0,10 (ostry pik rezonansu)</strong>
+          </div>
+          <input type="range" id="slForcZeta" min="0.05" max="0.60" step="0.01" value="0.10">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Samochod na plytach betonowych (Zad. 8) -->
+      <div id="ctrlCar" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarV">Prędkość samochodu v</label>
+            <strong id="lblCarV">53,5 km/h (14,9 m/s)</strong>
+          </div>
+          <input type="range" id="slCarV" min="15" max="115" step="0.5" value="53.5">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarPas">Masa pasażerów m (auto M = 1000 kg)</label>
+            <strong id="lblCarPas">320 kg (m<sub>c</sub> = 1320 kg)</strong>
+          </div>
+          <input type="range" id="slCarPas" min="0" max="500" step="20" value="320">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarD">Odstęp między szczelinami płyt d</label>
+            <strong id="lblCarD">12,0 m</strong>
+          </div>
+          <input type="range" id="slCarD" min="6" max="20" step="1" value="12">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarZeta">Stan amortyzatorów (tłumienie &zeta;)</label>
+            <strong id="lblCarZeta">0,14 (zużyte — wyraźny rezonans)</strong>
+          </div>
+          <input type="range" id="slCarZeta" min="0.08" max="0.55" step="0.02" value="0.14">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Zanik wychylenia x(t), rozpraszanie energii E_m(t) oraz spirala fazowa v(x)</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">x(t) [cm]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; z obwiednią A₀e^(−βt)</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">Energia E<sub>m</sub>(t) i ciepło Q(t)</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; [% E₀]</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Portret fazowy v(x)</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; spirala dążąca do (0,0)</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slDampZeta = document.getElementById("slDampZeta");
+  const slDampF0 = document.getElementById("slDampF0");
+
+  const slForcFw = document.getElementById("slForcFw");
+  const slForcF0 = document.getElementById("slForcF0");
+  const slForcZeta = document.getElementById("slForcZeta");
+
+  const slCarV = document.getElementById("slCarV");
+  const slCarPas = document.getElementById("slCarPas");
+  const slCarD = document.getElementById("slCarD");
+  const slCarZeta = document.getElementById("slCarZeta");
+
+  const chkVectors = document.getElementById("chkVectors");
+  const chkEnvelope = document.getElementById("chkEnvelope");
+  const chkCurves = document.getElementById("chkCurves");
+
+  // Stale zawieszenia z Zadania 8 (M = 1000 kg, k = 80 000 N/m wyznaczone z x0 = 4 cm dla 320 kg)
+  const CAR_M0 = 1000.0;
+  const CAR_K = 80000.0;
+
+  // Stan symulacji
+  const state = {
+    mode: "damped", // "damped" | "forced" | "car"
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+
+    // Tryb 1: Drgania tlumione (swobodne, start z x0 = +10 cm)
+    dampZeta: 0.08,
+    dampF0: 0.80,
+    dampX: 1.0,
+    dampV: 0.0,
+    dampHist: [],
+
+    // Tryb 2: Drgania wymuszone i rezonans
+    forcFw: 1.00,
+    forcF0: 1.00,
+    forcZeta: 0.10,
+    forcX: 0.0,
+    forcV: 0.0,
+    forcHist: [],
+
+    // Tryb 3: Samochod na plytach betonowych (Zad. 8)
+    carV_kmh: 53.5,
+    carPasM: 320,
+    carD: 12.0,
+    carZeta: 0.14,
+    carY: 0.0,
+    carVy: 0.0,
+    carRoadS: 0.0,
+    carHist: []
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dla trzech trybow (w tym Zad. 8)
+  const modePresets = {
+    damped: [
+      { label: "Słabe tłumienie (ζ = 0,08)", apply: () => { state.dampZeta = 0.08; state.dampF0 = 0.80; resetSimState(); } },
+      { label: "Brak oporu (ζ = 0 — wieczne drgania)", apply: () => { state.dampZeta = 0.00; state.dampF0 = 0.80; resetSimState(); } },
+      { label: "Tłumienie krytyczne (ζ = 1,00 — amortyzator)", apply: () => { state.dampZeta = 1.00; state.dampF0 = 0.80; resetSimState(); } },
+      { label: "Przetłumienie (ζ = 1,80 — gęsty olej)", apply: () => { state.dampZeta = 1.80; state.dampF0 = 0.80; resetSimState(); } }
+    ],
+    forced: [
+      { label: "REZONANS! (f_w = f₀ = 1,00 Hz, ζ = 0,10)", apply: () => { state.forcF0 = 1.00; state.forcFw = 1.00; state.forcZeta = 0.10; resetSimState(); } },
+      { label: "Poniżej rezonansu (f_w = 0,50 Hz — w fazie)", apply: () => { state.forcF0 = 1.00; state.forcFw = 0.50; state.forcZeta = 0.10; resetSimState(); } },
+      { label: "Powyżej rezonansu (f_w = 1,70 Hz — przeciwfaza)", apply: () => { state.forcF0 = 1.00; state.forcFw = 1.70; state.forcZeta = 0.10; resetSimState(); } },
+      { label: "Silne tłumienie (ζ = 0,45 — brak groźnego piku)", apply: () => { state.forcF0 = 1.00; state.forcFw = 1.00; state.forcZeta = 0.45; resetSimState(); } }
+    ],
+    car: [
+      { label: "Zad. 8: REZONANS (53,5 km/h, 4 pasażerów)", apply: () => { state.carV_kmh = 53.5; state.carPasM = 320; state.carD = 12; state.carZeta = 0.14; resetSimState(); } },
+      { label: "Wolna jazda (25 km/h — bezpiecznie)", apply: () => { state.carV_kmh = 25.0; state.carPasM = 320; state.carD = 12; state.carZeta = 0.14; resetSimState(); } },
+      { label: "Szybka jazda (95 km/h — za rezonansem)", apply: () => { state.carV_kmh = 95.0; state.carPasM = 320; state.carD = 12; state.carZeta = 0.14; resetSimState(); } },
+      { label: "Puste auto (0 pasażerów → v_rez = 61,5 km/h!)", apply: () => { state.carV_kmh = 61.5; state.carPasM = 0; state.carD = 12; state.carZeta = 0.14; resetSimState(); } },
+      { label: "Sprawne amortyzatory (ζ = 0,45 przy 53,5 km/h)", apply: () => { state.carV_kmh = 53.5; state.carPasM = 320; state.carD = 12; state.carZeta = 0.45; resetSimState(); } }
+    ]
+  };
+
+  // Wzmocnienie amplitudy i opoznienie fazowe w stanie ustalonym drgan wymuszonych
+  function forcedSteady(r, zeta) {
+    const d1 = 1 - r * r;
+    const d2 = 2 * zeta * r;
+    const gain = 1.0 / Math.sqrt(d1 * d1 + d2 * d2);
+    const phaseLagRad = Math.atan2(d2, d1);
+    return { gain, phaseLagRad, phaseLagDeg: (phaseLagRad * 180) / Math.PI };
+  }
+
+  // Parametry samochodu z Zadania 8
+  function calcCarParams() {
+    const mc = CAR_M0 + state.carPasM;
+    const omega0 = Math.sqrt(CAR_K / mc);
+    const T0 = (2 * Math.PI) / omega0;
+    const f0 = 1.0 / T0;
+    const v_ms = state.carV_kmh / 3.6;
+    const fw = v_ms / state.carD;
+    const vRez_ms = state.carD / T0;
+    const vRez_kmh = vRez_ms * 3.6;
+    const r = fw / f0;
+    const steady = forcedSteady(r, state.carZeta);
+    const baseBumpCm = 1.8;
+    const ampCm = baseBumpCm * steady.gain;
+    return { mc, omega0, T0, f0, v_ms, fw, vRez_ms, vRez_kmh, r, steady, baseBumpCm, ampCm };
+  }
+
+  function resetSimState() {
+    state.time = 0;
+    state.dampX = 1.0;
+    state.dampV = 0.0;
+    state.dampHist = [{ t: 0, x: 10.0, v: 0.0, em: 100.0 }];
+
+    state.forcX = 0.0;
+    state.forcV = 0.0;
+    state.forcHist = [{ t: 0, x: 0.0, fw: 1.0 }];
+
+    state.carY = 0.0;
+    state.carVy = 0.0;
+    state.carRoadS = 0.0;
+    state.carHist = [{ t: 0, y: 0.0 }];
+  }
+
+  // Krok RK4 dla rownania x'' + 2*zeta*w0*x' + w0^2*x = driveFn(t)
+  function rk4OscStep(x, v, w0, zeta, driveFn, t, dt) {
+    const acc = (xx, vv, tt) => driveFn(tt) - 2 * zeta * w0 * vv - w0 * w0 * xx;
+    const k1x = v;
+    const k1v = acc(x, v, t);
+    const k2x = v + 0.5 * dt * k1v;
+    const k2v = acc(x + 0.5 * dt * k1x, v + 0.5 * dt * k1v, t + 0.5 * dt);
+    const k3x = v + 0.5 * dt * k2v;
+    const k3v = acc(x + 0.5 * dt * k2x, v + 0.5 * dt * k2v, t + 0.5 * dt);
+    const k4x = v + dt * k3v;
+    const k4v = acc(x + dt * k3x, v + dt * k3v, t + dt);
+
+    return {
+      x: x + (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x),
+      v: v + (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v)
+    };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 14, (y1 + y2) * 0.5 + ny * 14);
+    }
+    ctx.restore();
+  }
+
+  // Rysowanie poziomej sprezyny i tlumika (amortyzatora)
+  function drawSpringAndDamper(x1, x2, y, showDamper, damperOpacity = 1) {
+    const lead = 12;
+    const span = Math.max(18, x2 - x1 - 2 * lead);
+    const sy = showDamper ? y - 11 : y;
+
+    ctx.save();
+    ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.3; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, sy); ctx.lineTo(x1 + lead, sy);
+    for (let i = 0; i < 11; i++) {
+      ctx.lineTo(x1 + lead + ((i + 0.25) / 11) * span, sy - 7);
+      ctx.lineTo(x1 + lead + ((i + 0.75) / 11) * span, sy + 7);
+    }
+    ctx.lineTo(x2 - lead, sy); ctx.lineTo(x2, sy);
+    ctx.stroke();
+
+    if (showDamper) {
+      const dy = y + 12;
+      ctx.globalAlpha = Math.max(0.2, damperOpacity);
+      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.0;
+      const cylX = x1 + (x2 - x1) * 0.35;
+      const cylW = 36;
+      ctx.beginPath();
+      ctx.moveTo(x1, dy); ctx.lineTo(cylX, dy);
+      ctx.moveTo(cylX, dy - 7); ctx.lineTo(cylX + cylW, dy - 7);
+      ctx.moveTo(cylX, dy + 7); ctx.lineTo(cylX + cylW, dy + 7);
+      ctx.moveTo(cylX, dy - 7); ctx.lineTo(cylX, dy + 7);
+      ctx.stroke();
+      const pistX = Math.max(cylX + 6, Math.min(cylX + cylW - 4, (cylX + x2) * 0.5 - 12));
+      ctx.beginPath();
+      ctx.moveTo(pistX, dy - 5); ctx.lineTo(pistX, dy + 5);
+      ctx.moveTo(pistX, dy); ctx.lineTo(x2, dy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Drgania tlumione (klocek ze sprezyna i tlumikiem)
+  function renderDampedScene(w, h) {
+    const cx = w * 0.56;
+    const ampPx = Math.min(w * 0.28, 175);
+    const wallX = Math.max(46, cx - ampPx - 96);
+    const trackY = h * 0.54;
+    const bx = cx + state.dampX * ampPx;
+    const bw = 54, bh = 44;
+
+    ctx.save();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(wallX - 10, trackY - 34, 10, 68);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(wallX, trackY - 34); ctx.lineTo(wallX, trackY + bh * 0.5 + 2);
+    ctx.lineTo(cx + ampPx + 42, trackY + bh * 0.5 + 2);
+    ctx.stroke();
+
+    [[-1, "−A₀"], [0, "0"], [1, "+A₀"]].forEach(([u, txt]) => {
+      const tx = cx + u * ampPx;
+      ctx.strokeStyle = u === 0 ? "#0f766e" : "#94a3b8"; ctx.lineWidth = u === 0 ? 1.8 : 1.2;
+      ctx.beginPath(); ctx.moveTo(tx, trackY + bh * 0.5 - 2); ctx.lineTo(tx, trackY + bh * 0.5 + 10); ctx.stroke();
+      ctx.fillStyle = "#64748b"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(txt, tx, trackY + bh * 0.5 + 22);
+    });
+
+    drawSpringAndDamper(wallX, bx - bw * 0.5, trackY, state.dampZeta > 0.005, 0.35 + Math.min(0.65, state.dampZeta * 0.6));
+
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(bx - bw * 0.5, trackY - bh * 0.5, bw, bh, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("m", bx, trackY);
+
+    if (chkVectors.checked) {
+      const w0 = 2 * Math.PI * state.dampF0;
+      const vNorm = state.dampV / Math.max(0.1, w0);
+      if (Math.abs(vNorm) > 0.03) {
+        drawArrow(bx, trackY - bh * 0.5 - 12, bx + vNorm * 72, trackY - bh * 0.5 - 12, "#15803d", "v", -1, 2.5);
+      }
+      const fOpNorm = -2 * state.dampZeta * vNorm;
+      if (Math.abs(fOpNorm) > 0.03) {
+        const lenF = Math.max(-84, Math.min(84, fOpNorm * 56));
+        drawArrow(bx, trackY + bh * 0.5 + 14, bx + lenF, trackY + bh * 0.5 + 14, "#d97706", "F_op = −bv", 1, 2.5);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Drgania wymuszone i rezonans
+  function renderForcedScene(w, h) {
+    const cx = w * 0.56;
+    const maxVisPx = Math.min(w * 0.28, 170);
+    const wallX = Math.max(46, cx - maxVisPx - 86);
+    const trackY = h * 0.55;
+    const bw = 54, bh = 44;
+
+    const pxPerUnit = maxVisPx / 5.2;
+    const xClamped = Math.max(-5.1, Math.min(5.1, state.forcX));
+    const bx = cx + xClamped * pxPerUnit;
+
+    const ww = 2 * Math.PI * state.forcFw;
+    const fwNorm = Math.cos(ww * state.time);
+    const w0 = 2 * Math.PI * state.forcF0;
+    const vNorm = state.forcV / Math.max(0.5, w0 * 2.5);
+    const powerSign = fwNorm * state.forcV;
+
+    ctx.save();
+    // Pasek chwilowego znaku mocy P = F_w * v
+    const pBarW = Math.min(280, w * 0.52);
+    const pBarX = w - pBarW - 14;
+    ctx.fillStyle = powerSign >= 0 ? "#f0fdf4" : "#fef2f2";
+    ctx.strokeStyle = powerSign >= 0 ? "#86efac" : "#fca5a5";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(pBarX, 12, pBarW, 28, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = powerSign >= 0 ? "#166534" : "#991b1b";
+    ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(
+      powerSign >= 0 ? "Moc P = F_w·v > 0 (siła DOPOMPOWUJE energię!)" : "Moc P = F_w·v < 0 (siła chwilowo hamuje)",
+      pBarX + pBarW * 0.5, 26
+    );
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(wallX - 10, trackY - 34, 10, 68);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(wallX, trackY - 34); ctx.lineTo(wallX, trackY + bh * 0.5 + 2);
+    ctx.lineTo(cx + maxVisPx + 36, trackY + bh * 0.5 + 2);
+    ctx.stroke();
+
+    const steady = forcedSteady(state.forcFw / state.forcF0, state.forcZeta);
+    const aStPx = Math.min(maxVisPx, steady.gain * pxPerUnit);
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.35)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - aStPx, trackY - 36); ctx.lineTo(cx - aStPx, trackY + 34);
+    ctx.moveTo(cx + aStPx, trackY - 36); ctx.lineTo(cx + aStPx, trackY + 34);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx, trackY + bh * 0.5 - 3); ctx.lineTo(cx, trackY + bh * 0.5 + 10); ctx.stroke();
+
+    drawSpringAndDamper(wallX, bx - bw * 0.5, trackY, true, 0.35 + Math.min(0.65, state.forcZeta));
+
+    const inRes = Math.abs(state.forcFw / state.forcF0 - 1) < 0.08 && steady.gain > 2.2;
+    ctx.fillStyle = inRes ? "#fee2e2" : "#dbeafe";
+    ctx.strokeStyle = inRes ? "#dc2626" : "#1d4ed8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(bx - bw * 0.5, trackY - bh * 0.5, bw, bh, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("m", bx, trackY);
+
+    if (chkVectors.checked) {
+      if (Math.abs(fwNorm) > 0.04) {
+        drawArrow(bx, trackY - bh * 0.5 - 12, bx + fwNorm * 68, trackY - bh * 0.5 - 12, "#dc2626", "F_w(t)", -1, 2.7);
+      }
+      if (Math.abs(vNorm) > 0.03) {
+        const vPx = Math.max(-80, Math.min(80, vNorm * 52));
+        drawArrow(bx, trackY + bh * 0.5 + 14, bx + vPx, trackY + bh * 0.5 + 14, "#15803d", "v(t)", 1, 2.5);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Samochod na plytach betonowych ze szczelinami co d metrow (Zad. 8)
+  function renderCarScene(w, h) {
+    const c = calcCarParams();
+    const roadY = h * 0.78;
+    const carCx = w * 0.50;
+    const pxPerMeter = w / 26.0;
+
+    ctx.save();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, w, roadY);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, roadY, w, h - roadY);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, roadY); ctx.lineTo(w, roadY); ctx.stroke();
+
+    // Szczeliny miedzy plytami betonowymi
+    const firstIdx = Math.floor((state.carRoadS - 14) / state.carD);
+    const lastIdx = Math.ceil((state.carRoadS + 14) / state.carD);
+    let prevX = null;
+    for (let idx = firstIdx; idx <= lastIdx; idx++) {
+      const worldX = idx * state.carD;
+      const sx = carCx + (worldX - state.carRoadS) * pxPerMeter;
+      if (sx < -20 || sx > w + 20) continue;
+
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(sx - 3, roadY - 2, 6, 10);
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(sx, roadY - 5); ctx.lineTo(sx, roadY + 12); ctx.stroke();
+
+      if (prevX !== null && sx - prevX > 48 && sx < w - 30 && prevX > 30) {
+        const mx = (prevX + sx) * 0.5;
+        ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(prevX + 6, roadY + 24); ctx.lineTo(sx - 6, roadY + 24); ctx.stroke();
+        ctx.fillStyle = "#475569"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(`płyta d = ${fmt(state.carD, 0)} m`, mx, roadY + 38);
+      }
+      prevX = sx;
+    }
+
+    const wheelR = 20;
+    const wheelBase = 112;
+    const w1x = carCx - wheelBase * 0.5;
+    const w2x = carCx + wheelBase * 0.5;
+    const wheelY = roadY - wheelR;
+
+    const bouncePx = Math.max(-44, Math.min(34, -state.carY * 5.2));
+    const bodyBaseY = wheelY - 38 + bouncePx;
+    const bodyW = 196, bodyH = 44;
+
+    // Sprezyny zawieszenia
+    const drawSusp = (wx) => {
+      ctx.strokeStyle = Math.abs(state.carY) > 4.5 ? "#dc2626" : "#0f766e";
+      ctx.lineWidth = 2.4;
+      const y1 = bodyBaseY + 2, y2 = wheelY - 4;
+      const coils = 5, span = Math.max(10, y2 - y1);
+      ctx.beginPath(); ctx.moveTo(wx, y1);
+      for (let i = 0; i < coils; i++) {
+        ctx.lineTo(wx - 7, y1 + ((i + 0.25) / coils) * span);
+        ctx.lineTo(wx + 7, y1 + ((i + 0.75) / coils) * span);
+      }
+      ctx.lineTo(wx, y2); ctx.stroke();
+    };
+    drawSusp(w1x);
+    drawSusp(w2x);
+
+    // Nadwozie samochodu
+    const isRes = Math.abs(c.r - 1.0) < 0.09 && c.ampCm > 4.5;
+    ctx.fillStyle = isRes ? "#fee2e2" : "#dbeafe";
+    ctx.strokeStyle = isRes ? "#dc2626" : "#1d4ed8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(carCx - bodyW * 0.5, bodyBaseY - bodyH, bodyW, bodyH, 10); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(carCx - 58, bodyBaseY - bodyH);
+    ctx.lineTo(carCx - 36, bodyBaseY - bodyH - 34);
+    ctx.lineTo(carCx + 38, bodyBaseY - bodyH - 34);
+    ctx.lineTo(carCx + 66, bodyBaseY - bodyH);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Pasazerowie w kabinie
+    const nPas = Math.round(state.carPasM / 80);
+    ctx.fillStyle = "#334155";
+    for (let i = 0; i < Math.min(5, nPas); i++) {
+      const px = carCx - 30 + i * 16;
+      ctx.beginPath(); ctx.arc(px, bodyBaseY - bodyH - 18, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`m_c = ${c.mc} kg  |  v = ${fmt(state.carV_kmh, 1)} km/h`, carCx, bodyBaseY - bodyH * 0.5);
+
+    // Kola z obracajacymi sie szprychami
+    const wheelAng = (state.carRoadS / 0.35) % (2 * Math.PI);
+    [w1x, w2x].forEach((wx) => {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath(); ctx.arc(wx, wheelY, wheelR * 0.52, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+      for (let s = 0; s < 3; s++) {
+        const a = wheelAng + (s * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(wx - Math.cos(a) * 9, wheelY - Math.sin(a) * 9);
+        ctx.lineTo(wx + Math.cos(a) * 9, wheelY + Math.sin(a) * 9);
+        ctx.stroke();
+      }
+    });
+
+    if (chkVectors.checked && Math.abs(state.carY) > 0.6) {
+      drawArrow(carCx + bodyW * 0.5 + 16, bodyBaseY - bodyH * 0.5, carCx + bodyW * 0.5 + 16, bodyBaseY - bodyH * 0.5 - state.carY * 4.5, "#dc2626", "y", 1, 2.5);
+    }
+
+    ctx.fillStyle = "#334155"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(`Uderzenia szczelin: f_w = v/d = ${fmt(c.fw, 2)} Hz   |   Własna: f₀ = ${fmt(c.f0, 2)} Hz`, w - 14, 24);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "damped") renderDampedScene(w, h);
+    else if (state.mode === "forced") renderForcedScene(w, h);
+    else renderCarScene(w, h);
+  }
+
+  // Uniwersalny wykres 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 1, series = [], curX = null, vLine = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    gCtx.lineTo(padL + plotW, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    if (xMin < 0 && xMax > 0) {
+      gCtx.moveTo(toX(0), padT); gCtx.lineTo(toX(0), padT + plotH);
+    }
+    gCtx.stroke();
+
+    if (vLine !== null && vLine >= xMin && vLine <= xMax) {
+      gCtx.save();
+      gCtx.strokeStyle = "rgba(220, 38, 38, 0.5)";
+      gCtx.setLineDash([4, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(vLine), padT); gCtx.lineTo(toX(vLine), padT + plotH); gCtx.stroke();
+      gCtx.restore();
+    }
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMin < 0 && yMax > 0 ? 0 : yMid, yDigits), padL - 4, toY(yMin < 0 && yMax > 0 ? 0 : yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.30)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "damped") {
+      const tWin = 10.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const vis = state.dampHist.filter((pt) => pt.t >= tStart);
+      const tLabels = [{ x: tStart, text: `${fmt(tStart, 1)} s`, align: "left" }, { x: tEnd, text: `${fmt(tEnd, 1)} s`, align: "right" }];
+
+      const s1 = [{ color: "#1d4ed8", pts: vis.map((pt) => ({ x: pt.t, y: pt.x })) }];
+      if (chkEnvelope.checked && state.dampZeta > 0 && state.dampZeta < 1.0) {
+        const beta = state.dampZeta * 2 * Math.PI * state.dampF0;
+        const envP = [], envM = [];
+        for (let i = 0; i <= 80; i++) {
+          const tt = tStart + (i / 80) * tWin;
+          const eVal = 10.0 * Math.exp(-beta * tt);
+          envP.push({ x: tt, y: eVal });
+          envM.push({ x: tt, y: -eVal });
+        }
+        s1.unshift({ color: "rgba(220, 38, 38, 0.55)", dashed: true, lw: 1.5, pts: envP });
+        s1.unshift({ color: "rgba(220, 38, 38, 0.55)", dashed: true, lw: 1.5, pts: envM });
+      }
+      drawChart(graph1, gctx1, { xMin: tStart, xMax: tEnd, yMin: -11, yMax: 11, yDigits: 0, xLabels: tLabels, series: s1 });
+
+      drawChart(graph2, gctx2, {
+        xMin: tStart, xMax: tEnd, yMin: 0, yMax: 105, yDigits: 0, xLabels: tLabels,
+        series: [
+          { color: "#0f766e", pts: vis.map((pt) => ({ x: pt.t, y: pt.em })) },
+          { color: "#d97706", dashed: true, pts: vis.map((pt) => ({ x: pt.t, y: 100 - pt.em })) }
+        ]
+      });
+
+      const w0 = 2 * Math.PI * state.dampF0;
+      const vLim = Math.max(10, 10 * w0 * 1.1);
+      const last = state.dampHist[state.dampHist.length - 1];
+      drawChart(graph3, gctx3, {
+        xMin: -11, xMax: 11, yMin: -vLim, yMax: vLim, yDigits: 0,
+        xLabels: [{ x: -10, text: "−A₀", align: "left" }, { x: 0, text: "0", align: "center" }, { x: 10, text: "+A₀", align: "right" }],
+        series: [{ color: "#7e22ce", lw: 1.9, pts: state.dampHist.map((pt) => ({ x: pt.x, y: pt.v })), dot: last ? { x: last.x, y: last.v } : null }]
+      });
+    } else if (state.mode === "forced") {
+      const tWin = 8.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const vis = state.forcHist.filter((pt) => pt.t >= tStart);
+      const maxAmpVis = Math.max(2.5, ...vis.map((pt) => Math.abs(pt.x))) * 1.15;
+      const tLabels = [{ x: tStart, text: `${fmt(tStart, 1)} s`, align: "left" }, { x: tEnd, text: `${fmt(tEnd, 1)} s`, align: "right" }];
+
+      drawChart(graph1, gctx1, {
+        xMin: tStart, xMax: tEnd, yMin: -maxAmpVis, yMax: maxAmpVis, yDigits: 1, xLabels: tLabels,
+        series: [
+          { color: "rgba(220, 38, 38, 0.65)", dashed: true, lw: 1.6, pts: vis.map((pt) => ({ x: pt.t, y: pt.fw * (maxAmpVis * 0.42) })) },
+          { color: "#1d4ed8", pts: vis.map((pt) => ({ x: pt.t, y: pt.x })) }
+        ]
+      });
+
+      const fMaxPlot = 2.25;
+      const makeResCurve = (z) => {
+        const pts = [];
+        for (let i = 0; i <= 110; i++) {
+          const fw = 0.05 + (i / 110) * (fMaxPlot - 0.05);
+          pts.push({ x: fw, y: Math.min(10.5, forcedSteady(fw / state.forcF0, z).gain) });
+        }
+        return pts;
+      };
+      const curSt = forcedSteady(state.forcFw / state.forcF0, state.forcZeta);
+      const yMaxRes = Math.min(10.5, Math.max(4.5, forcedSteady(1, state.forcZeta).gain * 1.18));
+      const s2 = [];
+      if (chkCurves.checked) {
+        s2.push({ color: "rgba(148, 163, 184, 0.7)", dashed: true, lw: 1.4, pts: makeResCurve(0.35) });
+        s2.push({ color: "rgba(148, 163, 184, 0.7)", dashed: true, lw: 1.4, pts: makeResCurve(0.08) });
+      }
+      s2.push({ color: "#0f766e", lw: 2.5, pts: makeResCurve(state.forcZeta), dot: { x: state.forcFw, y: Math.min(yMaxRes, curSt.gain) } });
+
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: fMaxPlot, yMin: 0, yMax: yMaxRes, yDigits: 1, curX: state.forcFw, vLine: state.forcF0,
+        xLabels: [{ x: 0, text: "0 Hz", align: "left" }, { x: state.forcF0, text: "f₀", align: "center" }, { x: fMaxPlot, text: "2,25 Hz", align: "right" }],
+        series: s2
+      });
+
+      const ptsPh = [];
+      for (let i = 0; i <= 110; i++) {
+        const fw = 0.05 + (i / 110) * (fMaxPlot - 0.05);
+        ptsPh.push({ x: fw, y: forcedSteady(fw / state.forcF0, state.forcZeta).phaseLagDeg });
+      }
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: fMaxPlot, yMin: 0, yMax: 185, yDigits: 0, curX: state.forcFw, vLine: state.forcF0,
+        xLabels: [{ x: 0, text: "0 Hz", align: "left" }, { x: state.forcF0, text: "f₀ (90°!)", align: "center" }, { x: fMaxPlot, text: "2,25 Hz", align: "right" }],
+        series: [{ color: "#7e22ce", pts: ptsPh, dot: { x: state.forcFw, y: curSt.phaseLagDeg } }]
+      });
+    } else {
+      const c = calcCarParams();
+      const tWin = 6.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const vis = state.carHist.filter((pt) => pt.t >= tStart);
+      const yLim = Math.max(6, c.ampCm * 1.35);
+
+      drawChart(graph1, gctx1, {
+        xMin: tStart, xMax: tEnd, yMin: -yLim, yMax: yLim, yDigits: 1,
+        xLabels: [{ x: tStart, text: `${fmt(tStart, 1)} s`, align: "left" }, { x: tEnd, text: `${fmt(tEnd, 1)} s`, align: "right" }],
+        series: [{ color: "#1d4ed8", pts: vis.map((pt) => ({ x: pt.t, y: pt.y })) }]
+      });
+
+      const vMin = 10, vMax = 120;
+      const ptsA = [];
+      let aMaxCurve = 6;
+      for (let vKmh = vMin; vKmh <= vMax; vKmh += 1) {
+        const fw = (vKmh / 3.6) / state.carD;
+        const aCm = c.baseBumpCm * forcedSteady(fw / c.f0, state.carZeta).gain;
+        if (aCm > aMaxCurve) aMaxCurve = aCm;
+        ptsA.push({ x: vKmh, y: aCm });
+      }
+      const yCap = Math.min(20, aMaxCurve * 1.15);
+      drawChart(graph2, gctx2, {
+        xMin: vMin, xMax: vMax, yMin: 0, yMax: yCap, yDigits: 1, curX: state.carV_kmh, vLine: c.vRez_kmh,
+        xLabels: [{ x: vMin, text: "10 km/h", align: "left" }, { x: Math.min(110, Math.max(25, c.vRez_kmh)), text: `${fmt(c.vRez_kmh, 1)}`, align: "center" }, { x: vMax, text: "120 km/h", align: "right" }],
+        series: [{ color: "#dc2626", pts: ptsA, dot: { x: state.carV_kmh, y: Math.min(yCap, c.ampCm) } }]
+      });
+
+      const fMax = (vMax / 3.6) / state.carD;
+      drawChart(graph3, gctx3, {
+        xMin: vMin, xMax: vMax, yMin: 0, yMax: Math.max(fMax, c.f0 * 1.3) * 1.1, yDigits: 1, curX: state.carV_kmh, vLine: c.vRez_kmh,
+        xLabels: [{ x: vMin, text: "10 km/h", align: "left" }, { x: vMax, text: "120 km/h", align: "right" }],
+        series: [
+          { color: "#0f766e", dashed: true, pts: [{ x: vMin, y: c.f0 }, { x: vMax, y: c.f0 }] },
+          { color: "#7e22ce", pts: [{ x: vMin, y: (vMin / 3.6) / state.carD }, { x: vMax, y: fMax }], dot: { x: state.carV_kmh, y: c.fw } }
+        ]
+      });
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+
+    if (state.mode === "damped") {
+      const w0 = 2 * Math.PI * state.dampF0;
+      const beta = state.dampZeta * w0;
+      const emPct = Math.min(100, (state.dampX * state.dampX + (state.dampV / w0) ** 2) * 100);
+      const regime = state.dampZeta < 0.005 ? "brak tłumienia" : (state.dampZeta < 0.995 ? "słabe tłumienie (oscylacje)" : (state.dampZeta <= 1.015 ? "tłumienie krytyczne!" : "przetłumienie (aperiodyczne)"));
+
+      document.getElementById("lblDampZeta").textContent = `${fmt(state.dampZeta, 2)} (${regime})`;
+      document.getElementById("lblDampF0").textContent = `${fmt(state.dampF0, 2)} Hz (T₀ = ${fmt(1 / state.dampF0, 2)} s)`;
+
+      eqLabel1.textContent = "1. Równanie oscylatora tłumionego (F_op = −b·v)";
+      eqBox1.innerHTML =
+        `x'' + 2&beta;x' + &omega;<sub>0</sub>&sup2;x = 0 &nbsp;|&nbsp; &beta; = &zeta;&omega;<sub>0</sub> = <span class="eq-val">${fmt(beta, 2)} s<sup>&minus;1</sup></span>`;
+
+      eqLabel2.textContent = "2. Reżim tłumienia i zanik energii mechanicznej";
+      eqBox2.innerHTML =
+        `Stan: <strong>${regime}</strong><br>` +
+        `Pozostała energia mechaniczna: E<sub>m</sub> = <span class="eq-val">${fmt(emPct, 1)}% E<sub>0</sub></span> &nbsp;(rozproszono: ${fmt(100 - emPct, 1)}%)`;
+
+      if (state.dampZeta < 0.005) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Oscylator idealny (&zeta; = 0):</strong> brak sił oporu — amplituda i energia mechaniczna pozostają stałe, a portret fazowy v(x) jest zamkniętą elipsą.";
+        pill.className = "status-pill ok";
+        pill.textContent = "Brak tłumienia (ζ = 0): E_m = 100%";
+      } else if (state.dampZeta < 0.995) {
+        note.innerHTML = "<strong>Słabe tłumienie (&zeta; &lt; 1):</strong> układ drga wokół zera, ale siła oporu F<sub>op</sub> = &minus;bv stale zamienia energię w ciepło — amplituda maleje wykładniczo jak A<sub>0</sub>e<sup>&minus;&beta;t</sup>.";
+        pill.className = "status-pill ok";
+        pill.textContent = `Słabe tłumienie (ζ = ${fmt(state.dampZeta, 2)}): E_m = ${fmt(emPct, 0)}%`;
+      } else if (state.dampZeta <= 1.015) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Tłumienie krytyczne (&zeta; = 1):</strong> układ wraca do położenia równowagi <strong>najszybciej jak to możliwe bez przeskakiwania</strong> na drugą stronę — tak projektuje się sprawne amortyzatory i samozamykacze drzwi!";
+        pill.className = "status-pill warn";
+        pill.textContent = "Tłumienie krytyczne (ζ = 1): najszybszy powrót bez drgań";
+      } else {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Przetłumienie (&zeta; &gt; 1):</strong> opór ośrodka jest tak silny, że układ wraca do równowagi bardzo powoli i ślamazarnie (ruch aperiodyczny bez oscylacji).";
+        pill.className = "status-pill alert";
+        pill.textContent = `Przetłumienie (ζ = ${fmt(state.dampZeta, 2)}): powolny powrót`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Częstotliwość f<sub>0</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(state.dampF0, 2)} Hz`;
+      document.getElementById("mLabel2").innerHTML = "Stopień tłumienia &zeta;";
+      document.getElementById("mVal2").textContent = fmt(state.dampZeta, 2);
+      document.getElementById("mLabel3").innerHTML = "Wychylenie x(t)";
+      document.getElementById("mVal3").textContent = `${fmtSigned(state.dampX * 10, 1)} cm`;
+      document.getElementById("mLabel4").innerHTML = "Pozostała energia E<sub>m</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(emPct, 1)}%`;
+
+      document.getElementById("graphsTitle").textContent = "Zanik wychylenia x(t), rozpraszanie energii E_m(t) oraz spirala fazowa v(x)";
+      document.getElementById("gTitle1").innerHTML = "x(t) [cm]";
+      document.getElementById("gSub1").textContent = " — z obwiednią ±A₀e^(−βt)";
+      document.getElementById("gVal1").textContent = `${fmtSigned(state.dampX * 10, 1)} cm`;
+      document.getElementById("gTitle2").innerHTML = "E<sub>m</sub>(t) i ciepło Q(t) [%]";
+      document.getElementById("gSub2").textContent = " — morska E_m, żółta Q";
+      document.getElementById("gVal2").textContent = `${fmt(emPct, 0)}%`;
+      document.getElementById("gTitle3").innerHTML = "Portret fazowy v(x)";
+      document.getElementById("gSub3").textContent = " — spirala do (0, 0)";
+      document.getElementById("gVal3").textContent = `ζ = ${fmt(state.dampZeta, 2)}`;
+    } else if (state.mode === "forced") {
+      const r = state.forcFw / state.forcF0;
+      const st = forcedSteady(r, state.forcZeta);
+      const maxGain = forcedSteady(1, state.forcZeta).gain;
+
+      document.getElementById("lblForcFw").textContent = `${fmt(state.forcFw, 2)} Hz (f_w / f₀ = ${fmt(r, 2)})`;
+      document.getElementById("lblForcF0").textContent = `${fmt(state.forcF0, 2)} Hz`;
+      document.getElementById("lblForcZeta").textContent = `${fmt(state.forcZeta, 2)} (max wzmocnienie ${fmt(maxGain, 1)}×)`;
+
+      eqLabel1.textContent = "1. Stosunek częstotliwości i wzmocnienie amplitudy A / A_stat";
+      eqBox1.innerHTML =
+        `f<sub>w</sub> / f<sub>0</sub> = ${fmt(state.forcFw, 2)} / ${fmt(state.forcF0, 2)} = <span class="eq-val">${fmt(r, 2)}</span><br>` +
+        `Amplituda ustalona: A / A<sub>stat</sub> = <span class="eq-val">${fmt(st.gain, 2)}&times;</span>`;
+
+      eqLabel2.textContent = "2. Przesunięcie fazowe między siłą F_w(t) a wychyleniem x(t)";
+      eqBox2.innerHTML =
+        `&Delta;&phi; = <span class="eq-val">${fmt(st.phaseLagDeg, 1)}&deg;</span> &nbsp;(${Math.abs(r - 1) < 0.08 ? "siła F_w w zgodnej fazie z prędkością v!" : (r < 1 ? "wychylenie nadąża za siłą" : "wychylenie w przeciwfazie do siły")})`;
+
+      if (Math.abs(r - 1) < 0.08) {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>STAN REZONANSU (f<sub>w</sub> &approx; f<sub>0</sub>)!</strong> Przesunięcie fazowe wynosi 90&deg; względem x(t), co oznacza, że siła F<sub>w</sub> ma <strong>zawsze ten sam zwrot co prędkość v(t)</strong> — nieprzerwanie dopompowuje energię do układu!`;
+        pill.className = "status-pill alert";
+        pill.textContent = `REZONANS (f_w ≈ f₀): wzmocnienie ${fmt(st.gain, 1)}×, Δφ ≈ 90°`;
+      } else if (r < 1) {
+        note.className = "callout ok";
+        note.innerHTML =
+          "<strong>Poniżej rezonansu (f<sub>w</sub> &lt; f<sub>0</sub>):</strong> siła zmienia się wolno, więc klocek porusza się niemal w zgodnej fazie z siłą F<sub>w</sub> (&Delta;&phi; &rarr; 0&deg;).";
+        pill.className = "status-pill ok";
+        pill.textContent = `Poniżej rezonansu (f_w/f₀ = ${fmt(r, 2)}): wzmocnienie ${fmt(st.gain, 2)}×`;
+      } else {
+        note.innerHTML =
+          "<strong>Powyżej rezonansu (f<sub>w</sub> &gt; f<sub>0</sub>):</strong> siła drga zbyt szybko dla bezwładności klocka — wychylenie jest w <strong>przeciwfazie</strong> (&Delta;&phi; &rarr; 180&deg;), a amplituda maleje do zera.";
+        pill.className = "status-pill warn";
+        pill.textContent = `Powyżej rezonansu (f_w/f₀ = ${fmt(r, 2)}): wzmocnienie ${fmt(st.gain, 2)}×`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Stosunek f<sub>w</sub> / f<sub>0</sub>";
+      document.getElementById("mVal1").textContent = fmt(r, 2);
+      document.getElementById("mLabel2").innerHTML = "Wzmocnienie A / A<sub>stat</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(st.gain, 2)}×`;
+      document.getElementById("mLabel3").innerHTML = "Opóźnienie fazy &Delta;&phi;";
+      document.getElementById("mVal3").textContent = `${fmt(st.phaseLagDeg, 1)}°`;
+      document.getElementById("mLabel4").innerHTML = "Pik rezonansu (dla &zeta;)";
+      document.getElementById("mVal4").textContent = `${fmt(maxGain, 2)}×`;
+
+      document.getElementById("graphsTitle").textContent = "Narastanie drgań x(t) vs F_w(t), krzywa rezonansowa A(f_w) oraz przesunięcie fazowe Δφ(f_w)";
+      document.getElementById("gTitle1").innerHTML = "x(t) i F<sub>w</sub>(t)";
+      document.getElementById("gSub1").textContent = " — nieb. x(t), czerw. siła F_w(t)";
+      document.getElementById("gVal1").textContent = `x = ${fmtSigned(state.forcX, 2)}`;
+      document.getElementById("gTitle2").innerHTML = "Krzywa rezonansu A(f<sub>w</sub>)";
+      document.getElementById("gSub2").textContent = " — czerw. linia = f₀";
+      document.getElementById("gVal2").textContent = `${fmt(st.gain, 2)}×`;
+      document.getElementById("gTitle3").innerHTML = "Faza &Delta;&phi;(f<sub>w</sub>) [&deg;]";
+      document.getElementById("gSub3").textContent = " — dokładnie 90° przy f_w = f₀";
+      document.getElementById("gVal3").textContent = `${fmt(st.phaseLagDeg, 0)}°`;
+    } else {
+      const c = calcCarParams();
+
+      document.getElementById("lblCarV").textContent = `${fmt(state.carV_kmh, 1)} km/h (${fmt(c.v_ms, 2)} m/s)`;
+      document.getElementById("lblCarPas").textContent = `${state.carPasM} kg (m_c = ${c.mc} kg)`;
+      document.getElementById("lblCarD").textContent = `${fmt(state.carD, 1)} m`;
+      document.getElementById("lblCarZeta").textContent = `${fmt(state.carZeta, 2)} (${state.carZeta < 0.22 ? "zużyte" : "sprawne"})`;
+
+      eqLabel1.textContent = "1. Okres własny zawieszenia (k = 80 000 N/m z Zad. 8)";
+      eqBox1.innerHTML =
+        `T<sub>0</sub> = 2&pi;&radic;(m<sub>c</sub>/k) = 2&pi;&radic;(${c.mc}/80000) = <span class="eq-val">${fmt(c.T0, 3)} s</span> &nbsp;(f<sub>0</sub> = ${fmt(c.f0, 2)} Hz)`;
+
+      eqLabel2.textContent = "2. Warunek rezonansu na szczelinach płyt (d / v = T₀)";
+      eqBox2.innerHTML =
+        `v<sub>rez</sub> = d / T<sub>0</sub> = ${fmt(state.carD, 1)} / ${fmt(c.T0, 3)} = <span class="eq-val">${fmt(c.vRez_ms, 2)} m/s = ${fmt(c.vRez_kmh, 1)} km/h</span><br>` +
+        `Częstotliwość uderzeń kół: f<sub>w</sub> = v / d = <strong>${fmt(c.fw, 2)} Hz</strong>`;
+
+      if (Math.abs(c.r - 1.0) < 0.08) {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>NIEBEZPIECZNY REZONANS ZAWIESZENIA (v &approx; ${fmt(c.vRez_kmh, 1)} km/h)!</strong> Koła trafiają w szczeliny dokładnie co T<sub>0</sub> = ${fmt(c.T0, 3)} s — nadwozie gwałtownie się rozkołysuje (amplituda &approx; ${fmt(c.ampCm, 1)} cm). Zmień prędkość albo zwiększ tłumienie amortyzatorów!`;
+        pill.className = "status-pill alert";
+        pill.textContent = `REZONANS przy ${fmt(state.carV_kmh, 1)} km/h! (amplituda ≈ ${fmt(c.ampCm, 1)} cm)`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Poza rezonansem (v<sub>rez</sub> = ${fmt(c.vRez_kmh, 1)} km/h):</strong> uderzenia szczelin (${fmt(c.fw, 2)} Hz) nie trafiają w częstotliwość własną zawieszenia (${fmt(c.f0, 2)} Hz). Zwróć uwagę, jak zmiana liczby pasażerów przesuwa prędkość rezonansową!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Jazda poza rezonansem (f_w = ${fmt(c.fw, 2)} Hz vs f₀ = ${fmt(c.f0, 2)} Hz)`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Prędkość rezonansu v<sub>rez</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(c.vRez_kmh, 1)} km/h`;
+      document.getElementById("mLabel2").innerHTML = "Okres własny T<sub>0</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(c.T0, 3)} s`;
+      document.getElementById("mLabel3").innerHTML = "Uderzenia f<sub>w</sub> = v/d";
+      document.getElementById("mVal3").textContent = `${fmt(c.fw, 2)} Hz`;
+      document.getElementById("mLabel4").innerHTML = "Amplituda kołysania A";
+      document.getElementById("mVal4").textContent = `${fmt(c.ampCm, 1)} cm`;
+
+      document.getElementById("graphsTitle").textContent = "Drgania nadwozia y(t), krzywa rezonansu A(v) w km/h oraz przecięcie f_w(v) = f₀";
+      document.getElementById("gTitle1").innerHTML = "Kołysanie nadwozia y(t) [cm]";
+      document.getElementById("gSub1").textContent = " — reakcja na szczeliny";
+      document.getElementById("gVal1").textContent = `${fmtSigned(state.carY, 1)} cm`;
+      document.getElementById("gTitle2").innerHTML = "Amplituda A(v) [cm]";
+      document.getElementById("gSub2").textContent = ` — pik w ${fmt(c.vRez_kmh, 1)} km/h`;
+      document.getElementById("gVal2").textContent = `${fmt(c.ampCm, 1)} cm`;
+      document.getElementById("gTitle3").innerHTML = "f<sub>w</sub> = v/d vs f<sub>0</sub> [Hz]";
+      document.getElementById("gSub3").textContent = " — przecięcie daje v_rez";
+      document.getElementById("gVal3").textContent = `${fmt(c.fw, 2)} vs ${fmt(c.f0, 2)} Hz`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isDamp = state.mode === "damped";
+    const isForc = state.mode === "forced";
+    const isCar = state.mode === "car";
+
+    document.getElementById("ctrlDamped").style.display = isDamp ? "block" : "none";
+    document.getElementById("ctrlForced").style.display = isForc ? "block" : "none";
+    document.getElementById("ctrlCar").style.display = isCar ? "block" : "none";
+
+    document.getElementById("wrapChkEnvelope").style.display = isDamp ? "inline-flex" : "none";
+    document.getElementById("wrapChkCurves").style.display = isForc ? "inline-flex" : "none";
+    document.getElementById("legendBar").style.display = isCar ? "none" : "flex";
+
+    const hints = {
+      damped: "Zmieniaj stopień tłumienia ζ: obserwuj zanik drgań przy słabym tłumieniu oraz najszybszy powrót bez oscylacji przy tłumieniu krytycznym (ζ = 1).",
+      forced: "Ustaw f_w = f₀ i obserwuj wektory F_w oraz v — w rezonansie mają stale ten sam zwrot, więc siła wymuszająca nieustannie pompuje energię!",
+      car: "Przesuwaj prędkość samochodu przez 53,5 km/h (Zadanie 8) oraz sprawdzaj, jak zmiana masy pasażerów i sprawność amortyzatorów wpływają na rezonans."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slDampZeta.value = state.dampZeta;
+    slDampF0.value = state.dampF0;
+
+    slForcFw.value = state.forcFw;
+    slForcF0.value = state.forcF0;
+    slForcZeta.value = state.forcZeta;
+
+    slCarV.value = state.carV_kmh;
+    slCarPas.value = state.carPasM;
+    slCarD.value = state.carD;
+    slCarZeta.value = state.carZeta;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  [slDampZeta, slDampF0].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.dampZeta = parseFloat(slDampZeta.value);
+      state.dampF0 = parseFloat(slDampF0.value);
+      resetSimState();
+      refreshAll();
+    });
+  });
+
+  [slForcFw, slForcF0, slForcZeta].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.forcFw = parseFloat(slForcFw.value);
+      state.forcF0 = parseFloat(slForcF0.value);
+      state.forcZeta = parseFloat(slForcZeta.value);
+      refreshAll();
+    });
+  });
+
+  [slCarV, slCarPas, slCarD, slCarZeta].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.carV_kmh = parseFloat(slCarV.value);
+      state.carPasM = parseFloat(slCarPas.value);
+      state.carD = parseFloat(slCarD.value);
+      state.carZeta = parseFloat(slCarZeta.value);
+      refreshAll();
+    });
+  });
+
+  [chkVectors, chkEnvelope, chkCurves].forEach((el) => el.addEventListener("change", refreshAll));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    resetSimState();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Glowna petla calkowania i animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      const sub = 6;
+      const hDt = dt / sub;
+
+      if (state.mode === "damped") {
+        const w0 = 2 * Math.PI * state.dampF0;
+        for (let i = 0; i < sub; i++) {
+          const next = rk4OscStep(state.dampX, state.dampV, w0, state.dampZeta, () => 0, state.time, hDt);
+          state.dampX = next.x;
+          state.dampV = next.v;
+          state.time += hDt;
+        }
+        const em = Math.min(100, (state.dampX * state.dampX + (state.dampV / w0) ** 2) * 100);
+        state.dampHist.push({ t: state.time, x: state.dampX * 10, v: state.dampV * 10, em });
+        if (state.dampHist.length > 650) state.dampHist.shift();
+      } else if (state.mode === "forced") {
+        const w0 = 2 * Math.PI * state.forcF0;
+        const ww = 2 * Math.PI * state.forcFw;
+        const drive = (t) => w0 * w0 * Math.cos(ww * t);
+        for (let i = 0; i < sub; i++) {
+          const next = rk4OscStep(state.forcX, state.forcV, w0, state.forcZeta, drive, state.time, hDt);
+          state.forcX = next.x;
+          state.forcV = next.v;
+          state.time += hDt;
+        }
+        state.forcHist.push({ t: state.time, x: state.forcX, fw: Math.cos(ww * state.time) });
+        if (state.forcHist.length > 520) state.forcHist.shift();
+      } else {
+        const c = calcCarParams();
+        const drive = (t) => {
+          const sAtT = state.carRoadS + c.v_ms * (t - state.time);
+          return c.omega0 * c.omega0 * c.baseBumpCm * Math.cos((2 * Math.PI * sAtT) / state.carD);
+        };
+        for (let i = 0; i < sub; i++) {
+          const next = rk4OscStep(state.carY, state.carVy, c.omega0, state.carZeta, drive, state.time, hDt);
+          state.carY = next.x;
+          state.carVy = next.v;
+          state.carRoadS += c.v_ms * hDt;
+          state.time += hDt;
+        }
+        state.carHist.push({ t: state.time, y: state.carY });
+        if (state.carHist.length > 420) state.carHist.shift();
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.damped[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drgania mechaniczne — Przemiany energii, sprężyna pionowa i zderzenie pocisku</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Pasek bilansu energii pod scena */
+    .energy-wrap {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .energy-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .energy-bar {
+      width: 100%;
+      height: 13px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .eb-ep { background: var(--blue); }
+    .eb-eg { background: var(--amber); }
+    .eb-ek { background: var(--red); }
+
+    .energy-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Drgania mechaniczne: Przemiany energii, pionowa sprężyna i zderzenie pocisku</h1>
+        <p>Parabole E<sub>p</sub>(x) i E<sub>k</sub>(x) (Zad. 6), suma E<sub>p,spr</sub> + E<sub>p,graw</sub> w pionie oraz zderzenie niesprężyste inicjujące drgania (Zad. 7)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu energii drgań">
+      <button type="button" class="mode-btn active" data-mode="parabola">
+        <span class="mode-name">1. Bilans energii i parabole E(x) (Zad. 6)</span>
+        <span class="mode-formula">E<sub>p</sub> = &frac12;kx&sup2;, E<sub>k</sub> = &frac12;mv&sup2; &nbsp;|&nbsp; E<sub>p</sub> = E<sub>k</sub> dla x = &plusmn;A/&radic;2</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="vertE">
+        <span class="mode-name">2. Energia pionowej sprężyny (E<sub>spr</sub> + E<sub>graw</sub>)</span>
+        <span class="mode-formula">&frac12;k(x<sub>0</sub>+x')&sup2; + mg(A&minus;x') = &frac12;k(x')&sup2; + const</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="bullet">
+        <span class="mode-name">3. Zderzenie pocisku z klockiem (Zad. 7)</span>
+        <span class="mode-formula">mv = (M+m)v<sub>max</sub> &rArr; &frac12;(M+m)v<sub>max</sub>&sup2; = &frac12;kA&sup2;</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena i pasek bilansu energii -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">E_c = E_p + E_k = const</div>
+    </div>
+
+    <!-- Pasek bilansu energii -->
+    <div class="energy-wrap">
+      <div class="energy-header">
+        <span id="lblEnergyTitle">Bilans energii mechanicznej oscylatora</span>
+        <span id="lblEnergyTotal">E<sub>c</sub> = 0,250 J</span>
+      </div>
+      <div class="energy-bar">
+        <div class="eb-ep" id="barEp" style="width: 50%;"></div>
+        <div class="eb-eg" id="barEg" style="width: 0%;"></div>
+        <div class="eb-ek" id="barEk" style="width: 50%;"></div>
+      </div>
+      <div class="energy-legend">
+        <span><span class="dot" style="background:var(--blue)"></span><span id="legEpName">E<sub>p</sub> (sprężystości)</span>: <strong id="lblEp">0,125 J</strong></span>
+        <span id="wrapLegEg" style="display:none;"><span class="dot" style="background:var(--amber)"></span>E<sub>p,graw</sub>: <strong id="lblEg">0,000 J</strong></span>
+        <span><span class="dot" style="background:var(--red)"></span>E<sub>k</sub> (kinetyczna): <strong id="lblEk">0,125 J</strong></span>
+      </div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Chwyć myszką klocek i przesuń go do znacznika &plusmn;A/&radic;2 (&plusmn;0,71 A), aby sprawdzić równość E<sub>p</sub> = E<sub>k</sub>, albo do 0,5 A (pułapka: to tylko 25% E<sub>c</sub>!).
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnStep">Krok +T/16</button>
+      <button id="btnReset" class="danger">Resetuj (t = 0)</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkMarks"><input type="checkbox" id="chkMarks" checked> Znaczniki &plusmn;A/&radic;2 oraz &plusmn;0,5A</label>
+      <label><input type="checkbox" id="chkVel" checked> Wektor prędkości v</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Bilans energetyczny na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel1">1. Energia całkowita, potencjalna i kinetyczna</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label" id="eqLabel2">2. Ułamki energii oraz prędkość w punkcie x</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Wychylenie x / A</div>
+          <div class="metric-val" id="mVal1">+0,71 A</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Prędkość |v| / v<sub>max</sub></div>
+          <div class="metric-val" id="mVal2">0,71 v_max</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Udział E<sub>p</sub> / E<sub>c</sub></div>
+          <div class="metric-val" id="mVal3">50,0%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Udział E<sub>k</sub> / E<sub>c</sub></div>
+          <div class="metric-val" id="mVal4">50,0%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1 i 2 (oscylator poziomy / pionowy) -->
+      <div id="ctrlOsc">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slOscM">Masa ciężarka m</label>
+            <strong id="lblOscM">0,50 kg</strong>
+          </div>
+          <input type="range" id="slOscM" min="0.10" max="2.00" step="0.05" value="0.50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slOscK">Współczynnik sprężystości k</label>
+            <strong id="lblOscK">50 N/m</strong>
+          </div>
+          <input type="range" id="slOscK" min="10" max="120" step="5" value="50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slOscA">Amplituda drgań A (E<sub>c</sub> &prop; A&sup2;)</label>
+            <strong id="lblOscA">10,0 cm</strong>
+          </div>
+          <input type="range" id="slOscA" min="2.0" max="15.0" step="0.5" value="10.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Zderzenie pocisku (Zad. 7) -->
+      <div id="ctrlBullet" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBulM">Masa pocisku m</label>
+            <strong id="lblBulM">10 g (0,010 kg)</strong>
+          </div>
+          <input type="range" id="slBulM" min="5" max="40" step="1" value="10">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBulV">Prędkość pocisku v</label>
+            <strong id="lblBulV">400 m/s</strong>
+          </div>
+          <input type="range" id="slBulV" min="100" max="600" step="20" value="400">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBulBlockM">Masa klocka M</label>
+            <strong id="lblBulBlockM">1,99 kg (M+m = 2,00 kg)</strong>
+          </div>
+          <input type="range" id="slBulBlockM" min="0.50" max="3.99" step="0.01" value="1.99">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBulK">Sztywność sprężyny k</label>
+            <strong id="lblBulK">400 N/m</strong>
+          </div>
+          <input type="range" id="slBulK" min="100" max="800" step="20" value="400">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Parabole energetyczne E(x), przebiegi E(t) (okres T/2!) oraz udziały energii</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">E<sub>p</sub>(x), E<sub>k</sub>(x) i E<sub>c</sub> [J]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; przecięcie w x = &plusmn;A/&radic;2</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">E<sub>p</sub>(t) i E<sub>k</sub>(t) [J]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; energia oscyluje 2&times; szybciej (T/2)!</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--red);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Udziały energii [%]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; E<sub>p</sub>/E<sub>c</sub> = (x/A)&sup2;</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const G = 10.0;
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStep = document.getElementById("btnStep");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slOscM = document.getElementById("slOscM");
+  const slOscK = document.getElementById("slOscK");
+  const slOscA = document.getElementById("slOscA");
+
+  const slBulM = document.getElementById("slBulM");
+  const slBulV = document.getElementById("slBulV");
+  const slBulBlockM = document.getElementById("slBulBlockM");
+  const slBulK = document.getElementById("slBulK");
+
+  const chkMarks = document.getElementById("chkMarks");
+  const chkVel = document.getElementById("chkVel");
+
+  // Czas zblizania pocisku przed uderzeniem w Trybie 3 [s animacji]
+  const APPROACH_DUR = 0.75;
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "parabola", // "parabola" | "vertE" | "bullet"
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+
+    // Tryb 1 i 2: oscylator poziomy / pionowy
+    oscM: 0.50,
+    oscK: 50,
+    oscA_cm: 10.0,
+
+    // Tryb 3: zderzenie pocisku z klockiem (Zad. 7)
+    bulM_g: 10,
+    bulV: 400,
+    bulBlockM: 1.99,
+    bulK: 400,
+    bulPhase: "approach", // "approach" | "osc"
+    bulAppT: 0,           // Czas fazy dolotu [0..APPROACH_DUR]
+    impactFlash: 0
+  };
+
+  let draggingMass = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dopasowane do Zad. 6, pionowej sprezyny i Zad. 7
+  const modePresets = {
+    parabola: [
+      { label: "Zad. 6: Zamróź w x = A/√2 (E_p = E_k = 50%!)", apply: () => { state.oscM = 0.50; state.oscK = 50; state.oscA_cm = 10.0; const T = 2 * Math.PI * Math.sqrt(0.50 / 50); state.time = T / 8; state.running = false; } },
+      { label: "Pułapka: x = 0,5 A (E_p = 25%, E_k = 75%!)", apply: () => { state.oscM = 0.50; state.oscK = 50; state.oscA_cm = 10.0; const T = 2 * Math.PI * Math.sqrt(0.50 / 50); state.time = Math.acos(0.5) / Math.sqrt(50 / 0.50); state.running = false; } },
+      { label: "Ruch ciągły (A = 10 cm, E_c = 0,25 J)", apply: () => { state.oscM = 0.50; state.oscK = 50; state.oscA_cm = 10.0; state.time = 0; state.running = true; } },
+      { label: "2× mniejsza amplituda (E_c spada 4×!)", apply: () => { state.oscM = 0.50; state.oscK = 50; state.oscA_cm = 5.0; state.time = 0; state.running = true; } }
+    ],
+    vertE: [
+      { label: "Dane z Zad. 3 (m=0,2 kg, k=50, A=6 cm)", apply: () => { state.oscM = 0.20; state.oscK = 50; state.oscA_cm = 6.0; state.time = 0; state.running = true; } },
+      { label: "Górny punkt (x' = −A: max E_graw, małe E_spr)", apply: () => { state.oscM = 0.20; state.oscK = 50; state.oscA_cm = 6.0; const T = 2 * Math.PI * Math.sqrt(0.20 / 50); state.time = T * 0.5; state.running = false; } },
+      { label: "Dolny punkt (x' = +A: E_graw = 0, max E_spr)", apply: () => { state.oscM = 0.20; state.oscK = 50; state.oscA_cm = 6.0; state.time = 0; state.running = false; } }
+    ],
+    bullet: [
+      { label: "Zad. 7 z notatki (m=10 g, v=400 m/s → A=14,1 cm)", apply: () => { state.bulM_g = 10; state.bulV = 400; state.bulBlockM = 1.99; state.bulK = 400; resetBullet(); } },
+      { label: "2× szybszy pocisk (2× większe A, 4× większe E)", apply: () => { state.bulM_g = 10; state.bulV = 600; state.bulBlockM = 1.99; state.bulK = 400; resetBullet(); } },
+      { label: "Cięższy pocisk m = 40 g (mniejsza strata %)", apply: () => { state.bulM_g = 40; state.bulV = 200; state.bulBlockM = 1.96; state.bulK = 400; resetBullet(); } }
+    ]
+  };
+
+  function resetBullet() {
+    state.time = 0;
+    state.bulPhase = "approach";
+    state.bulAppT = 0;
+    state.impactFlash = 0;
+    state.running = true;
+    btnPlay.textContent = "Pauza";
+  }
+
+  // Obliczenia dla Trybu 1: Oscylator poziomy (Zad. 6)
+  function calcParabola(t = state.time) {
+    const m = state.oscM, k = state.oscK, A = state.oscA_cm * 1e-2;
+    const omega = Math.sqrt(k / m);
+    const T = (2 * Math.PI) / omega;
+    const x = A * Math.cos(omega * t);
+    const v = -A * omega * Math.sin(omega * t);
+    const vmax = A * omega;
+    const Ec = 0.5 * k * A * A;
+    const Ep = 0.5 * k * x * x;
+    const Ek = Ec - Ep;
+    return { m, k, A, omega, T, x, v, vmax, Ec, Ep, Ek };
+  }
+
+  // Obliczenia dla Trybu 2: Pionowa sprezyna (poziom odniesienia h = 0 w dolnym punkcie zwrotnym x' = +A)
+  function calcVertEnergy(t = state.time) {
+    const m = state.oscM, k = state.oscK, A = state.oscA_cm * 1e-2;
+    const omega = Math.sqrt(k / m);
+    const T = (2 * Math.PI) / omega;
+    const x0 = (m * G) / k;
+    const xPrime = A * Math.cos(omega * t); // + w dol
+    const xTotal = x0 + xPrime;
+    const v = -A * omega * Math.sin(omega * t);
+
+    const EpSpr = 0.5 * k * xTotal * xTotal;
+    const EpGraw = m * G * (A - xPrime); // >= 0, maksimum w gornym punkcie x' = -A
+    const Ek = 0.5 * m * v * v;
+    const EpTot = EpSpr + EpGraw;        // = 0.5*k*(x')^2 + E_min
+    const Emin = 0.5 * k * x0 * x0 + m * G * A;
+    const Ec = Emin + 0.5 * k * A * A;
+    const EpEff = 0.5 * k * xPrime * xPrime;
+    const EcEff = 0.5 * k * A * A;
+    return { m, k, A, omega, T, x0, xPrime, xTotal, v, EpSpr, EpGraw, Ek, EpTot, Emin, Ec, EpEff, EcEff };
+  }
+
+  // Obliczenia dla Trybu 3: Zderzenie niesprezyste pocisku z klockiem (Zad. 7)
+  function calcBullet(t = state.time) {
+    const m = state.bulM_g * 1e-3;
+    const M = state.bulBlockM;
+    const v0 = state.bulV;
+    const k = state.bulK;
+    const Mtot = M + m;
+
+    const p0 = m * v0;
+    const vmax = p0 / Mtot;
+    const omega = Math.sqrt(k / Mtot);
+    const T = (2 * Math.PI) / omega;
+    const A = vmax / omega;
+    const amax = (k * A) / Mtot;
+
+    const EkBullet = 0.5 * m * v0 * v0;
+    const EcOsc = 0.5 * Mtot * vmax * vmax;
+    const Qloss = EkBullet - EcOsc;
+    const lossPct = (Qloss / Math.max(1e-9, EkBullet)) * 100;
+
+    let x = 0, v = 0, Ep = 0, Ek = 0;
+    if (state.bulPhase === "osc") {
+      // Po wbiciu w x = 0 z predkoscia +vmax => x(t) = +A * sin(omega * t)
+      x = A * Math.sin(omega * t);
+      v = vmax * Math.cos(omega * t);
+      Ep = 0.5 * k * x * x;
+      Ek = EcOsc - Ep;
+    }
+    return { m, M, Mtot, v0, k, p0, vmax, omega, T, A, amax, EkBullet, EcOsc, Qloss, lossPct, x, v, Ep, Ek };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 14, (y1 + y2) * 0.5 + ny * 14);
+    }
+    ctx.restore();
+  }
+
+  // Sprezyna pozioma
+  function drawHorizSpring(x1, x2, y, coils = 12, amp = 9, color = "#475569") {
+    const lead = 12;
+    const span = Math.max(18, x2 - x1 - 2 * lead);
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y); ctx.lineTo(x1 + lead, y);
+    for (let i = 0; i < coils; i++) {
+      ctx.lineTo(x1 + lead + ((i + 0.25) / coils) * span, y - amp);
+      ctx.lineTo(x1 + lead + ((i + 0.75) / coils) * span, y + amp);
+    }
+    ctx.lineTo(x2 - lead, y); ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sprezyna pionowa
+  function drawVertSpring(x, y1, y2, coils = 12, amp = 10, color = "#475569") {
+    const lead = 10;
+    const span = Math.max(14, y2 - y1 - 2 * lead);
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y1); ctx.lineTo(x, y1 + lead);
+    for (let i = 0; i < coils; i++) {
+      ctx.lineTo(x - amp, y1 + lead + ((i + 0.25) / coils) * span);
+      ctx.lineTo(x + amp, y1 + lead + ((i + 0.75) / coils) * span);
+    }
+    ctx.lineTo(x, y2 - lead); ctx.lineTo(x, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Geometria Trybu 1
+  function getParabolaGeom(w, h) {
+    const cx = w * 0.56;
+    const ampPx = Math.min(w * 0.28, 175) * (0.45 + 0.55 * (state.oscA_cm / 15));
+    const wallX = Math.max(46, cx - Math.min(w * 0.28, 175) - 94);
+    const trackY = h * 0.62;
+    return { cx, ampPx, wallX, trackY };
+  }
+
+  // Render Trybu 1: Oscylator poziomy z kolumnami energii i znacznikami A/sqrt(2) (Zad. 6)
+  function renderParabolaScene(w, h) {
+    const p = calcParabola();
+    const g = getParabolaGeom(w, h);
+    const bx = g.cx + (p.x / p.A) * g.ampPx;
+    const bw = 50, bh = 40;
+
+    ctx.save();
+    // Pasek pionowych slupkow Ep / Ek po lewej u gory (szybki odczyt relacji)
+    const boxX = 18, boxY = 44, boxW = 152, boxH = 88;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 8); ctx.fill(); ctx.stroke();
+
+    const bBase = boxY + boxH - 18;
+    const bMaxH = 52;
+    const epH = (p.Ep / Math.max(1e-9, p.Ec)) * bMaxH;
+    const ekH = (p.Ek / Math.max(1e-9, p.Ec)) * bMaxH;
+
+    // Slupki Ep, Ek, Ec
+    [[boxX + 18, epH, "#1d4ed8", "E_p"], [boxX + 62, ekH, "#dc2626", "E_k"], [boxX + 106, bMaxH, "#0f766e", "E_c"]].forEach(([x0, bhVal, col, lbl]) => {
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x0, bBase - bMaxH, 28, bMaxH);
+      ctx.fillStyle = col; ctx.fillRect(x0, bBase - bhVal, 28, bhVal);
+      ctx.fillStyle = "#334155"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(lbl, x0 + 14, bBase + 11);
+    });
+
+    // Sciana i podloze
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(g.wallX - 10, g.trackY - 32, 10, 64);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(g.wallX, g.trackY - 32); ctx.lineTo(g.wallX, g.trackY + bh * 0.5 + 2);
+    ctx.lineTo(g.cx + g.ampPx + 48, g.trackY + bh * 0.5 + 2);
+    ctx.stroke();
+
+    // Znaczniki -A, 0, +A oraz opcjonalne +/- A/sqrt(2) i +/- 0.5A
+    const marks = [[-1, "−A", "#475569"], [0, "0", "#0f766e"], [1, "+A", "#475569"]];
+    if (chkMarks.checked) {
+      marks.push([-Math.SQRT1_2, "−A/√2", "#7e22ce"], [Math.SQRT1_2, "+A/√2", "#7e22ce"]);
+      marks.push([-0.5, "−½A", "#94a3b8"], [0.5, "+½A", "#94a3b8"]);
+    }
+    marks.forEach(([u, txt, col]) => {
+      const tx = g.cx + u * g.ampPx;
+      const isSpecial = Math.abs(Math.abs(u) - Math.SQRT1_2) < 0.01;
+      ctx.strokeStyle = col; ctx.lineWidth = isSpecial ? 1.8 : 1.2;
+      if (isSpecial) ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(tx, isSpecial ? g.trackY - 38 : g.trackY + bh * 0.5 - 3);
+      ctx.lineTo(tx, g.trackY + bh * 0.5 + (isSpecial ? 14 : 9));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.font = isSpecial ? "bold 10.5px sans-serif" : "10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(txt, tx, g.trackY + bh * 0.5 + (isSpecial ? 28 : 20));
+    });
+
+    // Sprezyna i klocek
+    drawHorizSpring(g.wallX, bx - bw * 0.5, g.trackY, 12, 9, "#475569");
+
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(bx - bw * 0.5, g.trackY - bh * 0.5, bw, bh, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(p.m, 2)} kg`, bx, g.trackY);
+
+    if (chkVel.checked && Math.abs(p.v) > 0.04 * p.vmax) {
+      const vLen = (p.v / p.vmax) * 74;
+      drawArrow(bx, g.trackY - bh * 0.5 - 12, bx + vLen, g.trackY - bh * 0.5 - 12, "#dc2626", `v = ${fmtSigned(p.v, 2)} m/s`, -1, 2.6);
+    }
+    ctx.restore();
+  }
+
+  // Geometria Trybu 2 (pionowa sprezyna + trzy slupki energii obok)
+  function getVertEGeom(w, h) {
+    const v = calcVertEnergy();
+    const ceilY = 36;
+    const l0Px = Math.max(76, h * 0.24);
+    const maxDownCm = Math.max(12, (v.x0 + v.A) * 100 + 2);
+    const maxUpCm = Math.max(3.5, (v.A - v.x0) * 100 + 2);
+    const pxPerCm = Math.min(13, Math.max(4.5, Math.min((h - ceilY - l0Px - 44) / maxDownCm, (l0Px - 28) / maxUpCm)));
+    const yL0 = ceilY + l0Px;
+    const yEq = yL0 + v.x0 * 100 * pxPerCm;
+    const yBot = yEq + v.A * 100 * pxPerCm;
+    const yMass = yEq + v.xPrime * 100 * pxPerCm;
+    const springX = w * 0.28;
+    return { ceilY, yL0, yEq, yBot, yMass, pxPerCm, springX };
+  }
+
+  // Render Trybu 2: Energia pionowej sprezyny (E_spr + E_graw = czysta parabola + const)
+  function renderVertEnergyScene(w, h) {
+    const v = calcVertEnergy();
+    const g = getVertEGeom(w, h);
+
+    ctx.save();
+    // Sufit
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(g.springX - 65, g.ceilY - 12, 130, 12);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(g.springX - 65, g.ceilY); ctx.lineTo(g.springX + 65, g.ceilY); ctx.stroke();
+
+    // Poziomy odniesienia: l0, rownowaga x'=0 oraz h=0 (dolny punkt zwrotny)
+    const xL = g.springX - 78, xR = g.springX + 86;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "rgba(29, 78, 216, 0.45)"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(xL, g.yL0); ctx.lineTo(xR, g.yL0); ctx.stroke();
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.55)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xL, g.yEq); ctx.lineTo(xR, g.yEq); ctx.stroke();
+    ctx.strokeStyle = "rgba(217, 119, 6, 0.55)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(xL, g.yBot); ctx.lineTo(xR, g.yBot); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = "bold 9.5px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#1d4ed8"; ctx.fillText("l₀ (E_spr=0)", xL - 4, g.yL0);
+    ctx.fillStyle = "#0f766e"; ctx.fillText("x' = 0", xL - 4, g.yEq);
+    ctx.fillStyle = "#d97706"; ctx.fillText("h = 0", xL - 4, g.yBot);
+
+    const compressed = v.xTotal < -1e-5;
+    drawVertSpring(g.springX, g.ceilY, g.yMass - 17, 12, 11, compressed ? "#dc2626" : "#0f766e");
+
+    ctx.fillStyle = compressed ? "#fee2e2" : "#e6f4f1";
+    ctx.strokeStyle = compressed ? "#dc2626" : "#0f766e";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(g.springX - 23, g.yMass - 17, 46, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(v.m, 2)} kg`, g.springX, g.yMass);
+
+    if (chkVel.checked && Math.abs(v.v) > 0.04 * v.A * v.omega) {
+      const vLen = (v.v / (v.A * v.omega)) * 56;
+      drawArrow(g.springX + 34, g.yMass, g.springX + 34, g.yMass + vLen, "#dc2626", "v", 1, 2.4);
+    }
+
+    // Prawa polowa sceny: 4 zsynchronizowane slupki energii (E_spr, E_graw, E_k oraz suma E_c = const)
+    const pX = w * 0.50, pY = 44, pW = w * 0.45, pH = h - 72;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pX, pY, pW, pH, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("ROZKŁAD ENERGII W PIONIE (h = 0 na dole)", pX + pW * 0.5, pY + 20);
+
+    const baseLineY = pY + pH - 36;
+    const maxBarH = pH - 80;
+    const scaleE = maxBarH / Math.max(1e-6, v.Ec);
+
+    const bars = [
+      { label: "E_spr", val: v.EpSpr, col: "#1d4ed8" },
+      { label: "E_graw", val: v.EpGraw, col: "#d97706" },
+      { label: "E_k", val: v.Ek, col: "#dc2626" },
+      { label: "Suma E_c", val: v.Ec, col: "#0f766e", stacked: true }
+    ];
+
+    const colSpan = (pW - 24) / bars.length;
+    bars.forEach((b, idx) => {
+      const bx0 = pX + 12 + idx * colSpan + colSpan * 0.18;
+      const bw0 = colSpan * 0.64;
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(bx0, baseLineY - maxBarH, bw0, maxBarH);
+
+      if (b.stacked) {
+        const h1 = v.EpSpr * scaleE;
+        const h2 = v.EpGraw * scaleE;
+        const h3 = v.Ek * scaleE;
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(bx0, baseLineY - h1, bw0, h1);
+        ctx.fillStyle = "#d97706"; ctx.fillRect(bx0, baseLineY - h1 - h2, bw0, h2);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(bx0, baseLineY - h1 - h2 - h3, bw0, h3);
+      } else {
+        const bh0 = b.val * scaleE;
+        ctx.fillStyle = b.col; ctx.fillRect(bx0, baseLineY - bh0, bw0, bh0);
+      }
+
+      ctx.fillStyle = "#1e293b"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(b.label, bx0 + bw0 * 0.5, baseLineY + 13);
+      ctx.fillStyle = "#475569"; ctx.font = "9.5px sans-serif";
+      ctx.fillText(`${fmt(b.val, 3)} J`, bx0 + bw0 * 0.5, baseLineY + 26);
+    });
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Zderzenie pocisku z klockiem na sprezynie (Zad. 7)
+  function renderBulletScene(w, h) {
+    const b = calcBullet();
+    const trackY = h * 0.58;
+    const wallX = w - 42;
+    const eqX = w * 0.44;
+    const ampPx = Math.min(w * 0.24, 138);
+    const bw = 58, bh = 44;
+
+    const blockX = state.bulPhase === "osc" ? eqX + (b.x / Math.max(1e-6, b.A)) * ampPx : eqX;
+
+    ctx.save();
+    // Prawa sciana i podloze bez tarcia
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(wallX, trackY - 36, 12, 72);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(wallX, trackY - 36); ctx.lineTo(wallX, trackY + bh * 0.5 + 2);
+    ctx.lineTo(24, trackY + bh * 0.5 + 2);
+    ctx.stroke();
+
+    // Znaczniki 0 i +A (maksymalne scisniecie po uderzeniu)
+    [[eqX, "x = 0"], [eqX + ampPx, `+A (${fmt(b.A * 100, 1)} cm)`], [eqX - ampPx, "−A"]].forEach(([tx, lbl]) => {
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(tx, trackY + bh * 0.5 - 2); ctx.lineTo(tx, trackY + bh * 0.5 + 10); ctx.stroke();
+      ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(lbl, tx, trackY + bh * 0.5 + 22);
+    });
+
+    // Sprezyna po prawej stronie klocka (sciskana przy ruchu w prawo!)
+    drawHorizSpring(blockX + bw * 0.5, wallX, trackY, 12, 9, "#0f766e");
+
+    // Drewniany klocek
+    ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(blockX - bw * 0.5, trackY - bh * 0.5, bw, bh, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#78350f"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`M = ${fmt(b.M, 2)} kg`, blockX, trackY - 4);
+    ctx.font = "9.5px sans-serif";
+    ctx.fillText(state.bulPhase === "osc" ? "(z pociskiem)" : "(spoczywa)", blockX, trackY + 11);
+
+    // Pocisk przed uderzeniem albo wbity w klocek
+    if (state.bulPhase === "approach") {
+      const u = Math.min(1, state.bulAppT / APPROACH_DUR);
+      const bulX = 36 + u * (eqX - bw * 0.5 - 46);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.roundRect(bulX - 10, trackY - 5, 18, 10, 4); ctx.fill();
+      if (chkVel.checked) {
+        drawArrow(bulX, trackY - 18, bulX + 64, trackY - 18, "#dc2626", `v = ${b.v0} m/s`, -1, 2.5);
+      }
+      ctx.fillStyle = "#1e293b"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`Etap 1: Dolot pocisku (E_k,0 = ${fmt(b.EkBullet, 0)} J, p = ${fmt(b.p0, 2)} kg·m/s)`, w * 0.5, 42);
+    } else {
+      // Wbity pocisk w lewej sciance klocka
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.roundRect(blockX - bw * 0.5 - 3, trackY - 4.5, 14, 9, 3); ctx.fill();
+
+      // Blysk uderzenia i podpis strat cieplnych
+      if (state.impactFlash > 0) {
+        ctx.fillStyle = `rgba(239, 68, 68, ${(state.impactFlash * 0.55).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(blockX - bw * 0.5, trackY, 26 + (1 - state.impactFlash) * 26, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (chkVel.checked && Math.abs(b.v) > 0.04 * b.vmax) {
+        const vLen = (b.v / b.vmax) * 72;
+        drawArrow(blockX, trackY - bh * 0.5 - 12, blockX + vLen, trackY - bh * 0.5 - 12, "#1d4ed8", `v = ${fmtSigned(b.v, 2)} m/s`, -1, 2.5);
+      }
+
+      // Baner podsumowujacy strate energii przy zderzeniu
+      ctx.fillStyle = "#fef2f2"; ctx.strokeStyle = "#fca5a5"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(24, 38, w - 48, 30, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#991b1b"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`Zderzenie niesprężyste: z ${fmt(b.EkBullet, 0)} J pocisku aż ${fmt(b.Qloss, 1)} J (${fmt(b.lossPct, 1)}%) poszło w ciepło → w drgania weszło ${fmt(b.EcOsc, 2)} J!`, w * 0.5, 53);
+    }
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "parabola") renderParabolaScene(w, h);
+    else if (state.mode === "vertE") renderVertEnergyScene(w, h);
+    else renderBulletScene(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 2, series = [], curX = null, vMarks = [] } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    gCtx.lineTo(padL + plotW, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    if (xMin < 0 && xMax > 0) {
+      gCtx.moveTo(toX(0), padT); gCtx.lineTo(toX(0), padT + plotH);
+    }
+    gCtx.stroke();
+
+    // Pionowe znaczniki specjalne (np. +/- A/sqrt(2))
+    vMarks.forEach((xm) => {
+      if (xm < xMin || xm > xMax) return;
+      gCtx.save();
+      gCtx.strokeStyle = "rgba(126, 34, 206, 0.45)";
+      gCtx.setLineDash([4, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(xm), padT); gCtx.lineTo(toX(xm), padT + plotH); gCtx.stroke();
+      gCtx.restore();
+    });
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMin < 0 && yMax > 0 ? 0 : yMid, yDigits), padL - 4, toY(yMin < 0 && yMax > 0 ? 0 : yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy porownawczy
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 70, padR = 58, padT = 16, padB = 16;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.01, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "parabola") {
+      const p = calcParabola();
+      const aCm = state.oscA_cm;
+      const eLim = Math.max(0.05, p.Ec * 1.18);
+
+      // Wykres 1: Parabole Ep(x), Ek(x) i pozioma Ec
+      const ptsEp = [], ptsEk = [];
+      for (let i = 0; i <= 100; i++) {
+        const xm = -p.A + (i / 100) * 2 * p.A;
+        const ep = 0.5 * p.k * xm * xm;
+        ptsEp.push({ x: xm * 100, y: ep });
+        ptsEk.push({ x: xm * 100, y: p.Ec - ep });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: -aCm * 1.1, xMax: aCm * 1.1, yMin: 0, yMax: eLim, yDigits: 2,
+        curX: p.x * 100, vMarks: [-aCm * Math.SQRT1_2, aCm * Math.SQRT1_2],
+        xLabels: [{ x: -aCm, text: "−A", align: "left" }, { x: 0, text: "0", align: "center" }, { x: aCm, text: "+A", align: "right" }],
+        series: [
+          { color: "#0f766e", lw: 1.5, pts: [{ x: -aCm, y: p.Ec }, { x: aCm, y: p.Ec }] },
+          { color: "#1d4ed8", pts: ptsEp, dot: { x: p.x * 100, y: p.Ep } },
+          { color: "#dc2626", dashed: true, pts: ptsEk, dot: { x: p.x * 100, y: p.Ek } }
+        ]
+      });
+
+      // Wykres 2: Przebiegi w czasie Ep(t) i Ek(t) (okres T/2!)
+      const tCur = ((state.time % p.T) + p.T) % p.T;
+      const ptsEpT = [], ptsEkT = [];
+      for (let i = 0; i <= 100; i++) {
+        const tt = (i / 100) * p.T;
+        const c = calcParabola(tt);
+        ptsEpT.push({ x: tt, y: c.Ep });
+        ptsEkT.push({ x: tt, y: c.Ek });
+      }
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: p.T, yMin: 0, yMax: eLim, yDigits: 2, curX: tCur,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: p.T * 0.5, text: "T/2", align: "center" }, { x: p.T, text: "T", align: "right" }],
+        series: [
+          { color: "#1d4ed8", pts: ptsEpT, dot: { x: tCur, y: p.Ep } },
+          { color: "#dc2626", dashed: true, pts: ptsEkT, dot: { x: tCur, y: p.Ek } }
+        ]
+      });
+
+      // Wykres 3: Slupki procentowe udzialow Ep i Ek
+      const pctP = (p.Ep / Math.max(1e-9, p.Ec)) * 100;
+      const pctK = (p.Ek / Math.max(1e-9, p.Ec)) * 100;
+      drawBars(graph3, gctx3, [
+        { label: "E_p / E_c", val: pctP, txt: `${fmt(pctP, 1)}%`, color: "#1d4ed8" },
+        { label: "E_k / E_c", val: pctK, txt: `${fmt(pctK, 1)}%`, color: "#dc2626" },
+        { label: "|v| / v_max", val: (Math.abs(p.v) / p.vmax) * 100, txt: `${fmt((Math.abs(p.v) / p.vmax) * 100, 1)}%`, color: "#15803d" }
+      ]);
+    } else if (state.mode === "vertE") {
+      const v = calcVertEnergy();
+      const aCm = state.oscA_cm;
+      const eLim = Math.max(0.05, v.Ec * 1.15);
+
+      // Wykres 1: E_spr(x'), E_graw(x') oraz ich suma E_p,calk(x') — widoczna symetria w x'=0!
+      const ptsSpr = [], ptsGr = [], ptsSum = [];
+      for (let i = 0; i <= 90; i++) {
+        const xp = -v.A + (i / 90) * 2 * v.A;
+        const es = 0.5 * v.k * (v.x0 + xp) * (v.x0 + xp);
+        const eg = v.m * G * (v.A - xp);
+        ptsSpr.push({ x: xp * 100, y: es });
+        ptsGr.push({ x: xp * 100, y: eg });
+        ptsSum.push({ x: xp * 100, y: es + eg });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: -aCm * 1.1, xMax: aCm * 1.1, yMin: 0, yMax: eLim, yDigits: 2, curX: v.xPrime * 100,
+        xLabels: [{ x: -aCm, text: "−A (góra)", align: "left" }, { x: 0, text: "x'=0", align: "center" }, { x: aCm, text: "+A (dół)", align: "right" }],
+        series: [
+          { color: "#1d4ed8", dashed: true, pts: ptsSpr, dot: { x: v.xPrime * 100, y: v.EpSpr } },
+          { color: "#d97706", dashed: true, pts: ptsGr, dot: { x: v.xPrime * 100, y: v.EpGraw } },
+          { color: "#7e22ce", lw: 2.6, pts: ptsSum, dot: { x: v.xPrime * 100, y: v.EpTot } }
+        ]
+      });
+
+      // Wykres 2: Czysty bilans w ukladzie x': E_p,ef = 1/2 k(x')^2 oraz E_k(x')
+      const ptsEf = [], ptsEk = [];
+      for (let i = 0; i <= 90; i++) {
+        const xp = -v.A + (i / 90) * 2 * v.A;
+        const eef = 0.5 * v.k * xp * xp;
+        ptsEf.push({ x: xp * 100, y: eef });
+        ptsEk.push({ x: xp * 100, y: v.EcEff - eef });
+      }
+      drawChart(graph2, gctx2, {
+        xMin: -aCm * 1.1, xMax: aCm * 1.1, yMin: 0, yMax: Math.max(0.02, v.EcEff * 1.18), yDigits: 2, curX: v.xPrime * 100,
+        xLabels: [{ x: -aCm, text: "−A", align: "left" }, { x: 0, text: "0", align: "center" }, { x: aCm, text: "+A", align: "right" }],
+        series: [
+          { color: "#7e22ce", pts: ptsEf, dot: { x: v.xPrime * 100, y: v.EpEff } },
+          { color: "#dc2626", dashed: true, pts: ptsEk, dot: { x: v.xPrime * 100, y: v.Ek } }
+        ]
+      });
+
+      // Wykres 3: E_spr(t), E_graw(t), E_k(t) w czasie jednego okresu T
+      const tCur = ((state.time % v.T) + v.T) % v.T;
+      const pSprT = [], pGrT = [], pEkT = [];
+      for (let i = 0; i <= 90; i++) {
+        const tt = (i / 90) * v.T;
+        const c = calcVertEnergy(tt);
+        pSprT.push({ x: tt, y: c.EpSpr });
+        pGrT.push({ x: tt, y: c.EpGraw });
+        pEkT.push({ x: tt, y: c.Ek });
+      }
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: v.T, yMin: 0, yMax: eLim, yDigits: 2, curX: tCur,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: v.T * 0.5, text: "T/2", align: "center" }, { x: v.T, text: "T", align: "right" }],
+        series: [
+          { color: "#1d4ed8", pts: pSprT, dot: { x: tCur, y: v.EpSpr } },
+          { color: "#d97706", pts: pGrT, dot: { x: tCur, y: v.EpGraw } },
+          { color: "#dc2626", dashed: true, pts: pEkT, dot: { x: tCur, y: v.Ek } }
+        ]
+      });
+    } else {
+      // Tryb 3: Zderzenie pocisku (Zad. 7)
+      const b = calcBullet();
+      const tWin = b.T * 1.5;
+      const tCur = state.bulPhase === "osc" ? (state.time % b.T) : 0;
+      const tLabels = [
+        { x: 0, text: "0", align: "left" },
+        { x: b.T * 0.5, text: "T/2", align: "center" },
+        { x: b.T, text: "T", align: "center" },
+        { x: tWin, text: "1,5T", align: "right" }
+      ];
+
+      // Wykres 1: Wychylenie x(t) = A*sin(omega*t) [cm]
+      const ptsX = [], ptsEp = [], ptsEk = [];
+      for (let i = 0; i <= 100; i++) {
+        const tt = (i / 100) * tWin;
+        const xm = b.A * Math.sin(b.omega * tt);
+        const ep = 0.5 * b.k * xm * xm;
+        ptsX.push({ x: tt, y: xm * 100 });
+        ptsEp.push({ x: tt, y: ep });
+        ptsEk.push({ x: tt, y: b.EcOsc - ep });
+      }
+      const aLim = Math.max(5, b.A * 100 * 1.18);
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: tWin, yMin: -aLim, yMax: aLim, yDigits: 1, xLabels: tLabels, curX: state.bulPhase === "osc" ? tCur : null,
+        series: [{ color: "#0f766e", pts: ptsX, dot: state.bulPhase === "osc" ? { x: tCur, y: b.x * 100 } : null }]
+      });
+
+      // Wykres 2: Przemiany energii drgan (4 J w Zad. 7) po wbiciu pocisku
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: tWin, yMin: 0, yMax: Math.max(1, b.EcOsc * 1.18), yDigits: 1, xLabels: tLabels, curX: state.bulPhase === "osc" ? tCur : null,
+        series: [
+          { color: "#1d4ed8", pts: ptsEp, dot: state.bulPhase === "osc" ? { x: tCur, y: b.Ep } : null },
+          { color: "#dc2626", dashed: true, pts: ptsEk, dot: state.bulPhase === "osc" ? { x: tCur, y: b.Ek } : null }
+        ]
+      });
+
+      // Wykres 3: Podzial energii pocisku (cieplo zderzenia vs drgania)
+      drawBars(graph3, gctx3, [
+        { label: "E_k pocisku", val: b.EkBullet, txt: `${fmt(b.EkBullet, 0)} J`, color: "#1d4ed8" },
+        { label: "Ciepło Q", val: b.Qloss, txt: `${fmt(b.Qloss, 1)} J (${fmt(b.lossPct, 1)}%)`, color: "#dc2626" },
+        { label: "E drgań", val: Math.max(b.EcOsc, b.EkBullet * 0.025), txt: `${fmt(b.EcOsc, 2)} J (${fmt(100 - b.lossPct, 2)}%)`, color: "#0f766e" }
+      ]);
+    }
+  }
+
+  // Aktualizacja wzorow, paska energii, metryk i statusow
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("lblOscM").textContent = `${fmt(state.oscM, 2)} kg`;
+    document.getElementById("lblOscK").textContent = `${fmt(state.oscK, 0)} N/m`;
+    document.getElementById("lblOscA").textContent = `${fmt(state.oscA_cm, 1)} cm`;
+
+    document.getElementById("lblBulM").textContent = `${state.bulM_g} g (${fmt(state.bulM_g * 1e-3, 3)} kg)`;
+    document.getElementById("lblBulV").textContent = `${state.bulV} m/s`;
+    document.getElementById("lblBulBlockM").textContent = `${fmt(state.bulBlockM, 2)} kg (M+m = ${fmt(state.bulBlockM + state.bulM_g * 1e-3, 2)} kg)`;
+    document.getElementById("lblBulK").textContent = `${state.bulK} N/m`;
+
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 3)} s`;
+
+    if (state.mode === "parabola") {
+      const p = calcParabola();
+      const xRatio = p.x / p.A;
+      const vRatio = Math.abs(p.v) / p.vmax;
+      const pctP = (p.Ep / Math.max(1e-9, p.Ec)) * 100;
+      const pctK = (p.Ek / Math.max(1e-9, p.Ec)) * 100;
+
+      eqLabel1.textContent = "1. Zasada zachowania energii oscylatora (Zad. 6)";
+      eqBox1.innerHTML =
+        `E<sub>c</sub> = &frac12;kA&sup2; = &frac12;mv<sub>max</sub>&sup2; = <span class="eq-val">${fmt(p.Ec, 3)} J</span> (stała!)<br>` +
+        `E<sub>p</sub> = ${fmt(p.Ep, 3)} J &nbsp;+&nbsp; E<sub>k</sub> = ${fmt(p.Ek, 3)} J`;
+
+      eqLabel2.textContent = "2. Zależność kwadratowa od wychylenia (x/A)";
+      eqBox2.innerHTML =
+        `E<sub>p</sub> / E<sub>c</sub> = (x/A)&sup2; = (${fmtSigned(xRatio, 2)})&sup2; = <span class="eq-val">${fmt(pctP, 1)}%</span><br>` +
+        `|v| / v<sub>max</sub> = &radic;(1 &minus; (x/A)&sup2;) = <span class="eq-val">${fmt(vRatio, 2)}</span> &nbsp;(v<sub>max</sub> = ${fmt(p.vmax, 2)} m/s)`;
+
+      if (Math.abs(Math.abs(xRatio) - Math.SQRT1_2) < 0.04) {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Punkt równości energii (Zad. 6: x = &plusmn;A/&radic;2 &approx; &plusmn;0,71 A)!</strong> Dokładnie tutaj E<sub>p</sub> = E<sub>k</sub> = 50% E<sub>c</sub>, a prędkość wynosi v<sub>max</sub>/&radic;2 &approx; 0,71 v<sub>max</sub>.";
+        pill.className = "status-pill ok";
+        pill.textContent = "x ≈ ±A/√2 ⇒ E_p = E_k = ½ E_c (Zad. 6!)";
+      } else if (Math.abs(Math.abs(xRatio) - 0.5) < 0.04) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Pułapka maturalna (x = &plusmn;0,5 A):</strong> w połowie amplitudy energia potencjalna to NIE połowa, lecz dopiero <strong>&frac14; (25%)</strong> energii całkowitej — aż 75% to nadal energia kinetyczna!";
+        pill.className = "status-pill warn";
+        pill.textContent = "x = ±0,5 A ⇒ E_p = 25% E_c, E_k = 75% E_c!";
+      } else {
+        note.innerHTML = "<strong>Częstotliwość przemian energii:</strong> spójrz na środkowy wykres E(t) — w ciągu jednego okresu T energia potencjalna osiąga maksimum <strong>dwukrotnie</strong> (w +A i &minus;A), więc jej okres wynosi T/2!";
+        pill.className = "status-pill ok";
+        pill.textContent = `E_c = ${fmt(p.Ec, 3)} J = const (T = ${fmt(p.T, 2)} s)`;
+      }
+
+      document.getElementById("lblEnergyTitle").textContent = "Bilans energii mechanicznej oscylatora poziomego";
+      document.getElementById("lblEnergyTotal").innerHTML = `E<sub>c</sub> = ${fmt(p.Ec, 3)} J`;
+      document.getElementById("legEpName").innerHTML = "E<sub>p</sub> (sprężystości)";
+      document.getElementById("lblEp").textContent = `${fmt(p.Ep, 3)} J`;
+      document.getElementById("lblEk").textContent = `${fmt(p.Ek, 3)} J`;
+      document.getElementById("barEp").style.width = `${pctP}%`;
+      document.getElementById("barEg").style.width = "0%";
+      document.getElementById("barEk").style.width = `${pctK}%`;
+
+      document.getElementById("mLabel1").innerHTML = "Położenie x / A";
+      document.getElementById("mVal1").textContent = `${fmtSigned(xRatio, 2)} A`;
+      document.getElementById("mLabel2").innerHTML = "Prędkość |v| / v<sub>max</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(vRatio, 2)} v_max`;
+      document.getElementById("mLabel3").innerHTML = "Udział E<sub>p</sub> / E<sub>c</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(pctP, 1)}%`;
+      document.getElementById("mLabel4").innerHTML = "Udział E<sub>k</sub> / E<sub>c</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(pctK, 1)}%`;
+
+      document.getElementById("graphsTitle").textContent = "Parabole energetyczne E(x), przebiegi w czasie E(t) (okres T/2) oraz udziały energii";
+      document.getElementById("gTitle1").innerHTML = "E<sub>p</sub>(x), E<sub>k</sub>(x) i E<sub>c</sub> [J]";
+      document.getElementById("gSub1").textContent = " — nieb. E_p, czerw. E_k, linie ±A/√2";
+      document.getElementById("gVal1").textContent = `E_c = ${fmt(p.Ec, 3)} J`;
+      document.getElementById("gTitle2").innerHTML = "E<sub>p</sub>(t) i E<sub>k</sub>(t) [J]";
+      document.getElementById("gSub2").textContent = " — okres zmian energii = T/2!";
+      document.getElementById("gVal2").textContent = `E_k = ${fmt(p.Ek, 3)} J`;
+      document.getElementById("gTitle3").innerHTML = "Udziały E<sub>p</sub>, E<sub>k</sub> i |v| [%]";
+      document.getElementById("gSub3").textContent = " — E_p/E_c = (x/A)²";
+      document.getElementById("gVal3").textContent = `${fmt(pctP, 0)}% / ${fmt(pctK, 0)}%`;
+    } else if (state.mode === "vertE") {
+      const v = calcVertEnergy();
+      const pctSpr = (v.EpSpr / Math.max(1e-9, v.Ec)) * 100;
+      const pctGr = (v.EpGraw / Math.max(1e-9, v.Ec)) * 100;
+      const pctK = (v.Ek / Math.max(1e-9, v.Ec)) * 100;
+
+      eqLabel1.textContent = "1. Rozkład energii na sprężystą, grawitacyjną i kinetyczną";
+      eqBox1.innerHTML =
+        `E<sub>spr</sub> = ${fmt(v.EpSpr, 3)} J, &nbsp; E<sub>graw</sub> = ${fmt(v.EpGraw, 3)} J, &nbsp; E<sub>k</sub> = ${fmt(v.Ek, 3)} J<br>` +
+        `Suma całkowita: E<sub>c</sub> = <span class="eq-val">${fmt(v.Ec, 3)} J</span> = const`;
+
+      eqLabel2.textContent = "2. Redukcja do czystego oscylatora na osi x' (kx₀ = mg)";
+      eqBox2.innerHTML =
+        `E<sub>spr</sub> + E<sub>graw</sub> = &frac12;k(x')&sup2; + E<sub>min</sub> &nbsp;(E<sub>p,ef</sub> = <span class="eq-val">${fmt(v.EpEff, 3)} J</span>, E<sub>c,ef</sub> = ${fmt(v.EcEff, 3)} J)`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Dlaczego w pionie wolno używać zwykłego &frac12;k(x')&sup2;?</strong> Spójrz na wykres 1 poniżej: niesymetryczna parabola E<sub>spr</sub>(x') dodana do prostej E<sub>graw</sub>(x') daje <strong>idealnie symetryczną parabolę</strong> z minimum dokładnie w punkcie równowagi x' = 0!";
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Pionowa sprężyna: E_spr + E_graw + E_k = ${fmt(v.Ec, 3)} J = const`;
+
+      document.getElementById("lblEnergyTitle").innerHTML = "Pełny bilans w pionie (h = 0 w dolnym punkcie zwrotnym)";
+      document.getElementById("lblEnergyTotal").innerHTML = `E<sub>c</sub> = ${fmt(v.Ec, 3)} J`;
+      document.getElementById("legEpName").innerHTML = "E<sub>p,spr</sub>";
+      document.getElementById("lblEp").textContent = `${fmt(v.EpSpr, 3)} J`;
+      document.getElementById("lblEg").textContent = `${fmt(v.EpGraw, 3)} J`;
+      document.getElementById("lblEk").textContent = `${fmt(v.Ek, 3)} J`;
+      document.getElementById("barEp").style.width = `${pctSpr}%`;
+      document.getElementById("barEg").style.width = `${pctGr}%`;
+      document.getElementById("barEk").style.width = `${pctK}%`;
+
+      document.getElementById("mLabel1").innerHTML = "E<sub>p,spr</sub> = &frac12;kx&sup2;";
+      document.getElementById("mVal1").textContent = `${fmt(v.EpSpr, 3)} J`;
+      document.getElementById("mLabel2").innerHTML = "E<sub>p,graw</sub> = mg(A&minus;x')";
+      document.getElementById("mVal2").textContent = `${fmt(v.EpGraw, 3)} J`;
+      document.getElementById("mLabel3").innerHTML = "E<sub>k</sub> = &frac12;mv&sup2;";
+      document.getElementById("mVal3").textContent = `${fmt(v.Ek, 3)} J`;
+      document.getElementById("mLabel4").innerHTML = "E<sub>p,ef</sub> = &frac12;k(x')&sup2;";
+      document.getElementById("mVal4").textContent = `${fmt(v.EpEff, 3)} J`;
+
+      document.getElementById("graphsTitle").textContent = "Dlaczego E_spr + E_graw daje czystą parabolę wokół x' = 0 oraz przebieg energii w czasie";
+      document.getElementById("gTitle1").innerHTML = "E<sub>spr</sub> + E<sub>graw</sub> = E<sub>p,całk</sub>(x')";
+      document.getElementById("gSub1").textContent = " — fiolet. suma ma min. w x' = 0!";
+      document.getElementById("gVal1").textContent = `${fmt(v.EpTot, 3)} J`;
+      document.getElementById("gTitle2").innerHTML = "Efektywne E<sub>p,ef</sub>(x') i E<sub>k</sub>(x')";
+      document.getElementById("gSub2").textContent = " — redukcja do ½k(x')²";
+      document.getElementById("gVal2").textContent = `E_k = ${fmt(v.Ek, 3)} J`;
+      document.getElementById("gTitle3").innerHTML = "E<sub>spr</sub>, E<sub>graw</sub>, E<sub>k</sub>(t)";
+      document.getElementById("gSub3").textContent = " — w czasie 1 okresu T";
+      document.getElementById("gVal3").textContent = `T = ${fmt(v.T, 2)} s`;
+    } else {
+      // Tryb 3: Zderzenie pocisku z klockiem (Zad. 7)
+      const b = calcBullet();
+
+      eqLabel1.textContent = "1. Etap I — Zderzenie niesprężyste: ZASADA ZACHOWANIA PĘDU (Zad. 7)";
+      eqBox1.innerHTML =
+        `mv = (M+m)v<sub>max</sub> &rArr; v<sub>max</sub> = ${fmt(b.p0, 2)} / ${fmt(b.Mtot, 2)} = <span class="eq-val">${fmt(b.vmax, 2)} m/s</span><br>` +
+        `Strata energii w zderzeniu: Q = ${fmt(b.EkBullet, 0)} &minus; ${fmt(b.EcOsc, 2)} = <span style="color:var(--red); font-weight:700;">${fmt(b.Qloss, 1)} J (${fmt(b.lossPct, 1)}%)</span>`;
+
+      eqLabel2.textContent = "2. Etap II — Drgania po wbiciu: ZASADA ZACHOWANIA ENERGII";
+      eqBox2.innerHTML =
+        `&frac12;(M+m)v<sub>max</sub>&sup2; = &frac12;kA&sup2; &rArr; A = <span class="eq-val">${fmt(b.A * 100, 1)} cm</span> &nbsp;|&nbsp; ` +
+        `a<sub>max</sub> = kA/(M+m) = <span class="eq-val">${fmt(b.amax, 1)} m/s&sup2;</span>`;
+
+      note.className = "callout alert";
+      note.innerHTML =
+        `<strong>Najczęstszy błąd maturalny w Zadaniu 7:</strong> NIE wolno przyrównać &frac12;mv&sup2; pocisku (${fmt(b.EkBullet, 0)} J) do &frac12;kA&sup2;! W zderzeniu niesprężystym ginie aż ${fmt(b.lossPct, 1)}% energii mechanicznej — najpierw liczysz v<sub>max</sub> z pędu, a dopiero potem A z energii ${fmt(b.EcOsc, 2)} J!`;
+
+      pill.className = state.bulPhase === "approach" ? "status-pill warn" : "status-pill ok";
+      pill.textContent = state.bulPhase === "approach"
+        ? `Dolot pocisku: p = ${fmt(b.p0, 2)} kg·m/s, E_k = ${fmt(b.EkBullet, 0)} J`
+        : `Drgania po wbiciu: A = ${fmt(b.A * 100, 1)} cm, E_drgań = ${fmt(b.EcOsc, 2)} J`;
+
+      document.getElementById("lblEnergyTitle").textContent = state.bulPhase === "approach"
+        ? "Przed zderzeniem (energia drgań jeszcze 0)"
+        : "Bilans energii DRGAŃ po wbiciu pocisku (E_drgań = const)";
+      document.getElementById("lblEnergyTotal").innerHTML = `E<sub>drgań</sub> = ${fmt(b.EcOsc, 2)} J`;
+      document.getElementById("legEpName").innerHTML = "E<sub>p</sub> sprężyny";
+      document.getElementById("lblEp").textContent = `${fmt(b.Ep, 2)} J`;
+      document.getElementById("lblEk").textContent = `${fmt(b.Ek, 2)} J`;
+      document.getElementById("barEp").style.width = state.bulPhase === "osc" ? `${(b.Ep / Math.max(1e-9, b.EcOsc)) * 100}%` : "0%";
+      document.getElementById("barEg").style.width = "0%";
+      document.getElementById("barEk").style.width = state.bulPhase === "osc" ? `${(b.Ek / Math.max(1e-9, b.EcOsc)) * 100}%` : "0%";
+
+      document.getElementById("mLabel1").innerHTML = "Prędkość po wbiciu v<sub>max</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(b.vmax, 2)} m/s`;
+      document.getElementById("mLabel2").innerHTML = "Amplituda drgań A";
+      document.getElementById("mVal2").textContent = `${fmt(b.A * 100, 1)} cm`;
+      document.getElementById("mLabel3").innerHTML = "Maks. przysp. a<sub>max</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(b.amax, 1)} m/s²`;
+      document.getElementById("mLabel4").innerHTML = "Okres drgań T";
+      document.getElementById("mVal4").textContent = `${fmt(b.T, 3)} s`;
+
+      document.getElementById("graphsTitle").textContent = "Drgania klocka x(t), przemiany energii E_drgań(t) oraz bilans strat w zderzeniu";
+      document.getElementById("gTitle1").innerHTML = "x(t) = A&middot;sin(&omega;t) [cm]";
+      document.getElementById("gSub1").textContent = ` — A = ${fmt(b.A * 100, 1)} cm`;
+      document.getElementById("gVal1").textContent = `${fmtSigned(b.x * 100, 1)} cm`;
+      document.getElementById("gTitle2").innerHTML = "E<sub>p</sub>(t) i E<sub>k</sub>(t) drgań [J]";
+      document.getElementById("gSub2").textContent = ` — E_drgań = ${fmt(b.EcOsc, 2)} J`;
+      document.getElementById("gVal2").textContent = `${fmt(b.EcOsc, 2)} J`;
+      document.getElementById("gTitle3").innerHTML = "Gdzie zniknęła energia pocisku?";
+      document.getElementById("gSub3").textContent = " — pęd zachowany, energia NIE!";
+      document.getElementById("gVal3").textContent = `−${fmt(b.lossPct, 1)}%`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isPar = state.mode === "parabola";
+    const isVert = state.mode === "vertE";
+    const isBul = state.mode === "bullet";
+
+    document.getElementById("ctrlOsc").style.display = isBul ? "none" : "block";
+    document.getElementById("ctrlBullet").style.display = isBul ? "block" : "none";
+    document.getElementById("wrapLegEg").style.display = isVert ? "inline" : "none";
+    document.getElementById("wrapChkMarks").style.display = isPar ? "inline-flex" : "none";
+    btnReset.textContent = isBul ? "Wystrzel pocisk od nowa" : "Resetuj (t = 0)";
+
+    const hints = {
+      parabola: "Chwyć myszką klocek i przesuń go do znacznika ±A/√2 (±0,71 A), aby sprawdzić równość E_p = E_k, albo do 0,5 A (tylko 25% E_c!).",
+      vertE: "Chwyć ciężarek i przesuwaj go w pionie — obserwuj, jak spadek E_graw i wzrost E_spr sumują się do jednej symetrycznej paraboli.",
+      bullet: "Kliknij „Wystrzel pocisk od nowa”, aby zobaczyć dwa etapy Zadania 7: najpierw zasada zachowania pędu (strata 99,5% energii!), a potem drgania."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slOscM.value = state.oscM;
+    slOscK.value = state.oscK;
+    slOscA.value = state.oscA_cm;
+
+    slBulM.value = state.bulM_g;
+    slBulV.value = state.bulV;
+    slBulBlockM.value = state.bulBlockM;
+    slBulK.value = state.bulK;
+
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  [slOscM, slOscK, slOscA].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.oscM = parseFloat(slOscM.value);
+      state.oscK = parseFloat(slOscK.value);
+      state.oscA_cm = parseFloat(slOscA.value);
+      refreshAll();
+    });
+  });
+
+  [slBulM, slBulV, slBulBlockM, slBulK].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.bulM_g = parseFloat(slBulM.value);
+      state.bulV = parseFloat(slBulV.value);
+      state.bulBlockM = parseFloat(slBulBlockM.value);
+      state.bulK = parseFloat(slBulK.value);
+      resetBullet();
+      refreshAll();
+    });
+  });
+
+  [chkMarks, chkVel].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnStep.addEventListener("click", () => {
+    state.running = false;
+    btnPlay.textContent = "Wznów";
+    if (state.mode === "bullet") {
+      if (state.bulPhase === "approach") {
+        state.bulPhase = "osc";
+        state.time = 0;
+        state.impactFlash = 1.0;
+      } else {
+        state.time += calcBullet().T / 16;
+      }
+    } else {
+      const T = 2 * Math.PI * Math.sqrt(state.oscM / state.oscK);
+      state.time += T / 16;
+    }
+    refreshAll();
+  });
+
+  btnReset.addEventListener("click", () => {
+    if (state.mode === "bullet") resetBullet();
+    else state.time = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Reczne przeciaganie klocka w Trybie 1 i 2
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverMass(mx, my) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (state.mode === "parabola") {
+      const p = calcParabola();
+      const g = getParabolaGeom(w, h);
+      const bx = g.cx + (p.x / p.A) * g.ampPx;
+      return Math.abs(mx - bx) < 34 && Math.abs(my - g.trackY) < 28;
+    }
+    if (state.mode === "vertE") {
+      const g = getVertEGeom(w, h);
+      return Math.abs(mx - g.springX) < 34 && Math.abs(my - g.yMass) < 28;
+    }
+    return false;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverMass(pos.x, pos.y)) {
+      draggingMass = true;
+      state.running = false;
+      btnPlay.textContent = "Wznów";
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingMass) {
+      canvas.style.cursor = isOverMass(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (state.mode === "parabola") {
+      const p = calcParabola();
+      const g = getParabolaGeom(w, h);
+      const norm = Math.max(-1, Math.min(1, (pos.x - g.cx) / g.ampPx));
+      state.time = Math.acos(norm) / p.omega;
+      refreshAll();
+    } else if (state.mode === "vertE") {
+      const v = calcVertEnergy();
+      const g = getVertEGeom(w, h);
+      const xpCm = (pos.y - g.yEq) / g.pxPerCm;
+      const norm = Math.max(-1, Math.min(1, xpCm / state.oscA_cm));
+      state.time = Math.acos(norm) / v.omega;
+      refreshAll();
+    }
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingMass = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      if (state.mode === "bullet") {
+        if (state.bulPhase === "approach") {
+          state.bulAppT += dt;
+          if (state.bulAppT >= APPROACH_DUR) {
+            state.bulPhase = "osc";
+            state.time = 0;
+            state.impactFlash = 1.0;
+          }
+        } else {
+          // Lekkie spowolnienie wizualne szybkich drgan po zderzeniu (T ~ 0,44 s)
+          state.time += dt * 0.42;
+          if (state.impactFlash > 0) state.impactFlash = Math.max(0, state.impactFlash - dt * 2.5);
+        }
+      } else {
+        const visScale = state.mode === "vertE" ? 0.38 : 0.48;
+        state.time += dt * visScale;
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.parabola[2].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

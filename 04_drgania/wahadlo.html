@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drgania mechaniczne — Wahadło matematyczne, winda i wyznaczanie g</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 330px;
+      max-height: 510px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .lab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .lab-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lab-table th, .lab-table td {
+      border: 1px solid var(--border);
+      padding: 3px 6px;
+      text-align: center;
+    }
+
+    .lab-table th {
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Drgania mechaniczne: Wahadło matematyczne, winda i wyznaczanie g</h1>
+        <p>Przybliżenie małych kątów (sin&alpha; &approx; &alpha;), niezależność T od masy, wahadło w przyspieszającej windzie (Zad. 5) oraz linearyzacja T&sup2;(l)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu wahadła matematycznego">
+      <button type="button" class="mode-btn active" data-mode="angles">
+        <span class="mode-name">1. Małe vs duże kąty i rozkład sił</span>
+        <span class="mode-formula">F<sub>z</sub> = &minus;mg&middot;sin(&alpha;) &approx; &minus;(mg/l)x &nbsp;|&nbsp; T = 2&pi;&radic;(l/g)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="elevator">
+        <span class="mode-name">2. Wahadło w ruchomej windzie (Zad. 5)</span>
+        <span class="mode-formula">g<sub>ef</sub> = g &plusmn; a &nbsp;|&nbsp; T / T<sub>0</sub> = &radic;(g / g<sub>ef</sub>)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="lab">
+        <span class="mode-name">3. Laboratorium: wyznaczanie g z T&sup2;(l) (Sekcja 6)</span>
+        <span class="mode-formula">T&sup2; = (4&pi;&sup2;/g)&middot;l &nbsp;|&nbsp; pomiar 20T</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Małe kąty: ruch harmoniczny</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Chwyć myszką kulkę wahadła, aby ustawić dowolny kąt początkowy &alpha;<sub>0</sub>. Zwiększ &alpha;<sub>0</sub> powyżej 30&deg;, by zobaczyć rozjeżdżanie się wahadła rzeczywistego z harmonicznym!</span>
+      <div class="legend" id="legendBar">
+        <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Rzeczywiste (sin&alpha;)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--purple)"></span>Przybliżenie (&alpha;)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>F<sub>z</sub> (zawracająca)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnStep">Krok +T/16</button>
+      <button id="btnReset" class="danger">Resetuj (t = 0)</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkForces"><input type="checkbox" id="chkForces" checked> Wektory sił (mg, N, F<sub>z</sub> / F<sub>b</sub>)</label>
+      <label id="wrapChkHarmonic"><input type="checkbox" id="chkHarmonic" checked> Duch przybliżenia harmonicznego (sin&alpha; &approx; &alpha;)</label>
+      <label id="wrapChkRefPend" style="display:none;"><input type="checkbox" id="chkRefPend" checked> Wahadło odniesienia (spoczynek, T<sub>0</sub>)</label>
+      <label id="wrapChkNoise" style="display:none;"><input type="checkbox" id="chkNoise" checked> Realistyczny błąd pomiaru czasu (&plusmn;1,5%)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Okres małych drgań a okres rzeczywisty</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label" id="eqLabel2">2. Siła zawracająca i dokładność przybliżenia</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Okres T<sub>0</sub> (małe kąty)</div>
+          <div class="metric-val" id="mVal1">2,01 s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Okres rzeczywisty T</div>
+          <div class="metric-val" id="mVal2">2,01 s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Błąd przybliżenia</div>
+          <div class="metric-val" id="mVal3">0,19%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Siła F<sub>z</sub> = &minus;mg&middot;sin&alpha;</div>
+          <div class="metric-val" id="mVal4">0,00 N</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Male vs duze katy -->
+      <div id="ctrlAngles">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slAngAlpha0">Kąt początkowy &alpha;<sub>0</sub></label>
+            <strong id="lblAngAlpha0">10&deg; (0,175 rad)</strong>
+          </div>
+          <input type="range" id="slAngAlpha0" min="3" max="85" step="1" value="10">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slAngL">Długość nici l</label>
+            <strong id="lblAngL">1,00 m</strong>
+          </div>
+          <input type="range" id="slAngL" min="0.25" max="2.50" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slAngM">Masa kulki m (nie zmienia okresu T!)</label>
+            <strong id="lblAngM">0,50 kg</strong>
+          </div>
+          <input type="range" id="slAngM" min="0.10" max="2.00" step="0.10" value="0.50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slAngG">Przyspieszenie grawitacyjne g</label>
+            <strong id="lblAngG">9,81 m/s&sup2; (Ziemia)</strong>
+          </div>
+          <input type="range" id="slAngG" min="1.6" max="25.0" step="0.1" value="9.8">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Winda (Zad. 5) -->
+      <div id="ctrlElev" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slElevA">Przyspieszenie windy a (+ w górę, &minus; w dół)</label>
+            <strong id="lblElevA">+0,21 g (przeciążenie)</strong>
+          </div>
+          <input type="range" id="slElevA" min="-1.00" max="1.00" step="0.01" value="0.21">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slElevL">Długość nici wahadła l</label>
+            <strong id="lblElevL">1,00 m (T<sub>0</sub> = 2,00 s)</strong>
+          </div>
+          <input type="range" id="slElevL" min="0.40" max="2.00" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slElevV">Prędkość początkowa windy (dla a = 0 nie wpływa na T)</label>
+            <strong id="lblElevV">+4,0 m/s</strong>
+          </div>
+          <input type="range" id="slElevV" min="-6" max="6" step="1" value="4">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Laboratorium T^2(l) -->
+      <div id="ctrlLab" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selLabPlanet">Miejsce doświadczenia (wartość g)</label></div>
+          <select id="selLabPlanet">
+            <option value="9.81" selected>Ziemia (g = 9,81 m/s&sup2;)</option>
+            <option value="1.62">Księżyc (g = 1,62 m/s&sup2;)</option>
+            <option value="3.72">Mars (g = 3,72 m/s&sup2;)</option>
+            <option value="mystery">Planeta Zagadka (nieznane g)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLabL">Długość nici wahadła l</label>
+            <strong id="lblLabL">1,00 m</strong>
+          </div>
+          <input type="range" id="slLabL" min="0.20" max="2.00" step="0.05" value="1.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLabM">Masa kulki m (sprawdź niezależność T od m)</label>
+            <strong id="lblLabM">0,50 kg</strong>
+          </div>
+          <input type="range" id="slLabM" min="0.10" max="2.00" step="0.10" value="0.50">
+        </div>
+
+        <div class="lab-actions">
+          <button type="button" id="btnAddPoint" class="primary">+ Zapisz pomiar (20T)</button>
+          <button type="button" id="btnAutoSeries" class="preset">Seria 5 długości</button>
+          <button type="button" id="btnClearLab" class="danger">Wyczyść tabelę</button>
+          <button type="button" id="btnRevealG" class="preset" style="display:none;">Odkryj g</button>
+        </div>
+
+        <table class="lab-table" id="labTable">
+          <thead>
+            <tr><th>l [m]</th><th>m [kg]</th><th>t = 20T [s]</th><th>T [s]</th><th>T&sup2; [s&sup2;]</th></tr>
+          </thead>
+          <tbody id="labTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Porównanie drgań rzeczywistych z harmonicznymi oraz błąd przybliżenia małych kątów</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">t = 0,00 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">&alpha;(t) [&deg;]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; rzeczywiste vs harmoniczne</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">F<sub>z</sub>(&alpha;) [N]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; sin(&alpha;) vs linia prosta &alpha;</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--red);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">T(&alpha;<sub>0</sub>) / T<sub>0</sub></span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; wzrost okresu dla dużych kątów</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStep = document.getElementById("btnStep");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slAngAlpha0 = document.getElementById("slAngAlpha0");
+  const slAngL = document.getElementById("slAngL");
+  const slAngM = document.getElementById("slAngM");
+  const slAngG = document.getElementById("slAngG");
+
+  const slElevA = document.getElementById("slElevA");
+  const slElevL = document.getElementById("slElevL");
+  const slElevV = document.getElementById("slElevV");
+
+  const selLabPlanet = document.getElementById("selLabPlanet");
+  const slLabL = document.getElementById("slLabL");
+  const slLabM = document.getElementById("slLabM");
+  const btnAddPoint = document.getElementById("btnAddPoint");
+  const btnAutoSeries = document.getElementById("btnAutoSeries");
+  const btnClearLab = document.getElementById("btnClearLab");
+  const btnRevealG = document.getElementById("btnRevealG");
+  const labTbody = document.getElementById("labTbody");
+
+  const chkForces = document.getElementById("chkForces");
+  const chkHarmonic = document.getElementById("chkHarmonic");
+  const chkRefPend = document.getElementById("chkRefPend");
+  const chkNoise = document.getElementById("chkNoise");
+
+  // Glowny stan symulacji
+  const state = {
+    mode: "angles",   // "angles" | "elevator" | "lab"
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+
+    // Tryb 1: Male vs duze katy
+    angAlpha0Deg: 10,
+    angL: 1.00,
+    angM: 0.50,
+    angG: 9.81,
+    thetaExact: (10 * Math.PI) / 180,
+    omegaExact: 0,
+    angHist: [],
+
+    // Tryb 2: Winda (Zad. 5)
+    elevG: 9.81,
+    elevARatio: 0.21, // a / g (+ w gore, - w dol)
+    elevL: 1.00,
+    elevV0: 4.0,
+    elevAlpha0: (10 * Math.PI) / 180,
+    elevTheta: (10 * Math.PI) / 180,
+    elevOmega: 0,
+    elevWallOffset: 0,
+    elevHist: [],
+
+    // Tryb 3: Laboratorium T^2(l)
+    labPlanet: "9.81",
+    labMysteryG: 6.40,
+    labReveal: false,
+    labL: 1.00,
+    labM: 0.50,
+    labPoints: []
+  };
+
+  let draggingBob = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Dokladny stosunek T(alpha0)/T0 przez srednia arytmetyczno-geometryczna (AGM)
+  function exactPeriodRatio(alpha0Rad) {
+    const k = Math.sin(Math.abs(alpha0Rad) * 0.5);
+    if (k >= 0.9999) return 10;
+    let a = 1.0;
+    let b = Math.sqrt(1 - k * k);
+    for (let i = 0; i < 8; i++) {
+      const an = 0.5 * (a + b);
+      const bn = Math.sqrt(a * b);
+      a = an;
+      b = bn;
+    }
+    return 1.0 / a;
+  }
+
+  // Presety dydaktyczne (w tym wszystkie 3 podpunkty Zad. 5)
+  const modePresets = {
+    angles: [
+      { label: "Mały kąt α₀ = 10° (błąd 0,19%)", apply: () => { state.angAlpha0Deg = 10; state.angL = 1.00; state.angM = 0.50; state.angG = 9.81; resetSimState(); } },
+      { label: "Duży kąt α₀ = 65° (wyraźne opóźnienie!)", apply: () => { state.angAlpha0Deg = 65; state.angL = 1.00; state.angM = 0.50; state.angG = 9.81; resetSimState(); } },
+      { label: "4× dłuższa nić (l = 2,0 vs 0,5 m → 2× większe T)", apply: () => { state.angAlpha0Deg = 10; state.angL = 2.00; state.angM = 0.50; state.angG = 9.81; resetSimState(); } },
+      { label: "Księżyc (g = 1,62 m/s² → bardzo wolne)", apply: () => { state.angAlpha0Deg = 12; state.angL = 1.00; state.angM = 0.50; state.angG = 1.6; resetSimState(); } }
+    ],
+    elevator: [
+      { label: "Zad. 5 pkt 2: Przyspiesza w górę (+0,21g → 10/11)", apply: () => { state.elevARatio = 0.21; state.elevL = 1.00; state.elevV0 = 2; resetSimState(); } },
+      { label: "Zad. 5 pkt 3: Hamuje w górę (−0,19g → 10/9)", apply: () => { state.elevARatio = -0.19; state.elevL = 1.00; state.elevV0 = 4; resetSimState(); } },
+      { label: "Zad. 5 pkt 1: Stała prędkość v = 4 m/s (a = 0)", apply: () => { state.elevARatio = 0.00; state.elevL = 1.00; state.elevV0 = 4; resetSimState(); } },
+      { label: "Spadek swobodny (a = −g → g_ef = 0, brak drgań!)", apply: () => { state.elevARatio = -1.00; state.elevL = 1.00; state.elevV0 = -4; resetSimState(); } }
+    ],
+    lab: [
+      { label: "Ziemia (g = 9,81 m/s²) — seria 5 długości", apply: () => { state.labPlanet = "9.81"; state.labReveal = false; runLabSeries(); } },
+      { label: "Planeta Zagadka — zmierz sam!", apply: () => { state.labPlanet = "mystery"; state.labMysteryG = Math.round((3.0 + Math.random() * 12.0) * 10) / 10; state.labReveal = false; state.labPoints = []; renderLabTable(); } }
+    ]
+  };
+
+  function getTrueLabG() {
+    return state.labPlanet === "mystery" ? state.labMysteryG : parseFloat(state.labPlanet);
+  }
+
+  function resetSimState() {
+    state.time = 0;
+    const a0Rad = (state.angAlpha0Deg * Math.PI) / 180;
+    state.thetaExact = a0Rad;
+    state.omegaExact = 0;
+    state.angHist = [{ t: 0, exactDeg: state.angAlpha0Deg, harmDeg: state.angAlpha0Deg }];
+
+    state.elevTheta = state.elevAlpha0;
+    state.elevOmega = 0;
+    state.elevHist = [{ t: 0, elevDeg: (state.elevAlpha0 * 180) / Math.PI, refDeg: (state.elevAlpha0 * 180) / Math.PI }];
+  }
+
+  // Krok calkowania RK4 dla dokladnego rownania wahadla
+  function rk4PendulumStep(theta, omega, gEff, l, dt) {
+    const acc = (th) => -(gEff / l) * Math.sin(th);
+    const k1t = omega;
+    const k1w = acc(theta);
+    const k2t = omega + 0.5 * dt * k1w;
+    const k2w = acc(theta + 0.5 * dt * k1t);
+    const k3t = omega + 0.5 * dt * k2w;
+    const k3w = acc(theta + 0.5 * dt * k2t);
+    const k4t = omega + dt * k3w;
+    const k4w = acc(theta + dt * k3t);
+
+    return {
+      theta: theta + (dt / 6) * (k1t + 2 * k2t + 2 * k3t + k4t),
+      omega: omega + (dt / 6) * (k1w + 2 * k2w + 2 * k3w + k4w)
+    };
+  }
+
+  // Zapis pojedynczego pomiaru laboratoryjnego (metoda 20T)
+  function addLabMeasurement(lVal = state.labL, mVal = state.labM) {
+    const gTrue = getTrueLabG();
+    const noise = chkNoise.checked ? (1 + (Math.random() - 0.5) * 0.03) : 1.0;
+    const T = 2 * Math.PI * Math.sqrt(lVal / gTrue) * noise;
+    const t20 = 20 * T;
+
+    const existing = state.labPoints.find((pt) => Math.abs(pt.l - lVal) < 0.005 && Math.abs(pt.m - mVal) < 0.02);
+    const rec = { l: lVal, m: mVal, t20, T, T2: T * T };
+    if (existing) Object.assign(existing, rec);
+    else state.labPoints.push(rec);
+    state.labPoints.sort((a, b) => a.l - b.l);
+    renderLabTable();
+  }
+
+  function runLabSeries() {
+    state.labPoints = [];
+    [0.30, 0.60, 1.00, 1.40, 1.80].forEach((lv) => addLabMeasurement(lv, state.labM));
+  }
+
+  // Dopasowanie prostej T^2 = a * l przez poczatek ukladu
+  function calcLabFit() {
+    if (!state.labPoints.length) return { slope: null, gExp: null };
+    let num = 0, den = 0;
+    state.labPoints.forEach((pt) => { num += pt.l * pt.T2; den += pt.l * pt.l; });
+    if (den < 1e-12) return { slope: null, gExp: null };
+    const slope = num / den;
+    return { slope, gExp: (4 * Math.PI * Math.PI) / slope };
+  }
+
+  function renderLabTable() {
+    labTbody.innerHTML = "";
+    if (!state.labPoints.length) {
+      labTbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Brak pomiarów — kliknij „+ Zapisz pomiar (20T)”</td></tr>';
+      return;
+    }
+    state.labPoints.forEach((pt) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${fmt(pt.l, 2)}</td><td>${fmt(pt.m, 1)}</td><td>${fmt(pt.t20, 1)}</td><td>${fmt(pt.T, 3)}</td><td>${fmt(pt.T2, 3)}</td>`;
+      labTbody.appendChild(tr);
+    });
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.5, dashed = false) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    if (dashed) ctx.setLineDash([4, 3]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 15, (y1 + y2) * 0.5 + ny * 15);
+    }
+    ctx.restore();
+  }
+
+  // Geometria Trybu 1
+  function getAngGeom(w, h) {
+    const pivotX = w * 0.50;
+    const pivotY = 44;
+    const maxLenPx = Math.min(h - 92, w * 0.40);
+    const lenPx = maxLenPx * (0.36 + 0.64 * ((state.angL - 0.25) / 2.25));
+    return { pivotX, pivotY, lenPx };
+  }
+
+  // Render Trybu 1: Wahadlo rzeczywiste vs harmoniczne + rozklad sil
+  function renderAnglesScene(w, h) {
+    const g = getAngGeom(w, h);
+    const omega0 = Math.sqrt(state.angG / state.angL);
+    const a0Rad = (state.angAlpha0Deg * Math.PI) / 180;
+    const thetaHarm = a0Rad * Math.cos(omega0 * state.time);
+
+    ctx.save();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(g.pivotX - 90, g.pivotY - 14, 180, 14);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(g.pivotX - 90, g.pivotY); ctx.lineTo(g.pivotX + 90, g.pivotY); ctx.stroke();
+
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(g.pivotX, g.pivotY); ctx.lineTo(g.pivotX, g.pivotY + g.lenPx + 28); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.22)"; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(g.pivotX, g.pivotY, g.lenPx, Math.PI * 0.5 - a0Rad, Math.PI * 0.5 + a0Rad, false);
+    ctx.stroke();
+
+    // Duch przyblizenia harmonicznego (sin alpha ~ alpha)
+    if (chkHarmonic.checked) {
+      const hx = g.pivotX + g.lenPx * Math.sin(thetaHarm);
+      const hy = g.pivotY + g.lenPx * Math.cos(thetaHarm);
+      ctx.save();
+      ctx.strokeStyle = "rgba(126, 34, 206, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(g.pivotX, g.pivotY); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(126, 34, 206, 0.22)";
+      ctx.strokeStyle = "#7e22ce";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    const bx = g.pivotX + g.lenPx * Math.sin(state.thetaExact);
+    const by = g.pivotY + g.lenPx * Math.cos(state.thetaExact);
+    const bobR = 11 + (state.angM / 2.0) * 8;
+
+    if (Math.abs(state.thetaExact) > 0.04) {
+      const arcR = 44;
+      ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (state.thetaExact > 0) ctx.arc(g.pivotX, g.pivotY, arcR, Math.PI * 0.5 - state.thetaExact, Math.PI * 0.5, false);
+      else ctx.arc(g.pivotX, g.pivotY, arcR, Math.PI * 0.5, Math.PI * 0.5 - state.thetaExact, false);
+      ctx.stroke();
+      ctx.fillStyle = "#0f766e"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      const midA = Math.PI * 0.5 - state.thetaExact * 0.5;
+      ctx.fillText(`${fmt(Math.abs(state.thetaExact * 180 / Math.PI), 1)}°`, g.pivotX + Math.cos(midA) * (arcR + 18), g.pivotY + Math.sin(midA) * (arcR + 14));
+    }
+
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(g.pivotX, g.pivotY); ctx.lineTo(bx, by); ctx.stroke();
+
+    // Wektory sil na kulce: mg, skladowa radialna, naciag N oraz sila zawracajaca F_z
+    if (chkForces.checked) {
+      const Fg = state.angM * state.angG;
+      const fScale = Math.min(84, h * 0.22) / Math.max(1, Fg);
+      const ux = Math.sin(state.thetaExact), uy = Math.cos(state.thetaExact);
+      const tx = Math.cos(state.thetaExact), ty = -Math.sin(state.thetaExact);
+
+      drawArrow(bx, by, bx, by + Fg * fScale, "#d97706", "mg", state.thetaExact >= 0 ? 1 : -1, 2.5);
+
+      const Frad = Fg * Math.cos(state.thetaExact);
+      const Nval = Frad + state.angM * state.angL * state.omegaExact * state.omegaExact;
+      drawArrow(bx, by, bx + ux * Frad * fScale, by + uy * Frad * fScale, "rgba(217, 119, 6, 0.5)", "", 1, 1.7, true);
+      drawArrow(bx, by, bx - ux * Math.min(Nval, Fg * 1.45) * fScale, by - uy * Math.min(Nval, Fg * 1.45) * fScale, "#1d4ed8", "N", state.thetaExact >= 0 ? -1 : 1, 2.3);
+
+      const Fz = -Fg * Math.sin(state.thetaExact);
+      if (Math.abs(Fz) > 0.02 * Fg) {
+        drawArrow(bx, by, bx + tx * Fz * fScale, by + ty * Fz * fScale, "#dc2626", "F_z", -1, 2.9);
+      }
+    }
+
+    ctx.fillStyle = "#e6f4f1"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(bx, by, bobR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(state.angM, 1)}kg`, bx, by);
+
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.arc(g.pivotX, g.pivotY, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Wahadlo w ruchomej windzie (Zad. 5) obok wahadla odniesienia
+  function renderElevatorScene(w, h) {
+    const g0 = state.elevG;
+    const aElev = state.elevARatio * g0;
+    const gEf = Math.max(0, g0 + aElev);
+    const omega0 = Math.sqrt(g0 / state.elevL);
+    const thetaRef = state.elevAlpha0 * Math.cos(omega0 * state.time);
+
+    const showRef = chkRefPend.checked;
+    const cabCx = showRef ? w * 0.35 : w * 0.50;
+    const cabW = Math.min(240, w * 0.42);
+    const cabH = Math.min(250, h - 66);
+    const cabL = cabCx - cabW * 0.5;
+    const cabT = (h - cabH) * 0.54;
+    const lenPx = Math.min(cabH * 0.56, 128) * (0.55 + 0.45 * ((state.elevL - 0.4) / 1.6));
+
+    ctx.save();
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(cabL - 26, 0, cabW + 52, h);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    for (let y = (state.elevWallOffset % 44) - 44; y < h + 44; y += 44) {
+      ctx.beginPath();
+      ctx.moveTo(cabL - 24, y); ctx.lineTo(cabL - 10, y);
+      ctx.moveTo(cabL + cabW + 10, y); ctx.lineTo(cabL + cabW + 24, y);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cabCx, 0); ctx.lineTo(cabCx, cabT); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = state.elevARatio > 0.01 ? "#15803d" : (state.elevARatio < -0.01 ? "#dc2626" : "#475569");
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.roundRect(cabL, cabT, cabW, cabH, 8); ctx.fill(); ctx.stroke();
+
+    if (Math.abs(state.elevARatio) > 0.01) {
+      const aLen = 18 + Math.abs(state.elevARatio) * 44;
+      const aDir = state.elevARatio > 0 ? -1 : 1;
+      drawArrow(cabL - 14, cabT + cabH * 0.5, cabL - 14, cabT + cabH * 0.5 + aDir * aLen, state.elevARatio > 0 ? "#15803d" : "#dc2626", "a_w", -1, 2.8);
+    } else if (Math.abs(state.elevV0) > 0.1) {
+      const vDir = state.elevV0 > 0 ? -1 : 1;
+      drawArrow(cabL - 14, cabT + cabH * 0.5, cabL - 14, cabT + cabH * 0.5 + vDir * 34, "#1d4ed8", "v=const", -1, 2.3);
+    }
+
+    const pY = cabT + 14;
+    const bx = cabCx + lenPx * Math.sin(state.elevTheta);
+    const by = pY + lenPx * Math.cos(state.elevTheta);
+
+    ctx.strokeStyle = "#cbd5e1"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cabCx, pY); ctx.lineTo(cabCx, pY + lenPx + 18); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(cabCx, pY); ctx.lineTo(bx, by); ctx.stroke();
+
+    // Sily w ukladzie nieinercjalnym windy: mg, F_b i wypadkowe m*g_ef
+    if (chkForces.checked) {
+      const scaleF = 44;
+      drawArrow(bx - 6, by, bx - 6, by + scaleF, "#d97706", "mg", -1, 2.3);
+      if (Math.abs(state.elevARatio) > 0.02) {
+        const fbPx = state.elevARatio * scaleF;
+        drawArrow(bx + 6, by, bx + 6, by + fbPx, "#7e22ce", "F_b", 1, 2.4);
+      }
+      if (gEf > 0.05) {
+        drawArrow(bx + 26, by, bx + 26, by + (gEf / g0) * scaleF, "#dc2626", "g_ef", 1, 2.6, true);
+      }
+    }
+
+    ctx.fillStyle = "#e6f4f1"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`WINDA (g_ef = ${fmt(gEf / g0, 2)} g)`, cabCx, cabT + cabH - 12);
+
+    if (showRef) {
+      const rx0 = w * 0.78;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(rx0 - 52, pY - 10, 104, 10);
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx0 - 52, pY); ctx.lineTo(rx0 + 52, pY); ctx.stroke();
+
+      ctx.strokeStyle = "#cbd5e1"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(rx0, pY); ctx.lineTo(rx0, pY + lenPx + 18); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const rbx = rx0 + lenPx * Math.sin(thetaRef);
+      const rby = pY + lenPx * Math.cos(thetaRef);
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(rx0, pY); ctx.lineTo(rbx, rby); ctx.stroke();
+      ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(rbx, rby, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("ODNIESIENIE (spoczynek)", rx0, cabT + cabH - 26);
+      ctx.fillStyle = "#475569"; ctx.font = "11px sans-serif";
+      const T0 = 2 * Math.PI * Math.sqrt(state.elevL / g0);
+      ctx.fillText(`g = 1,00 g | T₀ = ${fmt(T0, 2)} s`, rx0, cabT + cabH - 10);
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Laboratorium wyznaczania g
+  function renderLabScene(w, h) {
+    const gTrue = getTrueLabG();
+    const omega = Math.sqrt(gTrue / state.labL);
+    const T = (2 * Math.PI) / omega;
+    const a0 = (8 * Math.PI) / 180;
+    const theta = a0 * Math.cos(omega * state.time);
+
+    const sx = w * 0.28;
+    const pY = 42;
+    const maxLenPx = h - 95;
+    const lenPx = maxLenPx * (0.18 + 0.82 * (state.labL / 2.0));
+
+    ctx.save();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(sx - 64, pY - 12, 128, 12);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(sx - 64, pY); ctx.lineTo(sx + 64, pY); ctx.stroke();
+
+    const rx = w * 0.09;
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rx, pY); ctx.lineTo(rx, pY + maxLenPx); ctx.stroke();
+    for (let lv = 0.5; lv <= 2.01; lv += 0.5) {
+      const yy = pY + maxLenPx * (0.18 + 0.82 * (lv / 2.0));
+      ctx.beginPath(); ctx.moveTo(rx - 5, yy); ctx.lineTo(rx + 5, yy); ctx.stroke();
+      ctx.fillStyle = "#64748b"; ctx.font = "9.5px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(`${fmt(lv, 1)} m`, rx - 8, yy);
+    }
+
+    const bx = sx + lenPx * Math.sin(theta);
+    const by = pY + lenPx * Math.cos(theta);
+    const bobR = 9 + (state.labM / 2.0) * 8;
+
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(sx, pY); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(bx, by, bobR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const px0 = w * 0.52, py0 = 46, pw = w * 0.43, ph = h - 72;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(px0, py0, pw, ph, 10); ctx.fill(); ctx.stroke();
+
+    const cxP = px0 + pw * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("POMIAR OKRESU (METODA 20T)", cxP, py0 + 22);
+
+    const oscCount = Math.floor(state.time / T);
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 20px monospace";
+    ctx.fillText(`t = ${fmt(state.time, 2)} s`, cxP, py0 + 54);
+    ctx.fillStyle = "#475569"; ctx.font = "11.5px sans-serif";
+    ctx.fillText(`Pełne drgania: N = ${oscCount}  |  l = ${fmt(state.labL, 2)} m`, cxP, py0 + 78);
+    ctx.fillText(`Czas 20 drgań: 20T ≈ ${fmt(20 * T, 1)} s  (T ≈ ${fmt(T, 3)} s)`, cxP, py0 + 100);
+    ctx.fillText(`Masa kulki: m = ${fmt(state.labM, 2)} kg (nie wpływa na T)`, cxP, py0 + 120);
+
+    const fit = calcLabFit();
+    ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(px0 + 14, py0 + 138); ctx.lineTo(px0 + pw - 14, py0 + 138); ctx.stroke();
+    ctx.fillStyle = "#7e22ce"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`Nachylenie a = Δ(T²)/Δl = ${fit.slope ? fmt(fit.slope, 3) + " s²/m" : "—"}`, cxP, py0 + 162);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`Wyznaczone g = 4π²/a = ${fit.gExp ? fmt(fit.gExp, 2) + " m/s²" : "—"}`, cxP, py0 + 186);
+
+    if (state.labPlanet === "mystery") {
+      ctx.fillStyle = state.labReveal ? "#15803d" : "#d97706";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(state.labReveal ? `Prawdziwe g = ${fmt(state.labMysteryG, 2)} m/s²` : "Zagadka: zbierz ≥3 długości i wyznacz g!", cxP, py0 + 210);
+    }
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "angles") renderAnglesScene(w, h);
+    else if (state.mode === "elevator") renderElevatorScene(w, h);
+    else renderLabScene(w, h);
+  }
+
+  // Uniwersalny wykres 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin, yMax, xLabels, yDigits = 1, series = [], scatter = [], curX = null, refLine = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    [yMax, yMin].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    gCtx.lineTo(padL + plotW, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    if (xMin < 0 && xMax > 0) {
+      gCtx.moveTo(toX(0), padT); gCtx.lineTo(toX(0), padT + plotH);
+    }
+    gCtx.stroke();
+
+    if (refLine !== null && refLine >= yMin && refLine <= yMax) {
+      gCtx.save();
+      gCtx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+      gCtx.setLineDash([4, 3]);
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(refLine)); gCtx.lineTo(padL + plotW, toY(refLine)); gCtx.stroke();
+      gCtx.restore();
+    }
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    if (yMin < 0 && yMax > 0) gCtx.fillText("0", padL - 4, toY(0));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+
+    scatter.forEach((pt) => {
+      gCtx.fillStyle = pt.color || "#dc2626";
+      gCtx.strokeStyle = "#ffffff";
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.arc(toX(pt.x), toY(pt.y), 4.2, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
+    });
+  }
+
+  // Wykres slupkowy porownawczy
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 64, padR = 54, padT = 16, padB = 16;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.1, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "angles") {
+      const a0Rad = (state.angAlpha0Deg * Math.PI) / 180;
+      const tWin = 8.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const degLim = Math.max(15, state.angAlpha0Deg * 1.15);
+
+      const visHist = state.angHist.filter((pt) => pt.t >= tStart);
+      drawChart(graph1, gctx1, {
+        xMin: tStart, xMax: tEnd, yMin: -degLim, yMax: degLim, yDigits: 0,
+        xLabels: [{ x: tStart, text: `${fmt(tStart, 1)} s`, align: "left" }, { x: tEnd, text: `${fmt(tEnd, 1)} s`, align: "right" }],
+        series: [
+          { color: "#7e22ce", dashed: true, pts: visHist.map((pt) => ({ x: pt.t, y: pt.harmDeg })) },
+          { color: "#0f766e", pts: visHist.map((pt) => ({ x: pt.t, y: pt.exactDeg })) }
+        ]
+      });
+
+      const Fg = state.angM * state.angG;
+      const ptsSin = [], ptsLin = [];
+      const maxD = 85;
+      for (let d = -maxD; d <= maxD; d += 3) {
+        const r = (d * Math.PI) / 180;
+        ptsSin.push({ x: d, y: -Fg * Math.sin(r) });
+        ptsLin.push({ x: d, y: -Fg * r });
+      }
+      const fLim = Fg * 1.55;
+      const curDeg = (state.thetaExact * 180) / Math.PI;
+      drawChart(graph2, gctx2, {
+        xMin: -maxD, xMax: maxD, yMin: -fLim, yMax: fLim, yDigits: 1, curX: curDeg,
+        xLabels: [{ x: -85, text: "−85°", align: "left" }, { x: 0, text: "0°", align: "center" }, { x: 85, text: "+85°", align: "right" }],
+        series: [
+          { color: "#7e22ce", dashed: true, pts: ptsLin },
+          { color: "#dc2626", pts: ptsSin, dot: { x: curDeg, y: -Fg * Math.sin(state.thetaExact) } }
+        ]
+      });
+
+      const ptsRatio = [];
+      for (let d = 0; d <= 85; d += 2) {
+        ptsRatio.push({ x: d, y: exactPeriodRatio((d * Math.PI) / 180) });
+      }
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: 85, yMin: 0.98, yMax: 1.22, yDigits: 2, curX: state.angAlpha0Deg, refLine: 1.0,
+        xLabels: [{ x: 0, text: "0°", align: "left" }, { x: 45, text: "45°", align: "center" }, { x: 85, text: "85°", align: "right" }],
+        series: [{ color: "#7e22ce", pts: ptsRatio, dot: { x: state.angAlpha0Deg, y: exactPeriodRatio(a0Rad) } }]
+      });
+    } else if (state.mode === "elevator") {
+      const g0 = state.elevG;
+      const gEf = Math.max(0, g0 * (1 + state.elevARatio));
+      const T0 = 2 * Math.PI * Math.sqrt(state.elevL / g0);
+      const T = gEf > 1e-4 ? 2 * Math.PI * Math.sqrt(state.elevL / gEf) : Infinity;
+
+      const tWin = 6.0;
+      const tEnd = Math.max(tWin, state.time);
+      const tStart = tEnd - tWin;
+      const vis = state.elevHist.filter((pt) => pt.t >= tStart);
+      drawChart(graph1, gctx1, {
+        xMin: tStart, xMax: tEnd, yMin: -13, yMax: 13, yDigits: 0,
+        xLabels: [{ x: tStart, text: `${fmt(tStart, 1)} s`, align: "left" }, { x: tEnd, text: `${fmt(tEnd, 1)} s`, align: "right" }],
+        series: [
+          { color: "#1d4ed8", dashed: true, pts: vis.map((pt) => ({ x: pt.t, y: pt.refDeg })) },
+          { color: "#0f766e", pts: vis.map((pt) => ({ x: pt.t, y: pt.elevDeg })) }
+        ]
+      });
+
+      const ptsR = [];
+      for (let ar = -0.88; ar <= 1.00; ar += 0.03) {
+        ptsR.push({ x: ar, y: 1 / Math.sqrt(1 + ar) });
+      }
+      const curRatio = gEf > 1e-4 ? T / T0 : null;
+      drawChart(graph2, gctx2, {
+        xMin: -1.0, xMax: 1.0, yMin: 0.5, yMax: 2.5, yDigits: 1, curX: state.elevARatio, refLine: 1.0,
+        xLabels: [{ x: -1.0, text: "−g (spadek)", align: "left" }, { x: 0, text: "a=0", align: "center" }, { x: 1.0, text: "+g", align: "right" }],
+        series: [{ color: "#0f766e", pts: ptsR, dot: curRatio && curRatio <= 2.5 ? { x: state.elevARatio, y: curRatio } : null }]
+      });
+
+      drawBars(graph3, gctx3, [
+        { label: "g (spocz.)", val: g0, txt: `${fmt(g0, 2)} m/s²`, color: "#1d4ed8" },
+        { label: "g_ef (winda)", val: gEf, txt: `${fmt(gEf, 2)} m/s²`, color: "#dc2626" },
+        { label: "T₀ (spocz.)", val: T0, txt: `${fmt(T0, 2)} s`, color: "#64748b" },
+        { label: "T (winda)", val: Number.isFinite(T) ? Math.min(T, 5) : 5, txt: Number.isFinite(T) ? `${fmt(T, 2)} s` : "∞ (brak)", color: "#0f766e" }
+      ]);
+    } else {
+      const fit = calcLabFit();
+      const tMax = Math.max(3.2, ...state.labPoints.map((p) => p.T * 1.15));
+      const ptsT = [];
+      if (fit.gExp) {
+        for (let i = 0; i <= 50; i++) {
+          const lv = (i / 50) * 2.0;
+          ptsT.push({ x: lv, y: 2 * Math.PI * Math.sqrt(lv / fit.gExp) });
+        }
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 2.0, yMin: 0, yMax: tMax, yDigits: 1,
+        xLabels: [{ x: 0, text: "0 m", align: "left" }, { x: 1.0, text: "1,0 m", align: "center" }, { x: 2.0, text: "2,0 m", align: "right" }],
+        series: ptsT.length ? [{ color: "#0f766e", dashed: true, pts: ptsT }] : [],
+        scatter: state.labPoints.map((pt) => ({ x: pt.l, y: pt.T, color: "#0f766e" }))
+      });
+
+      const t2Max = Math.max(9.0, ...state.labPoints.map((p) => p.T2 * 1.15));
+      const s2 = fit.slope ? [{ color: "#7e22ce", pts: [{ x: 0, y: 0 }, { x: 2.0, y: fit.slope * 2.0 }] }] : [];
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 2.0, yMin: 0, yMax: t2Max, yDigits: 1,
+        xLabels: [{ x: 0, text: "0 m", align: "left" }, { x: 1.0, text: "1,0 m", align: "center" }, { x: 2.0, text: "2,0 m", align: "right" }],
+        series: s2,
+        scatter: state.labPoints.map((pt) => ({ x: pt.l, y: pt.T2, color: "#7e22ce" }))
+      });
+
+      const gTrue = getTrueLabG();
+      const tCurL = 2 * Math.PI * Math.sqrt(state.labL / gTrue);
+      const sameL = state.labPoints.filter((pt) => Math.abs(pt.l - state.labL) < 0.02);
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: 2.1, yMin: 0, yMax: Math.max(3.5, tCurL * 1.5), yDigits: 1, curX: state.labM,
+        xLabels: [{ x: 0, text: "0 kg", align: "left" }, { x: 1.0, text: "1,0 kg", align: "center" }, { x: 2.0, text: "2,0 kg", align: "right" }],
+        series: [{ color: "#1d4ed8", pts: [{ x: 0.1, y: tCurL }, { x: 2.0, y: tCurL }], dot: { x: state.labM, y: tCurL } }],
+        scatter: sameL.map((pt) => ({ x: pt.m, y: pt.T, color: "#dc2626" }))
+      });
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    document.getElementById("graphStatus").textContent = `t = ${fmt(state.time, 2)} s`;
+
+    if (state.mode === "angles") {
+      const a0Rad = (state.angAlpha0Deg * Math.PI) / 180;
+      const T0 = 2 * Math.PI * Math.sqrt(state.angL / state.angG);
+      const ratio = exactPeriodRatio(a0Rad);
+      const Texact = T0 * ratio;
+      const errPct = (ratio - 1) * 100;
+      const Fz = -state.angM * state.angG * Math.sin(state.thetaExact);
+
+      document.getElementById("lblAngAlpha0").textContent = `${state.angAlpha0Deg}° (${fmt(a0Rad, 3)} rad)`;
+      document.getElementById("lblAngL").textContent = `${fmt(state.angL, 2)} m`;
+      document.getElementById("lblAngM").textContent = `${fmt(state.angM, 2)} kg`;
+      document.getElementById("lblAngG").textContent = `${fmt(state.angG, 2)} m/s²`;
+
+      eqLabel1.textContent = "1. Wzór na okres małych drgań vs okres rzeczywisty";
+      eqBox1.innerHTML =
+        `T<sub>0</sub> = 2&pi;&radic;(l/g) = <span class="eq-val">${fmt(T0, 3)} s</span> (nie zależy od m!)<br>` +
+        `T<sub>rzecz</sub>(&alpha;<sub>0</sub> = ${state.angAlpha0Deg}&deg;) = <span class="eq-val">${fmt(Texact, 3)} s</span> (błąd przybliżenia: <strong>+${fmt(errPct, 2)}%</strong>)`;
+
+      eqLabel2.textContent = "2. Porównanie sin(α₀) z miarą łukową α₀";
+      eqBox2.innerHTML =
+        `sin(${state.angAlpha0Deg}&deg;) = ${fmt(Math.sin(a0Rad), 4)} &nbsp;vs&nbsp; &alpha;<sub>0</sub> = ${fmt(a0Rad, 4)} rad<br>` +
+        `Chwilowa siła zawracająca: F<sub>z</sub> = &minus;mg&middot;sin&alpha; = <span class="eq-val">${fmtSigned(Fz, 2)} N</span>`;
+
+      if (state.angAlpha0Deg <= 12) {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Zakres małych kątów (&alpha;<sub>0</sub> &le; 10&deg;):</strong> błąd przybliżenia sin(&alpha;) &approx; &alpha; wynosi tylko ${fmt(errPct, 2)}% — fioletowy duch harmoniczny pokrywa się z wahadłem rzeczywistym. Spróbuj zmienić masę m: okres T nie drgnie!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Małe kąty (${state.angAlpha0Deg}°): błąd T tylko +${fmt(errPct, 2)}%`;
+      } else {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>Załamanie przybliżenia harmonicznego (&alpha;<sub>0</sub> = ${state.angAlpha0Deg}&deg;):</strong> dla dużych kątów sin(&alpha;) &lt; &alpha;, więc siła zawracająca jest słabsza niż liniowa — wahadło rzeczywiste <strong>spóźnia się</strong> względem fioletowego ducha harmonicznego (T &gt; T<sub>0</sub>)!`;
+        pill.className = "status-pill warn";
+        pill.textContent = `Duży kąt (${state.angAlpha0Deg}°): T rośnie o +${fmt(errPct, 1)}% względem T₀!`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Okres T<sub>0</sub> (2&pi;&radic;(l/g))";
+      document.getElementById("mVal1").textContent = `${fmt(T0, 3)} s`;
+      document.getElementById("mLabel2").innerHTML = "Okres rzeczywisty T";
+      document.getElementById("mVal2").textContent = `${fmt(Texact, 3)} s`;
+      document.getElementById("mLabel3").innerHTML = "Wzrost okresu &Delta;T/T<sub>0</sub>";
+      document.getElementById("mVal3").textContent = `+${fmt(errPct, 2)}%`;
+      document.getElementById("mLabel4").innerHTML = "Siła F<sub>z</sub>";
+      document.getElementById("mVal4").textContent = `${fmtSigned(Fz, 2)} N`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie wahadła rzeczywistego (morski) z harmonicznym (fioletowy) oraz krzywa błędu T(α₀)/T₀";
+      document.getElementById("gTitle1").innerHTML = "&alpha;(t) [&deg;]";
+      document.getElementById("gSub1").textContent = " — morski sin(α), fiolet. α";
+      document.getElementById("gVal1").textContent = `${fmtSigned((state.thetaExact * 180) / Math.PI, 1)}°`;
+      document.getElementById("gTitle2").innerHTML = "F<sub>z</sub>(&alpha;) [N]";
+      document.getElementById("gSub2").textContent = " — czerw. −mg·sinα, fiolet. −mg·α";
+      document.getElementById("gVal2").textContent = `${fmtSigned(Fz, 2)} N`;
+      document.getElementById("gTitle3").innerHTML = "T(&alpha;<sub>0</sub>) / T<sub>0</sub>";
+      document.getElementById("gSub3").textContent = " — dla 10° to 1,002; dla 65° aż 1,087";
+      document.getElementById("gVal3").textContent = fmt(ratio, 3);
+    } else if (state.mode === "elevator") {
+      const g0 = state.elevG;
+      const gEf = Math.max(0, g0 * (1 + state.elevARatio));
+      const T0 = 2 * Math.PI * Math.sqrt(state.elevL / g0);
+      const T = gEf > 1e-4 ? 2 * Math.PI * Math.sqrt(state.elevL / gEf) : Infinity;
+      const ratio = Number.isFinite(T) ? T / T0 : Infinity;
+
+      const stateTxt = state.elevARatio > 0.005 ? "przeciążenie" : (state.elevARatio <= -0.995 ? "nieważkość!" : (state.elevARatio < -0.005 ? "niedociążenie" : "ruch jednostajny"));
+      document.getElementById("lblElevA").textContent = `${fmtSigned(state.elevARatio, 2)} g (${stateTxt})`;
+      document.getElementById("lblElevL").innerHTML = `${fmt(state.elevL, 2)} m (T<sub>0</sub> = ${fmt(T0, 2)} s)`;
+      document.getElementById("lblElevV").textContent = `${fmtSigned(state.elevV0, 1)} m/s`;
+
+      eqLabel1.textContent = "1. Efektywne przyspieszenie w układzie nieinercjalnym windy (Zad. 5)";
+      const signG = state.elevARatio >= 0 ? "+" : "&minus;";
+      eqBox1.innerHTML =
+        `g<sub>ef</sub> = g ${signG} |a| = (1 ${signG} ${fmt(Math.abs(state.elevARatio), 2)})g = <span class="eq-val">${fmt(1 + state.elevARatio, 2)} g</span> (${fmt(gEf, 2)} m/s&sup2;)`;
+
+      eqLabel2.textContent = "2. Stosunek okresu w windzie T do okresu spoczynkowego T₀";
+      eqBox2.innerHTML = Number.isFinite(T)
+        ? `T / T<sub>0</sub> = &radic;(g / g<sub>ef</sub>) = 1 / &radic;(${fmt(1 + state.elevARatio, 2)}) = <span class="eq-val">${fmt(ratio, 3)}</span> &nbsp;&rArr;&nbsp; T = <strong>${fmt(T, 3)} s</strong>`
+        : `g<sub>ef</sub> = 0 &rArr; T &rarr; <span style="color:var(--red); font-weight:700;">&infin; (brak siły zawracającej — wahadło nie drga!)</span>`;
+
+      if (state.elevARatio <= -0.995) {
+        note.className = "callout alert";
+        note.innerHTML = "<strong>Spadek swobodny (a = &minus;g):</strong> siła bezwładności F<sub>b</sub> skierowana w górę dokładnie równoważy ciężar mg (g<sub>ef</sub> = 0). Kulka unosi się w stanie nieważkości i nie wykonuje drgań!";
+        pill.className = "status-pill alert";
+        pill.textContent = "Nieważkość (a = −g): g_ef = 0 ⇒ brak drgań!";
+      } else if (state.elevARatio > 0.005) {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Przeciążenie (a w górę):</strong> siła bezwładności działa w dół i dodaje się do ciężaru (g<sub>ef</sub> &gt; g). Wahadło w windzie drga <strong>szybciej</strong> (krótszy okres T = ${fmt(ratio, 3)} T<sub>0</sub>) — porównaj z wahadłem odniesienia po prawej!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Przeciążenie (+${fmt(state.elevARatio, 2)}g): T/T₀ = ${fmt(ratio, 3)} (drga szybciej)`;
+      } else if (state.elevARatio < -0.005) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Niedociążenie (a w dół — np. hamowanie przy jeździe w górę):</strong> siła bezwładności działa w górę i zmniejsza pozorny ciężar (g<sub>ef</sub> &lt; g). Wahadło drga <strong>wolniej</strong> (T = ${fmt(ratio, 3)} T<sub>0</sub>)!`;
+        pill.className = "status-pill warn";
+        pill.textContent = `Niedociążenie (${fmt(state.elevARatio, 2)}g): T/T₀ = ${fmt(ratio, 3)} (drga wolniej)`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Ruch jednostajny (a = 0, Zad. 5 pkt 1):</strong> układ windy jest inercjalny (F<sub>b</sub> = 0) — niezależnie od prędkości v, wahadło w windzie drga dokładnie synchronicznie z wahadłem w spoczynku (T = T<sub>0</sub>)!";
+        pill.className = "status-pill ok";
+        pill.textContent = "Ruch jednostajny (a = 0): T / T₀ = 1,000";
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Stosunek T / T<sub>0</sub>";
+      document.getElementById("mVal1").textContent = Number.isFinite(ratio) ? fmt(ratio, 3) : "∞";
+      document.getElementById("mLabel2").innerHTML = "Okres w windzie T";
+      document.getElementById("mVal2").textContent = Number.isFinite(T) ? `${fmt(T, 3)} s` : "brak drgań";
+      document.getElementById("mLabel3").innerHTML = "Efektywne g<sub>ef</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(gEf, 2)} m/s²`;
+      document.getElementById("mLabel4").innerHTML = "Okres spoczynkowy T<sub>0</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(T0, 3)} s`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie α(t) windy i odniesienia, krzywa T(a)/T₀ oraz zestawienie g_ef i T";
+      document.getElementById("gTitle1").innerHTML = "&alpha;(t) [&deg;]: winda vs T<sub>0</sub>";
+      document.getElementById("gSub1").textContent = " — morski winda, nieb. spoczynek";
+      document.getElementById("gVal1").textContent = `T/T₀ = ${Number.isFinite(ratio) ? fmt(ratio, 2) : "∞"}`;
+      document.getElementById("gTitle2").innerHTML = "T(a) / T<sub>0</sub> = 1/&radic;(1+a/g)";
+      document.getElementById("gSub2").textContent = " — ucieka do ∞ przy a = −g";
+      document.getElementById("gVal2").textContent = `${fmtSigned(state.elevARatio, 2)} g`;
+      document.getElementById("gTitle3").innerHTML = "g vs g<sub>ef</sub> oraz T<sub>0</sub> vs T";
+      document.getElementById("gSub3").textContent = " — porównanie słupkowe";
+      document.getElementById("gVal3").textContent = `g_ef = ${fmt(gEf, 1)}`;
+    } else {
+      const fit = calcLabFit();
+      document.getElementById("lblLabL").textContent = `${fmt(state.labL, 2)} m`;
+      document.getElementById("lblLabM").textContent = `${fmt(state.labM, 2)} kg`;
+
+      eqLabel1.textContent = "1. Linearyzacja wzoru na okres wahadła (Sekcja 6)";
+      eqBox1.innerHTML =
+        `T = 2&pi;&radic;(l/g) &rArr; T&sup2; = (4&pi;&sup2; / g)&middot;l &nbsp;(prosta y = a&middot;x)`;
+
+      eqLabel2.textContent = "2. Wyznaczenie g ze współczynnika kierunkowego prostej T²(l)";
+      eqBox2.innerHTML = fit.gExp
+        ? `a = &Delta;(T&sup2;)/&Delta;l = ${fmt(fit.slope, 3)} s&sup2;/m &rArr; g = 4&pi;&sup2;/a = <span class="eq-val">${fmt(fit.gExp, 2)} m/s&sup2;</span>`
+        : "Zapisz pomiary dla różnych długości l, aby dopasować prostą T&sup2;(l) i obliczyć g.";
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Metodyka maturalna (Sekcja 6):</strong> w doświadczeniu zawsze mierzymy czas wielu drgań (np. <strong>t = 20T</strong>), aby 20-krotnie zmniejszyć niepewność pomiaru pojedynczego okresu wywołaną czasem reakcji! Zauważ też płaską linię na wykresie T(m).";
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Pomiary: ${state.labPoints.length} | Wyznaczone g = ${fit.gExp ? fmt(fit.gExp, 2) + " m/s²" : "—"}`;
+
+      document.getElementById("mLabel1").innerHTML = "Wyznaczone g";
+      document.getElementById("mVal1").textContent = fit.gExp ? `${fmt(fit.gExp, 2)} m/s²` : "—";
+      document.getElementById("mLabel2").innerHTML = "Nachylenie a = 4&pi;&sup2;/g";
+      document.getElementById("mVal2").textContent = fit.slope ? `${fmt(fit.slope, 3)} s²/m` : "—";
+      document.getElementById("mLabel3").innerHTML = "Bieżący okres T";
+      document.getElementById("mVal3").textContent = `${fmt(2 * Math.PI * Math.sqrt(state.labL / getTrueLabG()), 3)} s`;
+      document.getElementById("mLabel4").innerHTML = "Liczba pomiarów";
+      document.getElementById("mVal4").textContent = `${state.labPoints.length}`;
+
+      document.getElementById("graphsTitle").textContent = "Opracowanie doświadczenia: krzywa T(l), linearyzacja T²(l) oraz weryfikacja niezależności od masy T(m)";
+      document.getElementById("gTitle1").innerHTML = "T(l) [s]";
+      document.getElementById("gSub1").textContent = " — nieliniowe (∝ √l)";
+      document.getElementById("gVal1").textContent = "krzywa";
+      document.getElementById("gTitle2").innerHTML = "T&sup2;(l) [s&sup2;]";
+      document.getElementById("gSub2").textContent = " — prosta o nachyleniu 4π²/g";
+      document.getElementById("gVal2").textContent = fit.gExp ? `g = ${fmt(fit.gExp, 2)}` : "";
+      document.getElementById("gTitle3").innerHTML = "T(m) dla l = const [s]";
+      document.getElementById("gSub3").textContent = " — stała (niezależność od m!)";
+      document.getElementById("gVal3").textContent = `l = ${fmt(state.labL, 2)} m`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isAng = state.mode === "angles";
+    const isElev = state.mode === "elevator";
+    const isLab = state.mode === "lab";
+
+    document.getElementById("ctrlAngles").style.display = isAng ? "block" : "none";
+    document.getElementById("ctrlElev").style.display = isElev ? "block" : "none";
+    document.getElementById("ctrlLab").style.display = isLab ? "block" : "none";
+
+    document.getElementById("wrapChkForces").style.display = !isLab ? "inline-flex" : "none";
+    document.getElementById("wrapChkHarmonic").style.display = isAng ? "inline-flex" : "none";
+    document.getElementById("wrapChkRefPend").style.display = isElev ? "inline-flex" : "none";
+    document.getElementById("wrapChkNoise").style.display = isLab ? "inline-flex" : "none";
+    document.getElementById("legendBar").style.display = isAng ? "flex" : "none";
+    btnRevealG.style.display = (isLab && state.labPlanet === "mystery") ? "inline-block" : "none";
+
+    const hints = {
+      angles: "Chwyć myszką kulkę wahadła, aby ustawić dowolny kąt początkowy α₀. Zwiększ α₀ powyżej 30°, by zobaczyć opóźnienie wahadła rzeczywistego!",
+      elevator: "Porównaj wahadło w windzie (po lewej) z wahadłem w spoczynku (po prawej). Przetestuj wszystkie 3 podpunkty Zadania 5 oraz spadek swobodny!",
+      lab: "Zmieniaj długość nici l i zapisuj pomiary 20T. Na środkowym wykresie zobaczysz prostą T²(l), z której wyznaczamy przyspieszenie g!"
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slAngAlpha0.value = state.angAlpha0Deg;
+    slAngL.value = state.angL;
+    slAngM.value = state.angM;
+    slAngG.value = state.angG;
+
+    slElevA.value = state.elevARatio;
+    slElevL.value = state.elevL;
+    slElevV.value = state.elevV0;
+
+    selLabPlanet.value = state.labPlanet;
+    slLabL.value = state.labL;
+    slLabM.value = state.labM;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      state.running = true;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      renderLabTable();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  [slAngAlpha0, slAngL, slAngM, slAngG].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.angAlpha0Deg = parseFloat(slAngAlpha0.value);
+      state.angL = parseFloat(slAngL.value);
+      state.angM = parseFloat(slAngM.value);
+      state.angG = parseFloat(slAngG.value);
+      if (el !== slAngM) resetSimState();
+      refreshAll();
+    });
+  });
+
+  [slElevA, slElevL, slElevV].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.elevARatio = parseFloat(slElevA.value);
+      state.elevL = parseFloat(slElevL.value);
+      state.elevV0 = parseFloat(slElevV.value);
+      if (el !== slElevV) resetSimState();
+      refreshAll();
+    });
+  });
+
+  selLabPlanet.addEventListener("change", () => {
+    state.labPlanet = selLabPlanet.value;
+    state.labReveal = false;
+    state.labPoints = [];
+    if (state.labPlanet === "mystery") {
+      state.labMysteryG = Math.round((3.0 + Math.random() * 12.0) * 10) / 10;
+    }
+    state.time = 0;
+    syncControlsVisibility();
+    renderLabTable();
+    refreshAll();
+  });
+
+  slLabL.addEventListener("input", () => { state.labL = parseFloat(slLabL.value); state.time = 0; refreshAll(); });
+  slLabM.addEventListener("input", () => { state.labM = parseFloat(slLabM.value); refreshAll(); });
+
+  btnAddPoint.addEventListener("click", () => { addLabMeasurement(state.labL, state.labM); refreshAll(); });
+  btnAutoSeries.addEventListener("click", () => { runLabSeries(); refreshAll(); });
+  btnClearLab.addEventListener("click", () => { state.labPoints = []; renderLabTable(); refreshAll(); });
+  btnRevealG.addEventListener("click", () => { state.labReveal = true; refreshAll(); });
+
+  [chkForces, chkHarmonic, chkRefPend].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnStep.addEventListener("click", () => {
+    state.running = false;
+    btnPlay.textContent = "Wznów";
+    advancePhysics(0.08);
+    refreshAll();
+  });
+
+  btnReset.addEventListener("click", () => {
+    resetSimState();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Przeciaganie kulki wahadla myszka w Trybie 1
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverBob(mx, my) {
+    if (state.mode !== "angles") return false;
+    const g = getAngGeom(canvas.clientWidth, canvas.clientHeight);
+    const bx = g.pivotX + g.lenPx * Math.sin(state.thetaExact);
+    const by = g.pivotY + g.lenPx * Math.cos(state.thetaExact);
+    return Math.hypot(mx - bx, my - by) < 30;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverBob(pos.x, pos.y)) {
+      draggingBob = true;
+      state.running = false;
+      btnPlay.textContent = "Wznów";
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingBob) {
+      canvas.style.cursor = isOverBob(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    const g = getAngGeom(canvas.clientWidth, canvas.clientHeight);
+    const angRad = Math.atan2(pos.x - g.pivotX, Math.max(10, pos.y - g.pivotY));
+    const deg = Math.max(3, Math.min(85, Math.round(Math.abs((angRad * 180) / Math.PI))));
+    state.angAlpha0Deg = deg;
+    slAngAlpha0.value = deg;
+    resetSimState();
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    if (draggingBob) {
+      draggingBob = false;
+      canvas.style.cursor = "default";
+      state.running = true;
+      btnPlay.textContent = "Pauza";
+      lastTimestamp = null;
+    }
+  });
+
+  // Wspolna funkcja kroku czasowego dla animacji i przycisku Krok
+  function advancePhysics(dt) {
+    state.time += dt;
+    if (state.mode === "angles") {
+      const sub = 6;
+      const hDt = dt / sub;
+      for (let i = 0; i < sub; i++) {
+        const next = rk4PendulumStep(state.thetaExact, state.omegaExact, state.angG, state.angL, hDt);
+        state.thetaExact = next.theta;
+        state.omegaExact = next.omega;
+      }
+      const omega0 = Math.sqrt(state.angG / state.angL);
+      const harmDeg = state.angAlpha0Deg * Math.cos(omega0 * state.time);
+      state.angHist.push({ t: state.time, exactDeg: (state.thetaExact * 180) / Math.PI, harmDeg });
+      if (state.angHist.length > 520) state.angHist.shift();
+    } else if (state.mode === "elevator") {
+      const g0 = state.elevG;
+      const gEf = Math.max(0, g0 * (1 + state.elevARatio));
+      const sub = 6;
+      const hDt = dt / sub;
+      for (let i = 0; i < sub; i++) {
+        const next = rk4PendulumStep(state.elevTheta, state.elevOmega, gEf, state.elevL, hDt);
+        state.elevTheta = next.theta;
+        state.elevOmega = next.omega;
+      }
+      const vVis = state.elevARatio !== 0 ? Math.sign(state.elevARatio) * (35 + Math.abs(state.elevARatio) * 85) : state.elevV0 * 14;
+      state.elevWallOffset = (state.elevWallOffset + vVis * dt + 4400) % 44;
+
+      const omega0 = Math.sqrt(g0 / state.elevL);
+      const refDeg = ((state.elevAlpha0 * 180) / Math.PI) * Math.cos(omega0 * state.time);
+      state.elevHist.push({ t: state.time, elevDeg: (state.elevTheta * 180) / Math.PI, refDeg });
+      if (state.elevHist.length > 460) state.elevHist.shift();
+    }
+  }
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      advancePhysics(dt);
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.angles[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  renderLabTable();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

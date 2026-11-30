@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drgania mechaniczne — Pionowa sprężyna (x vs x'), łączenie sprężyn i laboratorium k</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 330px;
+      max-height: 510px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+      touch-action: none;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .lab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .lab-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lab-table th, .lab-table td {
+      border: 1px solid var(--border);
+      padding: 3px 6px;
+      text-align: center;
+    }
+
+    .lab-table th {
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Drgania mechaniczne: Pionowa sprężyna (oś x vs x'), łączenie sprężyn i laboratorium k</h1>
+        <p>Rozróżnienie siły sprężystości F<sub>s</sub> i wypadkowej F<sub>w</sub> w polu grawitacyjnym (Zad. 3), skracanie i łączenie sprężyn (Zad. 4) oraz wyznaczanie k z F(x<sub>0</sub>) i T&sup2;(m)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu wahadła sprężynowego">
+      <button type="button" class="mode-btn active" data-mode="vertical">
+        <span class="mode-name">1. Pionowa sprężyna: oś x vs x' i siły (Zad. 3)</span>
+        <span class="mode-formula">F<sub>s</sub> = &minus;kx &nbsp;|&nbsp; F<sub>w</sub> = mg + F<sub>s</sub> = &minus;kx' &nbsp;|&nbsp; x<sub>0</sub> = mg/k</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="combo">
+        <span class="mode-name">2. Łączenie i skracanie sprężyn (Zad. 4)</span>
+        <span class="mode-formula">k<sub>pół</sub> = 2k<sub>1</sub> &nbsp;|&nbsp; k<sub>&parallel;</sub> = k<sub>1</sub> + k<sub>2</sub> &nbsp;|&nbsp; 1/k<sub>szer</sub> = 1/k<sub>1</sub> + 1/k<sub>2</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="lab">
+        <span class="mode-name">3. Laboratorium: wyznaczanie k (Sekcja 6)</span>
+        <span class="mode-formula">F = k&middot;x<sub>0</sub> &nbsp;|&nbsp; T&sup2; = (4&pi;&sup2;/k)&middot;m</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Sprężyna rozciągnięta</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Chwyć myszką ciężarek, aby przesuwać go góra–dół między osiami x i x'. Zauważ moment zmiany zwrotu siły F<sub>s</sub> powyżej l<sub>0</sub>!</span>
+      <div class="legend" id="legendBar">
+        <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>F<sub>s</sub> (sprężystości)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>mg (ciężar)</span>
+        <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>F<sub>w</sub> (wypadkowa)</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnStep">Krok +T/16</button>
+      <button id="btnReset" class="danger">Resetuj (t = 0)</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkFsMg"><input type="checkbox" id="chkFsMg" checked> Wektory składowe F<sub>s</sub> i mg</label>
+      <label id="wrapChkFw"><input type="checkbox" id="chkFw" checked> Wektor wypadkowej F<sub>w</sub> = &minus;kx'</label>
+      <label id="wrapChkAxes"><input type="checkbox" id="chkAxes" checked> Dwie linijki: oś x (od l<sub>0</sub>) i oś x' (od równowagi)</label>
+      <label id="wrapChkGhost"><input type="checkbox" id="chkGhost" checked> Sprężyna nieodkształcona (l<sub>0</sub>)</label>
+      <label id="wrapChkNoise" style="display:none;"><input type="checkbox" id="chkNoise" checked> Realistyczny rozrzut pomiarów (&plusmn;2%)</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Analiza sił i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel1">1. Oś x (odkształcenie sprężyny) vs oś x' (drgania)</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label" id="eqLabel2">2. Siła sprężystości F_s a siła wypadkowa F_w (zwrot + w dół)</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Odkształcenie x (od l<sub>0</sub>)</div>
+          <div class="metric-val" id="mVal1">+10,0 cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Wychylenie x' (od równ.)</div>
+          <div class="metric-val" id="mVal2">+6,0 cm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Siła sprężystości F<sub>s</sub></div>
+          <div class="metric-val" id="mVal3">5,00 N (&uarr;)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Siła wypadkowa F<sub>w</sub></div>
+          <div class="metric-val" id="mVal4">3,00 N (&uarr;)</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Pionowa sprezyna (Zad. 3) -->
+      <div id="ctrlVert">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slVertM">Masa ciężarka m</label>
+            <strong id="lblVertM">0,20 kg</strong>
+          </div>
+          <input type="range" id="slVertM" min="0.10" max="0.80" step="0.05" value="0.20">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slVertK">Współczynnik sprężystości k</label>
+            <strong id="lblVertK">50 N/m</strong>
+          </div>
+          <input type="range" id="slVertK" min="20" max="120" step="5" value="50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slVertA">Amplituda drgań A (wokół x' = 0)</label>
+            <strong id="lblVertA">6,0 cm</strong>
+          </div>
+          <input type="range" id="slVertA" min="1.0" max="10.0" step="0.5" value="6.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slVertG">Przyspieszenie grawitacyjne g (nie zmienia T!)</label>
+            <strong id="lblVertG">10,0 m/s&sup2; (x<sub>0</sub> = 4,0 cm)</strong>
+          </div>
+          <input type="range" id="slVertG" min="0" max="20" step="0.5" value="10.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Laczenie i skracanie sprezyn (Zad. 4) -->
+      <div id="ctrlCombo" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCombK1">Sztywność sprężyny 1 (k<sub>1</sub>)</label>
+            <strong id="lblCombK1">9,87 N/m</strong>
+          </div>
+          <input type="range" id="slCombK1" min="4" max="40" step="0.5" value="9.9">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCombK2">Sztywność sprężyny 2 (k<sub>2</sub> — do połączeń)</label>
+            <strong id="lblCombK2">9,87 N/m</strong>
+          </div>
+          <input type="range" id="slCombK2" min="4" max="40" step="0.5" value="9.9">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCombM">Wspólna masa ciężarków m</label>
+            <strong id="lblCombM">1,00 kg</strong>
+          </div>
+          <input type="range" id="slCombM" min="0.20" max="2.00" step="0.10" value="1.00">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Laboratorium wyznaczania k -->
+      <div id="ctrlLab" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selLabSpring">Badana sprężyna</label></div>
+          <select id="selLabSpring">
+            <option value="25">Sprężyna A (k = 25 N/m)</option>
+            <option value="50" selected>Sprężyna B (k = 50 N/m — jak w Zad. 3)</option>
+            <option value="80">Sprężyna C (k = 80 N/m — sztywna)</option>
+            <option value="mystery">Sprężyna Zagadka (nieznane k)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLabM">Zawieszona masa odważnika m</label>
+            <strong id="lblLabM">0,20 kg (F<sub>g</sub> = 2,0 N)</strong>
+          </div>
+          <input type="range" id="slLabM" min="0.10" max="0.90" step="0.05" value="0.20">
+        </div>
+
+        <div class="lab-actions">
+          <button type="button" id="btnAddPoint" class="primary">+ Zapisz pomiar (m, x<sub>0</sub>, T)</button>
+          <button type="button" id="btnAutoSeries" class="preset">Seria 5 mas</button>
+          <button type="button" id="btnClearLab" class="danger">Wyczyść tabelę</button>
+          <button type="button" id="btnRevealK" class="preset" style="display:none;">Odkryj k</button>
+        </div>
+
+        <table class="lab-table" id="labTable">
+          <thead>
+            <tr><th>m [kg]</th><th>F<sub>g</sub> [N]</th><th>x<sub>0</sub> [cm]</th><th>T [s]</th><th>T&sup2; [s&sup2;]</th></tr>
+          </thead>
+          <tbody id="labTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 zsynchronizowane wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Zestawienie obu osi (x vs x') oraz siły sprężystości F_s i wypadkowej F_w</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">T = 0,40 s</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">x(t) i x'(t) [cm]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; przesunięte o x₀ (czerwona strefa = ściskanie)</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">F<sub>s</sub>(t), mg i F<sub>w</sub>(t) [N]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; + w dół, &minus; w górę</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">F<sub>s</sub>(x') i F<sub>w</sub>(x') [N]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; obie proste mają nachylenie &minus;k</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--red);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i kontrolek
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnStep = document.getElementById("btnStep");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slVertM = document.getElementById("slVertM");
+  const slVertK = document.getElementById("slVertK");
+  const slVertA = document.getElementById("slVertA");
+  const slVertG = document.getElementById("slVertG");
+
+  const slCombK1 = document.getElementById("slCombK1");
+  const slCombK2 = document.getElementById("slCombK2");
+  const slCombM = document.getElementById("slCombM");
+
+  const selLabSpring = document.getElementById("selLabSpring");
+  const slLabM = document.getElementById("slLabM");
+  const btnAddPoint = document.getElementById("btnAddPoint");
+  const btnAutoSeries = document.getElementById("btnAutoSeries");
+  const btnClearLab = document.getElementById("btnClearLab");
+  const btnRevealK = document.getElementById("btnRevealK");
+  const labTbody = document.getElementById("labTbody");
+
+  const chkFsMg = document.getElementById("chkFsMg");
+  const chkFw = document.getElementById("chkFw");
+  const chkAxes = document.getElementById("chkAxes");
+  const chkGhost = document.getElementById("chkGhost");
+  const chkNoise = document.getElementById("chkNoise");
+
+  // Glowny stan symulacji (zwrot dodatni osi x oraz x' skierowany w dol, jak w notatce)
+  const state = {
+    mode: "vertical",  // "vertical" | "combo" | "lab"
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+
+    // Tryb 1: Pionowa sprezyna (Zad. 3)
+    vertM: 0.20,
+    vertK: 50,
+    vertA_cm: 6.0,
+    vertG: 10.0,
+
+    // Tryb 2: Laczenie i skracanie sprezyn (Zad. 4)
+    combK1: Math.PI * Math.PI, // ~9.8696 N/m -> dla m=1 kg daje dokladnie T1 = 2.00 s
+    combK2: Math.PI * Math.PI,
+    combM: 1.00,
+
+    // Tryb 3: Laboratorium wyznaczania k
+    labSpringSel: "50",
+    labMysteryK: 38.0,
+    labReveal: false,
+    labM: 0.20,
+    labPoints: []
+  };
+
+  let draggingMass = false;
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 2) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dla trzech trybow
+  const modePresets = {
+    vertical: [
+      { label: "Zad. 3: Ruch ciągły (m=0,2 kg, k=50, A=6 cm)", apply: () => { state.vertM = 0.20; state.vertK = 50; state.vertA_cm = 6.0; state.vertG = 10.0; state.time = 0; state.running = true; } },
+      { label: "Zad. 3: Górny punkt (ściskanie 2 cm! F_s = 1 N ↓)", apply: () => { state.vertM = 0.20; state.vertK = 50; state.vertA_cm = 6.0; state.vertG = 10.0; const T = 2 * Math.PI * Math.sqrt(0.20 / 50); state.time = T * 0.5; state.running = false; } },
+      { label: "Zad. 3: Dolny punkt (F_s,max = 5 N ↑)", apply: () => { state.vertM = 0.20; state.vertK = 50; state.vertA_cm = 6.0; state.vertG = 10.0; state.time = 0; state.running = false; } },
+      { label: "Nieważkość (g = 0 → oś x = oś x', T bez zmian!)", apply: () => { state.vertM = 0.20; state.vertK = 50; state.vertA_cm = 6.0; state.vertG = 0.0; state.time = 0; state.running = true; } },
+      { label: "Mała amplituda (A = 2 cm < x₀ — brak ściskania)", apply: () => { state.vertM = 0.20; state.vertK = 50; state.vertA_cm = 2.0; state.vertG = 10.0; state.time = 0; state.running = true; } }
+    ],
+    combo: [
+      { label: "Zad. 4: T₁ = 2,00 s → połówka T₂ = √2 s", apply: () => { state.combK1 = Math.PI * Math.PI; state.combK2 = Math.PI * Math.PI; state.combM = 1.00; state.time = 0; state.running = true; } },
+      { label: "Różne sprężyny (k₁ = 10, k₂ = 30 N/m)", apply: () => { state.combK1 = 10; state.combK2 = 30; state.combM = 1.00; state.time = 0; state.running = true; } },
+      { label: "4× mniejsza masa (T spada 2×)", apply: () => { state.combK1 = Math.PI * Math.PI; state.combK2 = Math.PI * Math.PI; state.combM = 0.25; state.time = 0; state.running = true; } }
+    ],
+    lab: [
+      { label: "Sprężyna B (k = 50 N/m) — pełna seria", apply: () => { state.labSpringSel = "50"; state.labReveal = false; runLabSeries(); } },
+      { label: "Sprężyna Zagadka — zmierz sam!", apply: () => { state.labSpringSel = "mystery"; state.labMysteryK = 22 + Math.floor(Math.random() * 55); state.labReveal = false; state.labPoints = []; } }
+    ]
+  };
+
+  // --- Obliczenia fizyczne ---
+
+  // Tryb 1: Pionowa sprezyna (konwencja: + w dol; w t=0 ciezar puszczony z dolu x'=+A)
+  function calcVertical(t = state.time) {
+    const m = state.vertM;
+    const k = state.vertK;
+    const g = state.vertG;
+    const A = state.vertA_cm * 1e-2;
+    const omega = Math.sqrt(k / m);
+    const T = (2 * Math.PI) / omega;
+    const x0 = (m * g) / k; // Statyczne wydluzenie [m]
+
+    // x'(t) = +A cos(omega*t) -> w t=0 dolny punkt (+A), w t=T/2 gorny punkt (-A)
+    const xPrime = A * Math.cos(omega * t);
+    const xTotal = x0 + xPrime; // Odksztalcenie na osi x (od l0); < 0 oznacza sciskanie!
+    const v = -A * omega * Math.sin(omega * t);
+
+    // Sily ze znakiem (+ w dol, - w gore)
+    const Fg = m * g;             // Zawsze >= 0 (w dol)
+    const Fs = -k * xTotal;       // Gdy rozciagnieta (x>0) -> ujemna (w gore); gdy scisnieta (x<0) -> dodatnia (w dol)!
+    const Fw = Fg + Fs;           // Scisle rowne -k * xPrime
+
+    const FwMax = k * A;
+    const FsMax = k * (x0 + A);
+    const compressed = xTotal < -1e-5;
+    const topDeform = x0 - A;     // Odksztalcenie w najwyzszym punkcie (<0 => sciskanie)
+
+    return { m, k, g, A, omega, T, x0, xPrime, xTotal, v, Fg, Fs, Fw, FwMax, FsMax, compressed, topDeform };
+  }
+
+  // Tryb 2: Cztery uklady sprezyn
+  function calcCombos() {
+    const k1 = state.combK1;
+    const k2 = state.combK2;
+    const m = state.combM;
+    const kHalf = 2 * k1;
+    const kPar = k1 + k2;
+    const kSer = (k1 * k2) / (k1 + k2);
+
+    const makeSys = (id, name, shortName, kz, color) => {
+      const omega = Math.sqrt(kz / m);
+      const T = (2 * Math.PI) / omega;
+      const xPrime = Math.cos(omega * state.time); // Znormalizowane [-1, +1]
+      return { id, name, shortName, kz, omega, T, xPrime, color };
+    };
+
+    return [
+      makeSys("single", "1. Pojedyncza (k₁)", "k₁", k1, "#1d4ed8"),
+      makeSys("half", "2. Połówka (Zad. 4: 2k₁)", "2k₁", kHalf, "#7e22ce"),
+      makeSys("parallel", "3. Równoległe (k₁+k₂)", "k∥", kPar, "#0f766e"),
+      makeSys("series", "4. Szeregowe", "k_szer", kSer, "#d97706")
+    ];
+  }
+
+  // Tryb 3: Laboratorium k (wartosc prawdziwa oraz regresja liniowa przez zero)
+  function getTrueLabK() {
+    return state.labSpringSel === "mystery" ? state.labMysteryK : parseFloat(state.labSpringSel);
+  }
+
+  function addLabMeasurement(mVal = state.labM) {
+    const kTrue = getTrueLabK();
+    const g = 10.0;
+    const noiseFactor = chkNoise.checked ? (1 + (Math.random() - 0.5) * 0.04) : 1.0;
+    const noiseT = chkNoise.checked ? (1 + (Math.random() - 0.5) * 0.03) : 1.0;
+    const x0 = ((mVal * g) / kTrue) * noiseFactor; // [m]
+    const T = 2 * Math.PI * Math.sqrt(mVal / kTrue) * noiseT;
+    const Fg = mVal * g;
+
+    // Podmiana istniejacego punktu o tej samej masie lub dopisanie
+    const existing = state.labPoints.find((pt) => Math.abs(pt.m - mVal) < 0.005);
+    const rec = { m: mVal, Fg, x0, T, T2: T * T };
+    if (existing) Object.assign(existing, rec);
+    else state.labPoints.push(rec);
+    state.labPoints.sort((a, b) => a.m - b.m);
+    renderLabTable();
+  }
+
+  function runLabSeries() {
+    state.labPoints = [];
+    [0.15, 0.30, 0.45, 0.65, 0.85].forEach((m) => addLabMeasurement(m));
+  }
+
+  // Regresja liniowa y = a*x przez poczatek ukladu (a = sum(x*y) / sum(x^2))
+  function fitSlopeOrigin(pairs) {
+    if (!pairs.length) return null;
+    let num = 0, den = 0;
+    pairs.forEach(([x, y]) => { num += x * y; den += x * x; });
+    return den > 1e-12 ? num / den : null;
+  }
+
+  function calcLabFit() {
+    const kStat = fitSlopeOrigin(state.labPoints.map((pt) => [pt.x0, pt.Fg]));
+    const slopeT2 = fitSlopeOrigin(state.labPoints.map((pt) => [pt.m, pt.T2]));
+    const kDyn = slopeT2 ? (4 * Math.PI * Math.PI) / slopeT2 : null;
+    return { kStat, slopeT2, kDyn };
+  }
+
+  function renderLabTable() {
+    labTbody.innerHTML = "";
+    if (!state.labPoints.length) {
+      labTbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Brak pomiarów — kliknij „+ Zapisz pomiar”</td></tr>';
+      return;
+    }
+    state.labPoints.forEach((pt) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${fmt(pt.m, 2)}</td><td>${fmt(pt.Fg, 1)}</td><td>${fmt(pt.x0 * 100, 1)}</td><td>${fmt(pt.T, 2)}</td><td>${fmt(pt.T2, 3)}</td>`;
+      labTbody.appendChild(tr);
+    });
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie strzalki wektora z etykieta
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lineWidth = 2.6) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.25));
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      const nx = -Math.sin(ang) * side;
+      const ny = Math.cos(ang) * side;
+      ctx.textAlign = side > 0 ? "left" : "right";
+      ctx.textBaseline = "middle";
+      const lx = (x1 + x2) * 0.5 + nx * 10;
+      const ly = (y1 + y2) * 0.5 + ny * 10;
+      ctx.fillText(label, lx, ly);
+    }
+    ctx.restore();
+  }
+
+  // Rysowanie pionowej sprezyny zygzakowatej miedzy y1 i y2 na wspolrzednej x
+  function drawVertSpring(x, y1, y2, coils = 12, amp = 11, color = "#475569", lw = 2.3) {
+    const lead = 10;
+    const span = Math.max(14, y2 - y1 - 2 * lead);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y1 + lead);
+    for (let i = 0; i < coils; i++) {
+      const sy1 = y1 + lead + ((i + 0.25) / coils) * span;
+      const sy2 = y1 + lead + ((i + 0.75) / coils) * span;
+      ctx.lineTo(x - amp, sy1);
+      ctx.lineTo(x + amp, sy2);
+    }
+    ctx.lineTo(x, y2 - lead);
+    ctx.lineTo(x, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Geometria wspolrzednych Trybu 1 (pionowa sprezyna z obiema osiami x i x')
+  function getVertGeom(w, h) {
+    const v = calcVertical();
+    const ceilY = 34;
+    const maxDownCm = Math.max(14, (v.x0 + v.A) * 100 + 2.5);
+    const maxUpCm = Math.max(4, (v.A - v.x0) * 100 + 2.5);
+    // Skalowanie tak, by zarowno sciskanie (powyzej l0), jak i maks. rozciagniecie miescily sie na ekranie
+    const l0PxBase = Math.max(82, h * 0.25);
+    const availBelow = h - ceilY - l0PxBase - 46;
+    const pxPerCm = Math.min(14, Math.max(4.5, Math.min(availBelow / maxDownCm, (l0PxBase - 34) / Math.max(3.5, maxUpCm))));
+    const yL0 = ceilY + l0PxBase;
+    const yEq = yL0 + v.x0 * 100 * pxPerCm;
+    const yMass = yEq + v.xPrime * 100 * pxPerCm;
+    const springX = w * 0.48;
+    return { ceilY, yL0, yEq, yMass, pxPerCm, springX };
+  }
+
+  // Render Trybu 1: Pionowa sprezyna z osia x (po lewej), osia x' (po prawej) i wektorami sil
+  function renderVerticalScene(w, h) {
+    const v = calcVertical();
+    const g = getVertGeom(w, h);
+    const xAxisX = w * 0.16;
+    const xpAxisX = w * 0.82;
+
+    ctx.save();
+    // Strefa sciskania powyzej yL0 (delikatne rozowe tlo gdy A > x0)
+    if (v.topDeform < -1e-4) {
+      const yTopTurn = g.yEq - v.A * 100 * g.pxPerCm;
+      ctx.fillStyle = "rgba(220, 38, 38, 0.06)";
+      ctx.fillRect(xAxisX - 10, yTopTurn, xpAxisX - xAxisX + 20, g.yL0 - yTopTurn);
+      ctx.fillStyle = "#b91c1c";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("Strefa ściskania (x < 0 ⇒ F_s w dół!)", xpAxisX - 10, Math.max(g.ceilY + 14, (yTopTurn + g.yL0) * 0.5));
+    }
+
+    // Belka sufitowa
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(g.springX - 95, g.ceilY - 14, 190, 14);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(g.springX - 95, g.ceilY); ctx.lineTo(g.springX + 95, g.ceilY); ctx.stroke();
+
+    // Poziome linie odniesienia dla l0 (x = 0) oraz rownowagi (x' = 0)
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "rgba(29, 78, 216, 0.45)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(xAxisX, g.yL0); ctx.lineTo(xpAxisX, g.yL0); ctx.stroke();
+
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.55)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xAxisX, g.yEq); ctx.lineTo(xpAxisX, g.yEq); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Opcjonalna "duchowa" sprezyna nieodksztalcona obok (dlugosc swobodna l0)
+    if (chkGhost.checked) {
+      const gx = g.springX - 68;
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      drawVertSpring(gx, g.ceilY, g.yL0, 11, 8, "#64748b", 1.8);
+      ctx.fillStyle = "#475569"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("l₀ (bez masy)", gx, g.yL0 + 13);
+      ctx.restore();
+    }
+
+    // Dwie pionowe linijki: OS x (lewa — od l0) oraz OS x' (prawa — od rownowagi)
+    if (chkAxes.checked) {
+      const yMinAxis = g.ceilY + 12;
+      const yMaxAxis = h - 20;
+
+      // OS x (niebieska — calkowite odksztalcenie sprezyny -> daje F_s = -k*x!)
+      drawArrow(xAxisX, yMinAxis, xAxisX, yMaxAxis, "#1d4ed8", "", 1, 2.0);
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Oś x (od l₀)", xAxisX, yMinAxis - 10);
+      ctx.font = "10px sans-serif";
+      ctx.fillText("dla F_s = −kx", xAxisX, yMaxAxis + 12);
+
+      // Podzialka co 2 cm na osi x
+      const stepCm = g.pxPerCm < 7 ? 4 : 2;
+      for (let cm = -10; cm <= 24; cm += stepCm) {
+        const yy = g.yL0 + cm * g.pxPerCm;
+        if (yy < yMinAxis + 8 || yy > yMaxAxis - 10) continue;
+        ctx.strokeStyle = cm === 0 ? "#1d4ed8" : "#94a3b8";
+        ctx.lineWidth = cm === 0 ? 2 : 1.1;
+        ctx.beginPath(); ctx.moveTo(xAxisX - 5, yy); ctx.lineTo(xAxisX + 5, yy); ctx.stroke();
+        ctx.fillStyle = cm === 0 ? "#1d4ed8" : "#64748b";
+        ctx.font = cm === 0 ? "bold 10.5px sans-serif" : "9.5px sans-serif";
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(cm === 0 ? "0 (l₀)" : `${cm > 0 ? "+" : ""}${cm}`, xAxisX - 8, yy);
+      }
+
+      // Wskaznik biezacej pozycji na osi x
+      ctx.fillStyle = "#1d4ed8";
+      ctx.beginPath(); ctx.arc(xAxisX, g.yMass, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // OS x' (morska — wychylenie z rownowagi -> daje F_w = -k*x'!)
+      drawArrow(xpAxisX, yMinAxis, xpAxisX, yMaxAxis, "#0f766e", "", 1, 2.0);
+      ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Oś x' (równ.)", xpAxisX, yMinAxis - 10);
+      ctx.font = "10px sans-serif";
+      ctx.fillText("dla F_w = −kx'", xpAxisX, yMaxAxis + 12);
+
+      // Znaczniki -A, 0, +A na osi x'
+      [[-v.A * 100, `−A (${fmt(-v.A * 100, 1)})`], [0, "0 (równ.)"], [v.A * 100, `+A (+${fmt(v.A * 100, 1)})`]].forEach(([cm, lbl]) => {
+        const yy = g.yEq + cm * g.pxPerCm;
+        if (yy < yMinAxis + 4 || yy > yMaxAxis - 8) return;
+        ctx.strokeStyle = "#0f766e"; ctx.lineWidth = cm === 0 ? 2 : 1.4;
+        ctx.beginPath(); ctx.moveTo(xpAxisX - 5, yy); ctx.lineTo(xpAxisX + 5, yy); ctx.stroke();
+        ctx.fillStyle = "#0f766e"; ctx.font = cm === 0 ? "bold 10.5px sans-serif" : "9.5px sans-serif";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.fillText(lbl, xpAxisX + 8, yy);
+      });
+
+      // Klamra przesuniecia x0 miedzy obiema osiami
+      if (v.x0 > 0.003) {
+        const kx = xAxisX + 26;
+        ctx.strokeStyle = "#7e22ce"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(kx, g.yL0); ctx.lineTo(kx, g.yEq);
+        ctx.moveTo(kx - 4, g.yL0); ctx.lineTo(kx + 4, g.yL0);
+        ctx.moveTo(kx - 4, g.yEq); ctx.lineTo(kx + 4, g.yEq);
+        ctx.stroke();
+        ctx.fillStyle = "#7e22ce"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`x₀=${fmt(v.x0 * 100, 1)} cm`, kx + 6, (g.yL0 + g.yEq) * 0.5);
+      }
+
+      ctx.fillStyle = "#0f766e";
+      ctx.beginPath(); ctx.arc(xpAxisX, g.yMass, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Pozioma kreska laczaca ciezar z obiema linijkami
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.16)";
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(xAxisX, g.yMass); ctx.lineTo(xpAxisX, g.yMass); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Aktywna sprezyna (kolor czerwony przy sciskaniu, morski przy rozciaganiu)
+    const springCol = v.compressed ? "#dc2626" : "#0f766e";
+    drawVertSpring(g.springX, g.ceilY, g.yMass - 18, 13, 12, springCol, 2.6);
+
+    // Ciezarek
+    const bw = 46, bh = 36;
+    ctx.fillStyle = v.compressed ? "#fee2e2" : "#e6f4f1";
+    ctx.strokeStyle = v.compressed ? "#dc2626" : "#0f766e";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(g.springX - bw * 0.5, g.yMass - bh * 0.5, bw, bh, 6);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(v.m, 2)} kg`, g.springX, g.yMass);
+
+    // Wektory sil: F_s i mg po lewej/na srodku klocka, F_w po prawej stronie (zero nakladania!)
+    const maxF = Math.max(2.0, v.FsMax, v.Fg + v.FwMax);
+    const fScale = Math.min(92, h * 0.24) / maxF;
+
+    if (chkFsMg.checked) {
+      // Ciezar mg (zawsze w dol)
+      if (v.Fg > 0.02) {
+        drawArrow(g.springX - 10, g.yMass, g.springX - 10, g.yMass + v.Fg * fScale, "#d97706", `mg = ${fmt(v.Fg, 1)} N`, -1, 2.5);
+      }
+      // Sila sprezystosci F_s (+ w dol gdy scisnieta, - w gore gdy rozciagnieta)
+      if (Math.abs(v.Fs) > 0.02) {
+        const fsX = v.Fs > 0 ? g.springX + 10 : g.springX - 10;
+        const sideLbl = v.Fs > 0 ? 1 : -1;
+        drawArrow(fsX, g.yMass, fsX, g.yMass + v.Fs * fScale, "#0f766e", `F_s = ${fmt(Math.abs(v.Fs), 2)} N`, sideLbl, 2.8);
+      }
+    }
+
+    if (chkFw.checked && Math.abs(v.Fw) > 0.02) {
+      const fwX = g.springX + 46;
+      // Lacznik od klocka do linii sily wypadkowej
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.35)"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(g.springX + bw * 0.5, g.yMass); ctx.lineTo(fwX, g.yMass); ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrow(fwX, g.yMass, fwX, g.yMass + v.Fw * fScale, "#dc2626", `F_w = ${fmt(Math.abs(v.Fw), 2)} N`, 1, 3.0);
+    }
+
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Wyscig czterech ukladow sprezyn (pojedyncza, polowka, rownolegle, szeregowe)
+  function renderComboScene(w, h) {
+    const systems = calcCombos();
+    const ceilY = 38;
+    const eqY = h * 0.62;
+    const ampPx = Math.min(h * 0.19, 68);
+    const cols = systems.length;
+    const colW = (w - 40) / cols;
+
+    ctx.save();
+    // Belka sufitowa
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(16, ceilY - 14, w - 32, 14);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(16, ceilY); ctx.lineTo(w - 16, ceilY); ctx.stroke();
+
+    // Wspolna linia polozenia rownowagi x' = 0
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.42)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(18, eqY); ctx.lineTo(w - 18, eqY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    systems.forEach((sys, idx) => {
+      const cx = 20 + colW * (idx + 0.5);
+      const my = eqY + sys.xPrime * ampPx;
+      const bw = 46, bh = 32;
+
+      if (sys.id === "single") {
+        drawVertSpring(cx, ceilY, my - bh * 0.5, 12, 10, sys.color, 2.3);
+      } else if (sys.id === "half") {
+        // Krotszy uchwyt u gory + polowa zwojow (krotsza sprezyna = 2x sztywniejsza)
+        const hookY = ceilY + (eqY - ceilY) * 0.42;
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, ceilY); ctx.lineTo(cx, hookY); ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(cx - 16, hookY - 3, 32, 6);
+        drawVertSpring(cx, hookY + 3, my - bh * 0.5, 6, 10, sys.color, 2.6);
+      } else if (sys.id === "parallel") {
+        // Dwie sprezyny obok siebie podpiete do wspolnej poprzeczki
+        drawVertSpring(cx - 15, ceilY, my - bh * 0.5, 11, 7, "#1d4ed8", 2.1);
+        drawVertSpring(cx + 15, ceilY, my - bh * 0.5, 11, 7, "#0f766e", 2.1);
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx - 22, my - bh * 0.5); ctx.lineTo(cx + 22, my - bh * 0.5); ctx.stroke();
+      } else {
+        // Dwie sprezyny jedna pod druga (polaczenie szeregowe z wezlem posrednim)
+        const midY = ceilY + (my - bh * 0.5 - ceilY) * 0.5;
+        drawVertSpring(cx, ceilY, midY, 8, 9, "#1d4ed8", 2.1);
+        drawVertSpring(cx, midY, my - bh * 0.5, 8, 9, "#d97706", 2.1);
+        ctx.fillStyle = "#334155";
+        ctx.beginPath(); ctx.arc(cx, midY, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Ciezarek
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = sys.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - bw * 0.5, my - bh * 0.5, bw, bh, 5);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`${fmt(state.combM, 2)} kg`, cx, my);
+
+      // Etykiety u dolu kolumny
+      ctx.fillStyle = sys.color; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(sys.name, cx, h - 38);
+      ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif";
+      ctx.fillText(`k_z = ${fmt(sys.kz, 1)} N/m  |  T = ${fmt(sys.T, 2)} s`, cx, h - 20);
+    });
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Laboratorium wyznaczania k (statyw, linijka i stoper)
+  function renderLabScene(w, h) {
+    const kTrue = getTrueLabK();
+    const g = 10.0;
+    const x0 = (state.labM * g) / kTrue; // [m]
+    const omega = Math.sqrt(kTrue / state.labM);
+    const T = (2 * Math.PI) / omega;
+    const A = 0.03; // Niewielka amplituda drgan pomiarowych 3 cm
+    const xPrime = A * Math.cos(omega * state.time);
+
+    const ceilY = 38;
+    const yL0 = 96;
+    const pxPerCm = Math.min(8.2, (h - yL0 - 65) / 26);
+    const yEq = yL0 + x0 * 100 * pxPerCm;
+    const yMass = yEq + xPrime * 100 * pxPerCm;
+    const sx = w * 0.36;
+    const rulerX = w * 0.16;
+
+    ctx.save();
+    // Statyw i belka
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(sx - 70, ceilY - 12, 140, 12);
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(sx - 70, ceilY); ctx.lineTo(sx + 70, ceilY); ctx.stroke();
+
+    // Pionowa linijka laboratoryjna (cm od l0)
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.4;
+    ctx.fillRect(rulerX - 18, yL0 - 10, 36, h - yL0 - 14);
+    ctx.strokeRect(rulerX - 18, yL0 - 10, 36, h - yL0 - 14);
+
+    for (let cm = 0; cm <= 30; cm += 2) {
+      const yy = yL0 + cm * pxPerCm;
+      if (yy > h - 26) break;
+      const major = cm % 5 === 0 || cm === 0;
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = major ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(rulerX + 18, yy); ctx.lineTo(rulerX + (major ? 4 : 10), yy); ctx.stroke();
+      if (cm % 4 === 0) {
+        ctx.fillStyle = "#475569"; ctx.font = "9.5px sans-serif";
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(`${cm}`, rulerX + 2, yy);
+      }
+    }
+
+    // Poziome linie odczytu l0 i x0
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(rulerX + 18, yL0); ctx.lineTo(sx + 48, yL0); ctx.stroke();
+    ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rulerX + 18, yEq); ctx.lineTo(sx + 48, yEq); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Sprezyna i odwaznik
+    drawVertSpring(sx, ceilY, yMass - 16, 12, 11, "#0f766e", 2.4);
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(sx - 24, yMass - 16, 48, 32, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(state.labM, 2)} kg`, sx, yMass);
+
+    // Panel cyfrowego stopera po prawej stronie sceny
+    const px0 = w * 0.56, py0 = 54, pw = w * 0.39, ph = h - 82;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(px0, py0, pw, ph, 10); ctx.fill(); ctx.stroke();
+
+    const cxP = px0 + pw * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("STANOWISKO POMIAROWE", cxP, py0 + 22);
+
+    const oscCount = Math.floor(state.time / T);
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 20px monospace";
+    ctx.fillText(`t = ${fmt(state.time, 2)} s`, cxP, py0 + 54);
+    ctx.fillStyle = "#475569"; ctx.font = "11.5px sans-serif";
+    ctx.fillText(`Pełne drgania: N = ${oscCount}  (T ≈ ${fmt(T, 3)} s)`, cxP, py0 + 78);
+    ctx.fillText(`Wydłużenie statyczne: x₀ = ${fmt(x0 * 100, 1)} cm`, cxP, py0 + 100);
+    ctx.fillText(`Ciężar odważnika: F_g = ${fmt(state.labM * g, 2)} N`, cxP, py0 + 120);
+
+    const fit = calcLabFit();
+    ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(px0 + 14, py0 + 138); ctx.lineTo(px0 + pw - 14, py0 + 138); ctx.stroke();
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(`Wynik z F(x₀):  k_stat = ${fit.kStat ? fmt(fit.kStat, 1) + " N/m" : "—"}`, cxP, py0 + 160);
+    ctx.fillStyle = "#7e22ce";
+    ctx.fillText(`Wynik z T²(m): k_dyn = ${fit.kDyn ? fmt(fit.kDyn, 1) + " N/m" : "—"}`, cxP, py0 + 182);
+
+    if (state.labSpringSel === "mystery") {
+      ctx.fillStyle = state.labReveal ? "#15803d" : "#d97706";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(state.labReveal ? `Prawdziwe k = ${fmt(state.labMysteryK, 1)} N/m` : "Zagadka: zbierz ≥3 punkty i sprawdź k!", cxP, py0 + 206);
+    }
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "vertical") renderVerticalScene(w, h);
+    else if (state.mode === "combo") renderComboScene(w, h);
+    else renderLabScene(w, h);
+  }
+
+  // Uniwersalny wykres liniowy / punktowy 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin, yMax, xLabels, yDigits = 1, series = [], scatter = [], curX = null, shadeNegY = false } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    // Cieniowanie strefy ujemnej (np. sciskanie x < 0)
+    if (shadeNegY && yMin < 0 && yMax > 0) {
+      gCtx.fillStyle = "rgba(220, 38, 38, 0.08)";
+      gCtx.fillRect(padL, toY(0), plotW, toY(yMin) - toY(0));
+    }
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    [yMax, yMin].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH);
+    gCtx.moveTo(padL, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    gCtx.lineTo(padL + plotW, toY(yMin < 0 && yMax > 0 ? 0 : yMin));
+    if (xMin < 0 && xMax > 0) {
+      gCtx.moveTo(toX(0), padT); gCtx.lineTo(toX(0), padT + plotH);
+    }
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    if (yMin < 0 && yMax > 0) gCtx.fillText("0", padL - 4, toY(0));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+
+    scatter.forEach((pt) => {
+      gCtx.fillStyle = pt.color || "#dc2626";
+      gCtx.strokeStyle = "#ffffff";
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.arc(toX(pt.x), toY(pt.y), 4.2, 0, Math.PI * 2); gCtx.fill(); gCtx.stroke();
+    });
+  }
+
+  // Wykres slupkowy porownawczy
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 56, padR = 54, padT = 14, padB = 14;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.1, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "vertical") {
+      const v = calcVertical();
+      const tWin = v.T * 1.5;
+      const tCurMod = ((state.time % v.T) + v.T) % v.T;
+      const tLabels = [
+        { x: 0, text: "0", align: "left" },
+        { x: v.T * 0.5, text: "T/2", align: "center" },
+        { x: v.T, text: "T", align: "center" },
+        { x: tWin, text: "1,5T", align: "right" }
+      ];
+
+      const ptsX = [], ptsXp = [], ptsFs = [], ptsFw = [];
+      for (let i = 0; i <= 120; i++) {
+        const tt = (i / 120) * tWin;
+        const c = calcVertical(tt);
+        ptsX.push({ x: tt, y: c.xTotal * 100 });
+        ptsXp.push({ x: tt, y: c.xPrime * 100 });
+        ptsFs.push({ x: tt, y: c.Fs });
+        ptsFw.push({ x: tt, y: c.Fw });
+      }
+
+      const xMaxCm = Math.max(8, (v.x0 + v.A) * 100 * 1.15);
+      const xMinCm = Math.min(-v.A * 100 * 1.15, -3);
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: tWin, yMin: xMinCm, yMax: xMaxCm, yDigits: 0, xLabels: tLabels, curX: tCurMod, shadeNegY: true,
+        series: [
+          { color: "#1d4ed8", pts: ptsX, dot: { x: tCurMod, y: v.xTotal * 100 } },
+          { color: "#0f766e", dashed: true, pts: ptsXp, dot: { x: tCurMod, y: v.xPrime * 100 } }
+        ]
+      });
+
+      const fLim = Math.max(2, v.FsMax, v.Fg + v.FwMax) * 1.15;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: tWin, yMin: -fLim, yMax: fLim, yDigits: 1, xLabels: tLabels, curX: tCurMod,
+        series: [
+          { color: "#d97706", dashed: true, lw: 1.5, pts: [{ x: 0, y: v.Fg }, { x: tWin, y: v.Fg }] },
+          { color: "#0f766e", pts: ptsFs, dot: { x: tCurMod, y: v.Fs } },
+          { color: "#dc2626", pts: ptsFw, dot: { x: tCurMod, y: v.Fw } }
+        ]
+      });
+
+      // Wykres 3: F_s(x') i F_w(x') — dwie rownolegle proste przesuniete o mg
+      const aCm = state.vertA_cm;
+      const xLabels3 = [
+        { x: -aCm, text: `−A`, align: "left" },
+        { x: 0, text: "x'=0", align: "center" },
+        { x: aCm, text: `+A`, align: "right" }
+      ];
+      drawChart(graph3, gctx3, {
+        xMin: -aCm * 1.12, xMax: aCm * 1.12, yMin: -fLim, yMax: fLim, yDigits: 1, xLabels: xLabels3, curX: v.xPrime * 100,
+        series: [
+          { color: "#0f766e", pts: [{ x: -aCm, y: -v.k * (v.x0 - v.A) }, { x: aCm, y: -v.k * (v.x0 + v.A) }], dot: { x: v.xPrime * 100, y: v.Fs } },
+          { color: "#dc2626", pts: [{ x: -aCm, y: v.FwMax }, { x: aCm, y: -v.FwMax }], dot: { x: v.xPrime * 100, y: v.Fw } }
+        ]
+      });
+    } else if (state.mode === "combo") {
+      const systems = calcCombos();
+      const tWin = Math.max(...systems.map((s) => s.T)) * 1.15;
+      const tCur = state.time % tWin;
+      const tLabels = [
+        { x: 0, text: "0 s", align: "left" },
+        { x: tWin * 0.5, text: `${fmt(tWin * 0.5, 1)} s`, align: "center" },
+        { x: tWin, text: `${fmt(tWin, 1)} s`, align: "right" }
+      ];
+
+      const series1 = systems.map((s) => {
+        const pts = [];
+        for (let i = 0; i <= 120; i++) {
+          const tt = (i / 120) * tWin;
+          pts.push({ x: tt, y: Math.cos(s.omega * tt) });
+        }
+        return { color: s.color, pts, dot: { x: tCur, y: Math.cos(s.omega * tCur) } };
+      });
+      drawChart(graph1, gctx1, { xMin: 0, xMax: tWin, yMin: -1.18, yMax: 1.18, yDigits: 1, xLabels: tLabels, curX: tCur, series: series1 });
+
+      drawBars(graph2, gctx2, systems.map((s) => ({ label: s.shortName, val: s.kz, txt: `${fmt(s.kz, 1)} N/m`, color: s.color })));
+      drawBars(graph3, gctx3, systems.map((s) => ({ label: s.shortName, val: s.T, txt: `${fmt(s.T, 2)} s`, color: s.color })));
+    } else {
+      // Tryb 3: Laboratorium k — F(x0), T(m), T^2(m)
+      const fit = calcLabFit();
+      const kTrue = getTrueLabK();
+
+      // Wykres 1: F(x0) [N vs cm]
+      const xMaxCm = Math.max(20, ...state.labPoints.map((p) => p.x0 * 100 * 1.15));
+      const fMax = 10;
+      const s1 = [];
+      if (fit.kStat) {
+        const xEnd = Math.min(xMaxCm, (fMax / fit.kStat) * 100);
+        s1.push({ color: "#1d4ed8", pts: [{ x: 0, y: 0 }, { x: xEnd, y: fit.kStat * xEnd * 1e-2 }] });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: xMaxCm, yMin: 0, yMax: fMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0 cm", align: "left" }, { x: xMaxCm, text: `${fmt(xMaxCm, 0)} cm`, align: "right" }],
+        series: s1,
+        scatter: state.labPoints.map((pt) => ({ x: pt.x0 * 100, y: pt.Fg, color: "#1d4ed8" }))
+      });
+
+      // Wykres 2: T(m) [s vs kg] — krzywa pierwiastkowa
+      const tMax = Math.max(1.2, ...state.labPoints.map((p) => p.T * 1.15));
+      const ptsRoot = [];
+      if (fit.kDyn) {
+        for (let i = 0; i <= 50; i++) {
+          const mv = (i / 50) * 1.0;
+          ptsRoot.push({ x: mv, y: 2 * Math.PI * Math.sqrt(mv / fit.kDyn) });
+        }
+      }
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: 1.0, yMin: 0, yMax: tMax, yDigits: 2,
+        xLabels: [{ x: 0, text: "0 kg", align: "left" }, { x: 1.0, text: "1,0 kg", align: "right" }],
+        series: ptsRoot.length ? [{ color: "#0f766e", dashed: true, pts: ptsRoot }] : [],
+        scatter: state.labPoints.map((pt) => ({ x: pt.m, y: pt.T, color: "#0f766e" }))
+      });
+
+      // Wykres 3: Linearyzacja T^2(m) [s^2 vs kg]
+      const t2Max = Math.max(1.5, ...state.labPoints.map((p) => p.T2 * 1.15));
+      const s3 = [];
+      if (fit.slopeT2) {
+        s3.push({ color: "#7e22ce", pts: [{ x: 0, y: 0 }, { x: 1.0, y: fit.slopeT2 * 1.0 }] });
+      }
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: 1.0, yMin: 0, yMax: t2Max, yDigits: 2,
+        xLabels: [{ x: 0, text: "0 kg", align: "left" }, { x: 1.0, text: "1,0 kg", align: "right" }],
+        series: s3,
+        scatter: state.labPoints.map((pt) => ({ x: pt.m, y: pt.T2, color: "#7e22ce" }))
+      });
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "vertical") {
+      const v = calcVertical();
+      document.getElementById("lblVertM").textContent = `${fmt(v.m, 2)} kg (mg = ${fmt(v.Fg, 1)} N)`;
+      document.getElementById("lblVertK").textContent = `${fmt(v.k, 0)} N/m`;
+      document.getElementById("lblVertA").textContent = `${fmt(state.vertA_cm, 1)} cm`;
+      document.getElementById("lblVertG").innerHTML = `${fmt(v.g, 1)} m/s&sup2; (x<sub>0</sub> = ${fmt(v.x0 * 100, 1)} cm)`;
+
+      const fsDir = Math.abs(v.Fs) < 0.02 ? "0" : (v.Fs < 0 ? "&uarr; w górę" : "&darr; w dół!");
+      const fwDir = Math.abs(v.Fw) < 0.02 ? "0" : (v.Fw < 0 ? "&uarr; w górę" : "&darr; w dół");
+
+      eqLabel1.textContent = "1. Związek obu osi: x = x₀ + x' oraz okres T";
+      eqBox1.innerHTML =
+        `x<sub>0</sub> = mg/k = <span class="eq-val">${fmt(v.x0 * 100, 1)} cm</span> &nbsp;|&nbsp; ` +
+        `x = ${fmt(v.x0 * 100, 1)} + (${fmtSigned(v.xPrime * 100, 1)}) = <span class="eq-val">${fmtSigned(v.xTotal * 100, 1)} cm</span><br>` +
+        `T = 2&pi;&radic;(m/k) = <span class="eq-val">${fmt(v.T, 3)} s</span> (nie zależy od g ani od A!)`;
+
+      eqLabel2.textContent = "2. Siła sprężystości F_s (z osi x) vs wypadkowa F_w (z osi x')";
+      eqBox2.innerHTML =
+        `F<sub>s</sub> = &minus;k&middot;x = <span class="eq-val">${fmtSigned(v.Fs, 2)} N</span> (${fsDir}) &nbsp;|&nbsp; F<sub>s,max</sub> = <strong>${fmt(v.FsMax, 2)} N</strong><br>` +
+        `F<sub>w</sub> = mg + F<sub>s</sub> = &minus;k&middot;x' = <span class="eq-val">${fmtSigned(v.Fw, 2)} N</span> (${fwDir}) &nbsp;|&nbsp; F<sub>w,max</sub> = <strong>${fmt(v.FwMax, 2)} N</strong>`;
+
+      if (v.compressed) {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>SPRĘŻYNA ŚCIŚNIĘTA (x = ${fmt(v.xTotal * 100, 1)} cm &lt; 0)!</strong> Ciężarek wzniósł się ponad l<sub>0</sub>, więc siła sprężystości F<sub>s</sub> (${fmt(Math.abs(v.Fs), 2)} N) pcha ciężarek <strong>w dół</strong> i dodaje się do ciężaru mg (${fmt(v.Fg, 1)} N), dając F<sub>w</sub> = ${fmt(Math.abs(v.Fw), 2)} N w dół!`;
+        pill.className = "status-pill alert";
+        pill.textContent = `ŚCIŚNIĘTA o ${fmt(-v.xTotal * 100, 1)} cm → F_s skierowana W DÓŁ!`;
+      } else if (v.g < 0.05) {
+        note.className = "callout ok";
+        note.innerHTML =
+          "<strong>Stan nieważkości (g = 0):</strong> wydłużenie statyczne znika (x<sub>0</sub> = 0), obie osie x i x' pokrywają się, a F<sub>s</sub> = F<sub>w</sub>. Zwróć uwagę, że okres drgań T w ogóle się nie zmienił!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Nieważkość: x = x', F_s = F_w (T = ${fmt(v.T, 3)} s)`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Kluczowa zasada (Zad. 3):</strong> siła wypadkowa F<sub>w</sub> = &minus;kx' zależy od osi <strong>x'</strong> (maks. ${fmt(v.FwMax, 2)} N), natomiast siła sprężystości F<sub>s</sub> = &minus;kx zależy od całkowitego odkształcenia na osi <strong>x</strong> (maks. ${fmt(v.FsMax, 2)} N).`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Rozciągnięta o ${fmt(v.xTotal * 100, 1)} cm (F_s ↑, T = ${fmt(v.T, 2)} s)`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Oś x (od l<sub>0</sub>)";
+      document.getElementById("mVal1").textContent = `${fmtSigned(v.xTotal * 100, 1)} cm`;
+      document.getElementById("mLabel2").innerHTML = "Oś x' (od równ.)";
+      document.getElementById("mVal2").textContent = `${fmtSigned(v.xPrime * 100, 1)} cm`;
+      document.getElementById("mLabel3").innerHTML = "Siła sprężystości F<sub>s</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(Math.abs(v.Fs), 2)} N ${Math.abs(v.Fs) < 0.02 ? "" : (v.Fs < 0 ? "(↑)" : "(↓)")}`;
+      document.getElementById("mLabel4").innerHTML = "Siła wypadkowa F<sub>w</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(Math.abs(v.Fw), 2)} N ${Math.abs(v.Fw) < 0.02 ? "" : (v.Fw < 0 ? "(↑)" : "(↓)")}`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie osi x(t) vs x'(t) oraz sił F_s i F_w (dodatni zwrot w dół)";
+      document.getElementById("gTitle1").innerHTML = "x(t) i x'(t) [cm]";
+      document.getElementById("gSub1").textContent = " — nieb. x, ziel. x' (czerw. strefa = ściskanie)";
+      document.getElementById("gVal1").textContent = `x = ${fmtSigned(v.xTotal * 100, 1)} cm`;
+      document.getElementById("gTitle2").innerHTML = "F<sub>s</sub>(t), mg i F<sub>w</sub>(t) [N]";
+      document.getElementById("gSub2").textContent = " — ziel. F_s, czerw. F_w, żółta mg";
+      document.getElementById("gVal2").textContent = `F_s = ${fmtSigned(v.Fs, 2)} N`;
+      document.getElementById("gTitle3").innerHTML = "F<sub>s</sub>(x') i F<sub>w</sub>(x') [N]";
+      document.getElementById("gSub3").textContent = " — przesunięte w pionie o mg";
+      document.getElementById("gVal3").textContent = `F_w = ${fmtSigned(v.Fw, 2)} N`;
+      document.getElementById("graphStatus").textContent = `T = ${fmt(v.T, 3)} s | x₀ = ${fmt(v.x0 * 100, 1)} cm`;
+    } else if (state.mode === "combo") {
+      const [s1, sHalf, sPar, sSer] = calcCombos();
+      document.getElementById("lblCombK1").textContent = `${fmt(state.combK1, 2)} N/m`;
+      document.getElementById("lblCombK2").textContent = `${fmt(state.combK2, 2)} N/m`;
+      document.getElementById("lblCombM").textContent = `${fmt(state.combM, 2)} kg`;
+
+      eqLabel1.textContent = "1. Zastępcze współczynniki sprężystości k_z";
+      eqBox1.innerHTML =
+        `Połówka (Zad. 4): k<sub>pół</sub> = 2k<sub>1</sub> = <span class="eq-val">${fmt(sHalf.kz, 2)} N/m</span><br>` +
+        `Równoległe: k<sub>&parallel;</sub> = k<sub>1</sub> + k<sub>2</sub> = <span class="eq-val">${fmt(sPar.kz, 2)} N/m</span> &nbsp;|&nbsp; ` +
+        `Szeregowe: k<sub>szer</sub> = <span class="eq-val">${fmt(sSer.kz, 2)} N/m</span>`;
+
+      eqLabel2.textContent = "2. Porównanie okresów drgań (T = 2π√(m / k_z))";
+      eqBox2.innerHTML =
+        `T<sub>1</sub> = <strong>${fmt(s1.T, 2)} s</strong> &nbsp;|&nbsp; ` +
+        `T<sub>pół</sub> = T<sub>1</sub>/&radic;2 = <span class="eq-val">${fmt(sHalf.T, 2)} s</span> &nbsp;|&nbsp; ` +
+        `T<sub>&parallel;</sub> = ${fmt(sPar.T, 2)} s &nbsp;|&nbsp; T<sub>szer</sub> = ${fmt(sSer.T, 2)} s`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Dlaczego przecięta na pół sprężyna jest 2&times; sztywniejsza (Zad. 4)?</strong> Całą sprężynę traktujemy jak dwie jednakowe połówki połączone szeregowo (1/k<sub>1</sub> = 1/k<sub>2</sub> + 1/k<sub>2</sub> &rArr; k<sub>2</sub> = 2k<sub>1</sub>). Przy tej samej sile każda połówka rozciąga się tylko o połowę!";
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Wyścig: T_pół / T₁ = ${fmt(sHalf.T / s1.T, 3)} (= 1/√2)`;
+
+      document.getElementById("mLabel1").innerHTML = "Okres pojedynczej T<sub>1</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(s1.T, 2)} s`;
+      document.getElementById("mLabel2").innerHTML = "Okres połówki T<sub>pół</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(sHalf.T, 2)} s`;
+      document.getElementById("mLabel3").innerHTML = "Okres równoległych T<sub>&parallel;</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(sPar.T, 2)} s`;
+      document.getElementById("mLabel4").innerHTML = "Okres szeregowych T<sub>szer</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(sSer.T, 2)} s`;
+
+      document.getElementById("graphsTitle").textContent = "Porównanie drgań x'(t), sztywności zastępczych k_z oraz okresów T";
+      document.getElementById("gTitle1").innerHTML = "x'(t) / A (4 układy)";
+      document.getElementById("gSub1").textContent = " — im większe k_z, tym gęstsze drgania";
+      document.getElementById("gVal1").textContent = `t = ${fmt(state.time, 2)} s`;
+      document.getElementById("gTitle2").innerHTML = "Sztywność k<sub>z</sub> [N/m]";
+      document.getElementById("gSub2").textContent = " — k_szer zawsze < min(k₁, k₂)";
+      document.getElementById("gVal2").textContent = `k_pół = ${fmt(sHalf.kz, 1)}`;
+      document.getElementById("gTitle3").innerHTML = "Okres drgań T [s]";
+      document.getElementById("gSub3").textContent = " — T ∝ 1/√k_z";
+      document.getElementById("gVal3").textContent = `T_pół = ${fmt(sHalf.T, 2)} s`;
+      document.getElementById("graphStatus").textContent = `m = ${fmt(state.combM, 2)} kg`;
+    } else {
+      // Tryb 3: Laboratorium wyznaczania k
+      const fit = calcLabFit();
+      document.getElementById("lblLabM").innerHTML = `${fmt(state.labM, 2)} kg (F<sub>g</sub> = ${fmt(state.labM * 10, 1)} N)`;
+
+      eqLabel1.textContent = "1. Metoda statyczna: prosta F_g(x₀) = k · x₀";
+      eqBox1.innerHTML = fit.kStat
+        ? `Współczynnik kierunkowy prostej F(x<sub>0</sub>): k<sub>stat</sub> = &Delta;F / &Delta;x<sub>0</sub> = <span class="eq-val">${fmt(fit.kStat, 2)} N/m</span>`
+        : "Dodaj co najmniej 1 punkt pomiarowy, aby wyznaczyć k<sub>stat</sub>.";
+
+      eqLabel2.textContent = "2. Metoda dynamiczna: linearyzacja T²(m) = (4π²/k) · m";
+      eqBox2.innerHTML = fit.kDyn
+        ? `Nachylenie a = &Delta;(T&sup2;)/&Delta;m = ${fmt(fit.slopeT2, 3)} s&sup2;/kg &rArr; k<sub>dyn</sub> = 4&pi;&sup2;/a = <span class="eq-val">${fmt(fit.kDyn, 2)} N/m</span>`
+        : "Zbierz punkty pomiarowe dla różnych mas, aby dopasować prostą T&sup2;(m).";
+
+      note.className = "callout ok";
+      note.innerHTML =
+        "<strong>Wymaganie maturalne (Sekcja 6):</strong> wykres T(m) jest zakrzywiony (pierwiastek), dlatego do wyznaczenia k z nachylenia prostej zawsze rysujemy wykres <strong>T&sup2; w funkcji m</strong> (linearyzacja)!";
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Zebrano pomiarów: ${state.labPoints.length} | k_dyn = ${fit.kDyn ? fmt(fit.kDyn, 1) + " N/m" : "—"}`;
+
+      document.getElementById("mLabel1").innerHTML = "k z metody statycznej";
+      document.getElementById("mVal1").textContent = fit.kStat ? `${fmt(fit.kStat, 2)} N/m` : "—";
+      document.getElementById("mLabel2").innerHTML = "k z wykresu T&sup2;(m)";
+      document.getElementById("mVal2").textContent = fit.kDyn ? `${fmt(fit.kDyn, 2)} N/m` : "—";
+      document.getElementById("mLabel3").innerHTML = "Nachylenie a = 4&pi;&sup2;/k";
+      document.getElementById("mVal3").textContent = fit.slopeT2 ? `${fmt(fit.slopeT2, 3)} s²/kg` : "—";
+      document.getElementById("mLabel4").innerHTML = "Liczba punktów";
+      document.getElementById("mVal4").textContent = `${state.labPoints.length}`;
+
+      document.getElementById("graphsTitle").textContent = "Opracowanie pomiarów (Sekcja 6): prosta F(x₀), krzywa T(m) oraz linearyzacja T²(m)";
+      document.getElementById("gTitle1").innerHTML = "F<sub>g</sub>(x<sub>0</sub>) [N]";
+      document.getElementById("gSub1").textContent = " — nachylenie = k";
+      document.getElementById("gVal1").textContent = fit.kStat ? `k = ${fmt(fit.kStat, 1)} N/m` : "";
+      document.getElementById("gTitle2").innerHTML = "T(m) [s]";
+      document.getElementById("gSub2").textContent = " — nieliniowe (∝ √m)";
+      document.getElementById("gVal2").textContent = "krzywa";
+      document.getElementById("gTitle3").innerHTML = "T&sup2;(m) [s&sup2;]";
+      document.getElementById("gSub3").textContent = " — prosta o nachyleniu 4π²/k";
+      document.getElementById("gVal3").textContent = fit.kDyn ? `k = ${fmt(fit.kDyn, 1)} N/m` : "";
+      document.getElementById("graphStatus").textContent = `g = 10,0 m/s²`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isVert = state.mode === "vertical";
+    const isComb = state.mode === "combo";
+    const isLab = state.mode === "lab";
+
+    document.getElementById("ctrlVert").style.display = isVert ? "block" : "none";
+    document.getElementById("ctrlCombo").style.display = isComb ? "block" : "none";
+    document.getElementById("ctrlLab").style.display = isLab ? "block" : "none";
+
+    document.getElementById("wrapChkFsMg").style.display = isVert ? "inline-flex" : "none";
+    document.getElementById("wrapChkFw").style.display = isVert ? "inline-flex" : "none";
+    document.getElementById("wrapChkAxes").style.display = isVert ? "inline-flex" : "none";
+    document.getElementById("wrapChkGhost").style.display = isVert ? "inline-flex" : "none";
+    document.getElementById("wrapChkNoise").style.display = isLab ? "inline-flex" : "none";
+    document.getElementById("togglesBar").style.display = isComb ? "none" : "flex";
+    document.getElementById("legendBar").style.display = isVert ? "flex" : "none";
+    btnRevealK.style.display = (isLab && state.labSpringSel === "mystery") ? "inline-block" : "none";
+
+    const hints = {
+      vertical: "Chwyć myszką ciężarek, aby przesuwać go góra–dół między osiami x i x'. Zauważ moment zmiany zwrotu siły F_s powyżej l₀!",
+      combo: "Wszystkie 4 układy startują równocześnie z maksymalnego wychylenia — porównuj częstotliwość ich drgań i okres T.",
+      lab: "Zmieniaj masę m i zapisuj punkty pomiarowe. Na dolnych wykresach porównaj zakrzywione T(m) z liniowym T²(m)!"
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slVertM.value = state.vertM;
+    slVertK.value = state.vertK;
+    slVertA.value = state.vertA_cm;
+    slVertG.value = state.vertG;
+
+    slCombK1.value = state.combK1.toFixed(1);
+    slCombK2.value = state.combK2.toFixed(1);
+    slCombM.value = state.combM;
+
+    selLabSpring.value = state.labSpringSel;
+    slLabM.value = state.labM;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      state.time = 0;
+      state.running = true;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      renderLabTable();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  [slVertM, slVertK, slVertA, slVertG].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.vertM = parseFloat(slVertM.value);
+      state.vertK = parseFloat(slVertK.value);
+      state.vertA_cm = parseFloat(slVertA.value);
+      state.vertG = parseFloat(slVertG.value);
+      refreshAll();
+    });
+  });
+
+  [slCombK1, slCombK2, slCombM].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.combK1 = parseFloat(slCombK1.value);
+      state.combK2 = parseFloat(slCombK2.value);
+      state.combM = parseFloat(slCombM.value);
+      state.time = 0;
+      refreshAll();
+    });
+  });
+
+  selLabSpring.addEventListener("change", () => {
+    state.labSpringSel = selLabSpring.value;
+    state.labReveal = false;
+    state.labPoints = [];
+    if (state.labSpringSel === "mystery") {
+      state.labMysteryK = 22 + Math.floor(Math.random() * 55);
+    }
+    syncControlsVisibility();
+    renderLabTable();
+    refreshAll();
+  });
+
+  slLabM.addEventListener("input", () => {
+    state.labM = parseFloat(slLabM.value);
+    state.time = 0;
+    refreshAll();
+  });
+
+  btnAddPoint.addEventListener("click", () => { addLabMeasurement(state.labM); refreshAll(); });
+  btnAutoSeries.addEventListener("click", () => { runLabSeries(); refreshAll(); });
+  btnClearLab.addEventListener("click", () => { state.labPoints = []; renderLabTable(); refreshAll(); });
+  btnRevealK.addEventListener("click", () => { state.labReveal = true; refreshAll(); });
+
+  [chkFsMg, chkFw, chkAxes, chkGhost].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+    updateUI();
+  });
+
+  btnStep.addEventListener("click", () => {
+    state.running = false;
+    btnPlay.textContent = "Wznów";
+    const Tstep = state.mode === "vertical" ? calcVertical().T : (state.mode === "combo" ? calcCombos()[0].T : 2 * Math.PI * Math.sqrt(state.labM / getTrueLabK()));
+    state.time += Tstep / 16;
+    refreshAll();
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.time = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Reczne przeciaganie ciezarka gora-dol w Trybie 1
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function isOverMass(mx, my) {
+    if (state.mode !== "vertical") return false;
+    const g = getVertGeom(canvas.clientWidth, canvas.clientHeight);
+    return Math.abs(mx - g.springX) < 34 && Math.abs(my - g.yMass) < 28;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    if (isOverMass(pos.x, pos.y)) {
+      draggingMass = true;
+      state.running = false;
+      btnPlay.textContent = "Wznów";
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const pos = getPointerPos(e);
+    if (!draggingMass) {
+      canvas.style.cursor = isOverMass(pos.x, pos.y) ? "grab" : "default";
+      return;
+    }
+    const v = calcVertical();
+    const g = getVertGeom(canvas.clientWidth, canvas.clientHeight);
+    const xPrimeCm = (pos.y - g.yEq) / g.pxPerCm;
+    const norm = Math.max(-1, Math.min(1, xPrimeCm / state.vertA_cm));
+    // x'(t) = A cos(omega*t) => t = arccos(norm) / omega
+    state.time = Math.acos(norm) / v.omega;
+    refreshAll();
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    draggingMass = false;
+    canvas.style.cursor = "default";
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      // Spowolnienie wizualne w Trybie 1 dla szybkich sztywnych sprezyn (zeby obserwowac wektory sil)
+      const visScale = state.mode === "vertical" ? 0.35 : 1.0;
+      state.time += dt * visScale;
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.vertical[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  renderLabTable();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
