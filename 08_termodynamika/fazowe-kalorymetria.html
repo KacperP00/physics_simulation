@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Termodynamika — Przemiany fazowe, krzywa ogrzewania i kalorymetria</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Termodynamika: Przemiany fazowe, krzywa ogrzewania i kalorymetria</h1>
+        <p>Wykres ogrzewania T(t) i skokowy wzrost U (Zad. M1), weryfikacja stopienia lodu w bilansie cieplnym (Zad. 4 i M2) oraz wyznaczanie c<sub>x</sub> metalu</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu przemian fazowych i kalorymetrii">
+      <button type="button" class="mode-btn active" data-mode="heating">
+        <span class="mode-name">1. Krzywa ogrzewania T(t) i skok U (Zad. M1)</span>
+        <span class="mode-formula">Q = mc&Delta;T &nbsp;|&nbsp; Q = mL &nbsp;|&nbsp; T = const &rArr; rośnie E<sub>p</sub> wiązań</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="ice">
+        <span class="mode-name">2. Kalorymetr: lód w wodzie (Zad. 4 i M2)</span>
+        <span class="mode-formula">&Sigma;Q<sub>pobr</sub> = &Sigma;Q<sub>odd</sub> &nbsp;|&nbsp; czy cały lód stopnieje?</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="metal">
+        <span class="mode-name">3. Wyznaczanie c<sub>x</sub> metalu (Sekcja 5)</span>
+        <span class="mode-formula">m<sub>x</sub>c<sub>x</sub>(t<sub>x</sub>&minus;t<sub>k</sub>) = (m<sub>w</sub>c<sub>w</sub>+m<sub>k</sub>c<sub>k</sub>)(t<sub>k</sub>&minus;t<sub>w</sub>)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Ogrzewanie lodu</div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Obserwuj termometr i cząsteczki: podczas topnienia (0 &deg;C) i wrzenia (100 &deg;C) temperatura stoi w miejscu, a energia z grzałki rozrywa wiązania międzycząsteczkowe!
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnAction" style="display:none;" class="primary">Wrzuć próbkę!</button>
+      <button id="btnReset" class="danger">Resetuj proces</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Bilans cieplny i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Dostarczone ciepło i aktualny etap</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Parametry przemiany (Zad. M1)</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Temperatura T / t</div>
+          <div class="metric-val" id="mVal1">253 K (&minus;20 &deg;C)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Dostarczone ciepło Q</div>
+          <div class="metric-val" id="mVal2">0,00 kJ</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Udział cieczy / faza</div>
+          <div class="metric-val" id="mVal3">100% lód</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Czas ogrzewania t</div>
+          <div class="metric-val" id="mVal4">0,0 min</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry doświadczenia</h2>
+
+      <!-- Kontrolki Trybu 1: Wykres ogrzewania T(t) -->
+      <div id="ctrlHeating">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slHeatM">Masa próbki lodu m</label>
+            <strong id="lblHeatM">50 g (0,050 kg)</strong>
+          </div>
+          <input type="range" id="slHeatM" min="20" max="200" step="10" value="50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slHeatU">Moc grzałki u [J/min] (P = u / 60 W)</label>
+            <strong id="lblHeatU">1050 J/min (17,5 W)</strong>
+          </div>
+          <input type="range" id="slHeatU" min="525" max="3150" step="175" value="1050">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slHeatQ">Postęp ogrzewania (przewiń ręcznie w dowolny etap!)</label>
+            <strong id="lblHeatQ">0,0 min</strong>
+          </div>
+          <input type="range" id="slHeatQ" min="0" max="1000" step="1" value="0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Kalorymetria (lod w wodzie — Zad. 4 i M2) -->
+      <div id="ctrlIce" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIceMw">Masa wody w naczyniu m<sub>w</sub></label>
+            <strong id="lblIceMw">2,00 kg</strong>
+          </div>
+          <input type="range" id="slIceMw" min="0.20" max="2.50" step="0.05" value="2.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIceTw">Temperatura początkowa wody t<sub>w</sub></label>
+            <strong id="lblIceTw">20 &deg;C</strong>
+          </div>
+          <input type="range" id="slIceTw" min="5" max="80" step="1" value="20">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIceMl">Masa wrzucanego lodu m<sub>l</sub></label>
+            <strong id="lblIceMl">0,50 kg</strong>
+          </div>
+          <input type="range" id="slIceMl" min="0.05" max="1.00" step="0.05" value="0.50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIceTl">Temperatura początkowa lodu t<sub>l</sub></label>
+            <strong id="lblIceTl">0 &deg;C</strong>
+          </div>
+          <input type="range" id="slIceTl" min="-25" max="0" step="1" value="0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slIceMk">Masa mosiężnego kalorymetru m<sub>k</sub> (c<sub>k</sub> = 380)</label>
+            <strong id="lblIceMk">0,00 kg (pominięty)</strong>
+          </div>
+          <input type="range" id="slIceMk" min="0.00" max="0.50" step="0.05" value="0.00">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Wyznaczanie c_x metalu -->
+      <div id="ctrlMetal" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selMetal">Badany metal (próbka rozgrzana do t<sub>x</sub>)</label></div>
+          <select id="selMetal">
+            <option value="900">Aluminium (c = 900 J/(kg·K))</option>
+            <option value="385" selected>Miedź (c = 385 J/(kg·K))</option>
+            <option value="450">Żelazo (c = 450 J/(kg·K))</option>
+            <option value="130">Ołów (c = 130 J/(kg·K))</option>
+            <option value="mystery">Metal Zagadka (nieznane c_x)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slMetMx">Masa próbki metalu m<sub>x</sub></label>
+            <strong id="lblMetMx">0,40 kg</strong>
+          </div>
+          <input type="range" id="slMetMx" min="0.10" max="1.00" step="0.05" value="0.40">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slMetTx">Temperatura początkowa metalu t<sub>x</sub></label>
+            <strong id="lblMetTx">100 &deg;C</strong>
+          </div>
+          <input type="range" id="slMetTx" min="50" max="200" step="5" value="100">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slMetMw">Masa wody w kalorymetrze m<sub>w</sub> (t<sub>w</sub> = 20 &deg;C)</label>
+            <strong id="lblMetMw">0,30 kg</strong>
+          </div>
+          <input type="range" id="slMetMw" min="0.15" max="0.80" step="0.05" value="0.30">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slMetLoss">Straty ciepła do otoczenia Q<sub>otocz</sub></label>
+            <strong id="lblMetLoss">0% (kalorymetr idealny)</strong>
+          </div>
+          <input type="range" id="slMetLoss" min="0" max="25" step="1" value="0">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Krzywa ogrzewania T(t), rozkład energii wewnętrznej U = E_k + E_p oraz bilans ciepła etapów</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">c_l = 2100, c_w = 4200 J/(kg·K)</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">Krzywa T(t) [K]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; płaskie odcinki = przemiany fazowe</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--amber);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">Skok energii wewnętrznej U(t)</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; nieb. E_k, fiolet. E_p wiązań</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Ciepło poszczególnych etapów [kJ]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; porównanie nakładów energii</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Stale cieplne wody/lodu (zgodne z notatka)
+  const C_ICE = 2100;
+  const C_WAT = 4200;
+  const C_STM = 2000;
+  const C_BRASS = 380;
+  const L_MELT_STD = 334000;
+  const L_MELT_M1 = 336000; // Dokladna wartosc wynikajaca z wykresu w Zad. M1
+  const L_BOIL = 2260000;
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnAction = document.getElementById("btnAction");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const slHeatM = document.getElementById("slHeatM");
+  const slHeatU = document.getElementById("slHeatU");
+  const slHeatQ = document.getElementById("slHeatQ");
+
+  const slIceMw = document.getElementById("slIceMw");
+  const slIceTw = document.getElementById("slIceTw");
+  const slIceMl = document.getElementById("slIceMl");
+  const slIceTl = document.getElementById("slIceTl");
+  const slIceMk = document.getElementById("slIceMk");
+
+  const selMetal = document.getElementById("selMetal");
+  const slMetMx = document.getElementById("slMetMx");
+  const slMetTx = document.getElementById("slMetTx");
+  const slMetMw = document.getElementById("slMetMw");
+  const slMetLoss = document.getElementById("slMetLoss");
+
+  // Stan glowny aplikacji
+  const state = {
+    mode: "heating", // "heating" | "ice" | "metal"
+    running: true,
+    timeScale: 1.0,
+    visTime: 0,
+
+    // Tryb 1: Krzywa ogrzewania T(t)
+    heatFullCycle: false, // false = tryb Zad. M1 (do +20 C), true = pelny cykl do pary 120 C
+    heatM_g: 50,
+    heatU_Jmin: 1050,
+    heatTp_C: -20,
+    heatFrac: 0.0, // Postep [0..1] wzdluz calkowitego czasu grzania
+
+    // Tryb 2: Kalorymetria (lod w wodzie — Zad. 4 i M2)
+    iceMw: 2.00,
+    iceTw: 20,
+    iceMl: 0.50,
+    iceTl: 0,
+    iceMk: 0.00,
+    iceDropped: true,
+    iceProg: 0.0, // Postep wyrownywania [0..1]
+
+    // Tryb 3: Wyznaczanie c_x metalu
+    metSel: "385",
+    metMysteryC: 620,
+    metReveal: false,
+    metMx: 0.40,
+    metTx: 100,
+    metMw: 0.30,
+    metTw: 20,
+    metMk: 0.20,
+    metLossPct: 0,
+    metDropped: false,
+    metProg: 0.0,
+
+    // Czasteczki do wizualizacji mikroskopowej w Trybie 1
+    molecules: []
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtInt(val) {
+    return Math.round(val).toLocaleString("pl-PL");
+  }
+
+  // Inicjalizacja siatki 36 czasteczek wody w zlewce (Tryb 1)
+  function initMolecules() {
+    state.molecules = [];
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) {
+        state.molecules.push({
+          gx: (c + 0.5) / 6,
+          gy: (r + 0.5) / 6,
+          x: (c + 0.5) / 6,
+          y: (r + 0.5) / 6,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: (Math.random() - 0.5) * 0.6,
+          ph: Math.random() * Math.PI * 2
+        });
+      }
+    }
+  }
+
+  // Presety dydaktyczne dopasowane do zadan z notatki (M1, 4, M2, Sekcja 5)
+  const modePresets = {
+    heating: [
+      { label: "Zad. M1 z notatki (50 g, 1050 J/min, 0→22 min)", apply: () => { state.heatFullCycle = false; state.heatM_g = 50; state.heatU_Jmin = 1050; state.heatTp_C = -20; state.heatFrac = 0; state.running = true; } },
+      { label: "Pełny cykl: lód −20°C → woda → para 120°C", apply: () => { state.heatFullCycle = true; state.heatM_g = 50; state.heatU_Jmin = 2100; state.heatTp_C = -20; state.heatFrac = 0; state.running = true; } },
+      { label: "2× większa moc (2100 J/min → 2× krócej!)", apply: () => { state.heatFullCycle = false; state.heatM_g = 50; state.heatU_Jmin = 2100; state.heatTp_C = -20; state.heatFrac = 0; state.running = true; } }
+    ],
+    ice: [
+      { label: "Zad. 4 z notatki (2 kg 20°C + 0,5 kg lodu → 0,095°C)", apply: () => { state.iceMw = 2.00; state.iceTw = 20; state.iceMl = 0.50; state.iceTl = 0; state.iceMk = 0.00; state.iceDropped = true; state.iceProg = 0; state.running = true; } },
+      { label: "Zad. M2 (kalorymetr 0,2 kg + 0,3 kg 30°C + 0,1 kg −10°C)", apply: () => { state.iceMw = 0.30; state.iceTw = 30; state.iceMl = 0.10; state.iceTl = -10; state.iceMk = 0.20; state.iceDropped = true; state.iceProg = 0; state.running = true; } },
+      { label: "Pułapka: Lód NIE topi się cały (t_k = 0°C!)", apply: () => { state.iceMw = 1.00; state.iceTw = 20; state.iceMl = 0.50; state.iceTl = 0; state.iceMk = 0.00; state.iceDropped = true; state.iceProg = 0; state.running = true; } },
+      { label: "Bardzo zimny lód (część wody zamarza w 0°C!)", apply: () => { state.iceMw = 0.20; state.iceTw = 5; state.iceMl = 1.00; state.iceTl = -25; state.iceMk = 0.00; state.iceDropped = true; state.iceProg = 0; state.running = true; } }
+    ],
+    metal: [
+      { label: "Miedź (385 J/(kg·K)) — idealny kalorymetr", apply: () => { state.metSel = "385"; state.metMx = 0.40; state.metTx = 100; state.metMw = 0.30; state.metLossPct = 0; state.metDropped = false; state.metProg = 0; } },
+      { label: "Aluminium (900 J/(kg·K)) — grzeje wodę mocniej!", apply: () => { state.metSel = "900"; state.metMx = 0.40; state.metTx = 100; state.metMw = 0.30; state.metLossPct = 0; state.metDropped = false; state.metProg = 0; } },
+      { label: "Wpływ strat ciepła do otoczenia (15% strat)", apply: () => { state.metSel = "385"; state.metMx = 0.40; state.metTx = 100; state.metMw = 0.30; state.metLossPct = 15; state.metDropped = false; state.metProg = 0; } },
+      { label: "Metal Zagadka — wyznacz nieznane c_x!", apply: () => { state.metSel = "mystery"; state.metMysteryC = [230, 450, 680, 900][Math.floor(Math.random() * 4)]; state.metReveal = false; state.metDropped = false; state.metProg = 0; } }
+    ]
+  };
+
+  // --- Obliczenia fizyczne ---
+
+  // Tryb 1: Ogrzewanie z fazami (Zad. M1 albo pelny cykl do 120 C)
+  function calcHeating(frac = state.heatFrac) {
+    const m = state.heatM_g * 1e-3;
+    const u = state.heatU_Jmin; // [J/min]
+    const Lm = state.heatFullCycle ? L_MELT_STD : L_MELT_M1;
+    const tEnd_C = state.heatFullCycle ? 120 : 20;
+
+    const Q1 = m * C_ICE * (0 - state.heatTp_C);
+    const Q2 = m * Lm;
+    const Q3 = m * C_WAT * (state.heatFullCycle ? 100 : tEnd_C);
+    const Q4 = state.heatFullCycle ? m * L_BOIL : 0;
+    const Q5 = state.heatFullCycle ? m * C_STM * (tEnd_C - 100) : 0;
+    const Qtot = Q1 + Q2 + Q3 + Q4 + Q5;
+
+    const t1 = Q1 / u;
+    const t2 = (Q1 + Q2) / u;
+    const t3 = (Q1 + Q2 + Q3) / u;
+    const t4 = (Q1 + Q2 + Q3 + Q4) / u;
+    const tTot = Qtot / u;
+
+    const Qcur = frac * Qtot;
+    const tCur = Qcur / u;
+
+    let tempC = state.heatTp_C;
+    let phase = "ice"; // "ice" | "melting" | "water" | "boiling" | "steam"
+    let meltFrac = 0;  // 0 = sam lod, 1 = sama woda
+    let boilFrac = 0;  // 0 = sama woda, 1 = sama para
+    let Ek = 0, Ep = 0;
+
+    if (Qcur <= Q1) {
+      phase = "ice";
+      tempC = state.heatTp_C + (Qcur / Math.max(1e-9, Q1)) * (0 - state.heatTp_C);
+      Ek = Qcur;
+      Ep = 0;
+    } else if (Qcur <= Q1 + Q2) {
+      phase = "melting";
+      tempC = 0;
+      meltFrac = (Qcur - Q1) / Math.max(1e-9, Q2);
+      Ek = Q1;
+      Ep = Qcur - Q1;
+    } else if (Qcur <= Q1 + Q2 + Q3) {
+      phase = "water";
+      meltFrac = 1;
+      tempC = ((Qcur - Q1 - Q2) / Math.max(1e-9, Q3)) * (state.heatFullCycle ? 100 : tEnd_C);
+      Ek = Q1 + (Qcur - Q1 - Q2);
+      Ep = Q2;
+    } else if (Qcur <= Q1 + Q2 + Q3 + Q4) {
+      phase = "boiling";
+      meltFrac = 1;
+      tempC = 100;
+      boilFrac = (Qcur - Q1 - Q2 - Q3) / Math.max(1e-9, Q4);
+      Ek = Q1 + Q3;
+      Ep = Q2 + (Qcur - Q1 - Q2 - Q3);
+    } else {
+      phase = "steam";
+      meltFrac = 1;
+      boilFrac = 1;
+      tempC = 100 + ((Qcur - Q1 - Q2 - Q3 - Q4) / Math.max(1e-9, Q5)) * (tEnd_C - 100);
+      Ek = Q1 + Q3 + (Qcur - Q1 - Q2 - Q3 - Q4);
+      Ep = Q2 + Q4;
+    }
+
+    return { m, u, Lm, tEnd_C, Q1, Q2, Q3, Q4, Q5, Qtot, t1, t2, t3, t4, tTot, Qcur, tCur, tempC, tempK: tempC + 273, phase, meltFrac, boilFrac, Ek, Ep };
+  }
+
+  // Tryb 2: Kalorymetria — dokladna analiza wszystkich 4 stanow koncowych (Zad. 4 i M2)
+  function calcIceCalorimetry() {
+    const mw = state.iceMw, tw = state.iceTw;
+    const ml = state.iceMl, tl = state.iceTl;
+    const mk = state.iceMk;
+
+    const CapHot = mw * C_WAT + mk * C_BRASS;
+    const QoddMax = CapHot * (tw - 0);              // Ile odda woda+kalorymetr do 0 C
+    const QwarmIce = ml * C_ICE * (0 - tl);         // Ile potrzebuje lod do 0 C
+    const QmeltAll = ml * L_MELT_STD;               // Ile potrzebuje lod na calkowite stopienie
+    const QfreezeAll = mw * L_MELT_STD;             // Ile oddalaby woda przy pelnym zamarznieciu
+
+    let scenario = "all_melted"; // "all_melted" | "partial_melt" | "partial_freeze" | "all_frozen"
+    let tk = 0;
+    let finalIce = 0;
+    let finalWater = mw + ml;
+    let Qtransfer = 0;
+
+    if (QoddMax >= QwarmIce + QmeltAll) {
+      // Caly lod sie topi, t_k >= 0
+      scenario = "all_melted";
+      const surplus = QoddMax - (QwarmIce + QmeltAll);
+      tk = surplus / (CapHot + ml * C_WAT);
+      finalIce = 0;
+      finalWater = mw + ml;
+      Qtransfer = CapHot * (tw - tk);
+    } else if (QoddMax >= QwarmIce) {
+      // Czesciowe stopienie w 0 C
+      scenario = "partial_melt";
+      tk = 0;
+      const melted = (QoddMax - QwarmIce) / L_MELT_STD;
+      finalIce = Math.max(0, ml - melted);
+      finalWater = mw + melted;
+      Qtransfer = QoddMax;
+    } else if (QoddMax + QfreezeAll >= QwarmIce) {
+      // Czesc wody zamarza w 0 C
+      scenario = "partial_freeze";
+      tk = 0;
+      const frozen = (QwarmIce - QoddMax) / L_MELT_STD;
+      finalIce = ml + frozen;
+      finalWater = Math.max(0, mw - frozen);
+      Qtransfer = QwarmIce;
+    } else {
+      // Cala woda zamarza, t_k < 0
+      scenario = "all_frozen";
+      const deficit = QwarmIce - (QoddMax + QfreezeAll);
+      tk = -deficit / ((mw + ml) * C_ICE + mk * C_BRASS);
+      finalIce = mw + ml;
+      finalWater = 0;
+      Qtransfer = QoddMax + QfreezeAll + (mw * C_ICE + mk * C_BRASS) * (0 - tk);
+    }
+
+    // Chwilowe temperatury podczas animacji wyrownywania
+    const p = state.iceDropped ? state.iceProg : 0;
+    const twCur = tw + (tk - tw) * (1 - Math.exp(-4.2 * p)) / (1 - Math.exp(-4.2));
+    const tlCur = tl + (tk - tl) * (1 - Math.exp(-4.2 * p)) / (1 - Math.exp(-4.2));
+    const iceCur = ml + (finalIce - ml) * p;
+
+    return { mw, tw, ml, tl, mk, QoddMax, QwarmIce, QmeltAll, scenario, tk, finalIce, finalWater, Qtransfer, twCur, tlCur, iceCur };
+  }
+
+  // Tryb 3: Wyznaczanie c_x metalu w kalorymetrze
+  function getTrueMetalC() {
+    return state.metSel === "mystery" ? state.metMysteryC : parseFloat(state.metSel);
+  }
+
+  function calcMetalLab() {
+    const cxTrue = getTrueMetalC();
+    const mx = state.metMx, tx = state.metTx;
+    const mw = state.metMw, tw = state.metTw, mk = state.metMk;
+    const capCold = mw * C_WAT + mk * C_BRASS;
+    const keepFrac = 1 - state.metLossPct / 100.0;
+
+    // Z uwzglednieniem strat do otoczenia: keepFrac * mx*cx*(tx - tk) = capCold*(tk - tw)
+    const tk = (keepFrac * mx * cxTrue * tx + capCold * tw) / (keepFrac * mx * cxTrue + capCold);
+    const Qmetal = mx * cxTrue * (tx - tk);
+    const Qwater = mw * C_WAT * (tk - tw);
+    const Qkal = mk * C_BRASS * (tk - tw);
+    const Qloss = Qmetal - (Qwater + Qkal);
+
+    // Wartosc c_x wyznaczona przez ucznia bez uwzglednienia strat (pokazuje wplyw bledow systematycznych!)
+    const cxMeasured = (capCold * (tk - tw)) / Math.max(1e-9, mx * (tx - tk));
+
+    const p = state.metDropped ? state.metProg : 0;
+    const ease = (1 - Math.exp(-4.5 * p)) / (1 - Math.exp(-4.5));
+    const twCur = tw + (tk - tw) * ease;
+    const txCur = tx + (tk - tx) * ease;
+
+    return { cxTrue, cxMeasured, mx, tx, mw, tw, mk, tk, Qmetal, Qwater, Qkal, Qloss, twCur, txCur };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie pionowego termometru z dynamicznym slupkiem rteci
+  function drawThermometer(x, yTop, height, tempC, minC, maxC, label = "") {
+    ctx.save();
+    const bulbR = 11;
+    const tubeW = 10;
+    const u = Math.max(0, Math.min(1, (tempC - minC) / Math.max(1, maxC - minC)));
+    const yMerc = yTop + height - u * (height - 10);
+
+    // Szklana rurka
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x - tubeW * 0.5, yTop, tubeW, height, 5); ctx.fill(); ctx.stroke();
+
+    // Slupek i zbiorniczek
+    const col = tempC <= 0.1 ? "#0284c7" : (tempC >= 99.9 ? "#dc2626" : "#ef4444");
+    ctx.fillStyle = col;
+    ctx.fillRect(x - 3, yMerc, 6, yTop + height - yMerc + 4);
+    ctx.beginPath(); ctx.arc(x, yTop + height + 5, bulbR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`${fmt(tempC, 1)} °C`, x, yTop - 10);
+    if (label) {
+      ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+      ctx.fillText(label, x, yTop + height + bulbR + 18);
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Zlewka na grzalce + podglad mikroskopowy fazy + termometr
+  function renderHeatingScene(w, h) {
+    const ht = calcHeating();
+    const bkCx = w * 0.34;
+    const bkW = Math.min(190, w * 0.31);
+    const bkH = Math.min(195, h * 0.54);
+    const bkL = bkCx - bkW * 0.5;
+    const bkT = h * 0.50 - bkH * 0.5;
+    const bkB = bkT + bkH;
+
+    ctx.save();
+    // Grzalka elektryczna pod zlewka
+    ctx.fillStyle = "#334155";
+    ctx.beginPath(); ctx.roundRect(bkL - 12, bkB + 8, bkW + 24, 24, 5); ctx.fill();
+    // Zarzaca spirala grzalki
+    ctx.strokeStyle = "#f97316"; ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(bkL + 10, bkB + 6); ctx.lineTo(bkL + bkW - 10, bkB + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`Grzałka: u = ${state.heatU_Jmin} J/min (${fmt(state.heatU_Jmin / 60, 1)} W)`, bkCx, bkB + 20);
+
+    // Wypelnienie zlewki wg fazy (woda + topniejacy lod + unoszace sie babelki/para)
+    const waterFrac = ht.meltFrac * (1 - ht.boilFrac);
+    const iceFrac = 1 - ht.meltFrac;
+
+    if (waterFrac > 0.01) {
+      const wh = bkH * 0.68 * waterFrac;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.32)";
+      ctx.fillRect(bkL + 3, bkB - wh, bkW - 6, wh);
+    }
+    if (iceFrac > 0.01) {
+      const iw = (bkW - 44) * Math.cbrt(iceFrac);
+      const ih = (bkH * 0.55) * Math.cbrt(iceFrac);
+      const iy = waterFrac > 0.05 ? bkB - bkH * 0.68 * waterFrac - ih * 0.35 : bkB - ih - 4;
+      ctx.fillStyle = "rgba(186, 230, 253, 0.88)";
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(bkCx - iw * 0.5, iy, iw, ih, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0369a1"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(`Lód ${fmt(iceFrac * 100, 0)}%`, bkCx, iy + ih * 0.5);
+    }
+    if (ht.boilFrac > 0.01) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${(0.12 + ht.boilFrac * 0.25).toFixed(2)})`;
+      ctx.fillRect(bkL + 3, bkT, bkW - 6, bkH * (0.35 + 0.65 * ht.boilFrac));
+    }
+
+    // Scianki szklanej zlewki
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bkL, bkT); ctx.lineTo(bkL, bkB); ctx.lineTo(bkL + bkW, bkB); ctx.lineTo(bkL + bkW, bkT);
+    ctx.stroke();
+
+    // Termometr obok zlewki
+    drawThermometer(bkL - 36, bkT + 10, bkH - 22, ht.tempC, -25, state.heatFullCycle ? 125 : 30, "T [°C]");
+
+    // Prawy panel: PODGLAD MIKROSKOPOWY (siec krystaliczna vs ciecz vs para) + pasek Ek/Ep
+    const mx0 = w * 0.58, my0 = 48, mw = w * 0.37, mh = h - 78;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(mx0, my0, mw, mh, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    const phaseTitles = {
+      ice: "MIKRO: Sieć krystaliczna (drgania)",
+      melting: "MIKRO: Rozrywanie sieci (T = 0°C!)",
+      water: "MIKRO: Ciecz (swobodne przesuwanie)",
+      boiling: "MIKRO: Odrywanie cząsteczek (T = 100°C!)",
+      steam: "MIKRO: Para (szybki ruch bez wiązań)"
+    };
+    ctx.fillText(phaseTitles[ht.phase], mx0 + mw * 0.5, my0 + 18);
+
+    // Obszar czasteczek
+    const pL = mx0 + 14, pT = my0 + 30, pW = mw - 28, pH = mh - 86;
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.2;
+    ctx.fillRect(pL, pT, pW, pH); ctx.strokeRect(pL, pT, pW, pH);
+
+    // Rysowanie wiazan krystalicznych w fazie stalej (zanikaja podczas topnienia!)
+    if (iceFrac > 0.05) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(2, 132, 199, ${(iceFrac * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < state.molecules.length; i++) {
+        const m1 = state.molecules[i];
+        const r = Math.floor(i / 6), c = i % 6;
+        if (c < 5) {
+          const m2 = state.molecules[i + 1];
+          ctx.beginPath(); ctx.moveTo(pL + m1.x * pW, pT + m1.y * pH); ctx.lineTo(pL + m2.x * pW, pT + m2.y * pH); ctx.stroke();
+        }
+        if (r < 5) {
+          const m2 = state.molecules[i + 6];
+          ctx.beginPath(); ctx.moveTo(pL + m1.x * pW, pT + m1.y * pH); ctx.lineTo(pL + m2.x * pW, pT + m2.y * pH); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    const molCol = ht.phase === "ice" ? "#0284c7" : (ht.phase === "steam" ? "#dc2626" : "#1d4ed8");
+    state.molecules.forEach((mol) => {
+      ctx.fillStyle = molCol;
+      ctx.beginPath(); ctx.arc(pL + mol.x * pW, pT + mol.y * pH, 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Dolny pasek w ramce mikro: podzial dostarczonego ciepla Q na Ek i Ep wiazan!
+    const bY = pT + pH + 14;
+    const bW = pW;
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.roundRect(pL, bY, bW, 12, 6); ctx.fill();
+    const wEk = bW * (ht.Ek / Math.max(1e-6, ht.Qtot));
+    const wEp = bW * (ht.Ep / Math.max(1e-6, ht.Qtot));
+    ctx.fillStyle = "#1d4ed8"; ctx.fillRect(pL, bY, wEk, 12);
+    ctx.fillStyle = "#7e22ce"; ctx.fillRect(pL + wEk, bY, wEp, 12);
+    ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+    ctx.fillStyle = "#1d4ed8"; ctx.fillText(`ΔE_k: ${fmt(ht.Ek / 1000, 1)} kJ`, pL, bY + 24);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#7e22ce"; ctx.fillText(`ΔE_p wiązań: ${fmt(ht.Ep / 1000, 1)} kJ`, pL + bW, bY + 24);
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Kalorymetr z woda i topniejaca/zamarzajaca bryla lodu (Zad. 4 i M2)
+  function renderIceScene(w, h) {
+    const ic = calcIceCalorimetry();
+    const cx = w * 0.36;
+    const cw = Math.min(200, w * 0.34);
+    const ch = Math.min(205, h * 0.58);
+    const cL = cx - cw * 0.5, cT = h * 0.52 - ch * 0.5, cB = cT + ch;
+
+    ctx.save();
+    // Zewnetrzna izolacja kalorymetru
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cL - 14, cT - 6, cw + 28, ch + 20, 10); ctx.fill(); ctx.stroke();
+
+    // Wnetrze naczynia (mosiadz gdy mk > 0)
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = ic.mk > 0.01 ? "#b45309" : "#475569";
+    ctx.lineWidth = ic.mk > 0.01 ? 4 : 2.2;
+    ctx.fillRect(cL, cT, cw, ch);
+    ctx.strokeRect(cL, cT, cw, ch);
+
+    // Woda w kalorymetrze
+    const watLevel = ch * 0.68;
+    const watCol = ic.twCur > 15 ? "rgba(56, 189, 248, 0.36)" : "rgba(14, 165, 233, 0.45)";
+    ctx.fillStyle = watCol;
+    ctx.fillRect(cL + 2, cB - watLevel, cw - 4, watLevel - 2);
+
+    // Bryla lodu unoszaca sie w wodzie (maleje lub rosnie w zaleznosci od bilansu!)
+    if (ic.iceCur > 0.005) {
+      const sz = Math.min(1.0, Math.cbrt(ic.iceCur / 0.6));
+      const iw = (cw * 0.58) * sz;
+      const ih = 58 * sz;
+      const iy = cB - watLevel - ih * 0.15;
+      ctx.fillStyle = "rgba(186, 230, 253, 0.92)";
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.roundRect(cx - iw * 0.5, iy, iw, ih, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0369a1"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`Lód: ${fmt(ic.iceCur, 2)} kg`, cx, iy + ih * 0.5);
+    } else {
+      ctx.fillStyle = "#0369a1"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Cały lód stopniał!", cx, cB - watLevel * 0.5);
+    }
+
+    drawThermometer(cL - 44, cT + 8, ch - 20, ic.twCur, -15, 85, "Woda");
+
+    // Prawa karta: diagnoza bilansu cieplnego krok po kroku
+    const pX = w * 0.58, pY = 48, pW = w * 0.37, pH = h - 76;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pX, pY, pW, pH, 10); ctx.fill(); ctx.stroke();
+
+    const pCx = pX + pW * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("TEST STOPIENIA LODU (KROK 1)", pCx, pY + 22);
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "11px sans-serif";
+    ctx.fillText(`Max ciepło wody (+kal.) do 0°C:`, pCx, pY + 46);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`Q_odd,max = ${fmt(ic.QoddMax / 1000, 2)} kJ`, pCx, pY + 64);
+
+    ctx.fillStyle = "#1e293b"; ctx.font = "11px sans-serif";
+    ctx.fillText(`Potrzeba na ogrzanie + stopienie lodu:`, pCx, pY + 90);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`Q_topn,całk = ${fmt((ic.QwarmIce + ic.QmeltAll) / 1000, 2)} kJ`, pCx, pY + 108);
+
+    ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(pX + 14, pY + 126); ctx.lineTo(pX + pW - 14, pY + 126); ctx.stroke();
+
+    const verdict = ic.scenario === "all_melted"
+      ? "CAŁY LÓD STOPNIEJE (t_k > 0°C)"
+      : (ic.scenario === "partial_melt" ? "CZĘŚCIOWE STOPIENIE (t_k = 0°C!)" : "ZAMARZANIE WODY!");
+    ctx.fillStyle = ic.scenario === "all_melted" ? "#15803d" : "#dc2626";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(verdict, pCx, pY + 148);
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
+    ctx.fillText(`t_k = ${fmt(ic.tk, 2)} °C`, pCx, pY + 174);
+    ctx.fillStyle = "#475569"; ctx.font = "11px sans-serif";
+    ctx.fillText(`Końcowo: ${fmt(ic.finalWater, 2)} kg wody, ${fmt(ic.finalIce, 2)} kg lodu`, pCx, pY + 196);
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Laboratorium wyznaczania c_x metalu
+  function renderMetalScene(w, h) {
+    const ml = calcMetalLab();
+    const cx = w * 0.36;
+    const cw = Math.min(195, w * 0.33);
+    const ch = Math.min(195, h * 0.56);
+    const cL = cx - cw * 0.5, cT = h * 0.54 - ch * 0.5, cB = cT + ch;
+
+    ctx.save();
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cL - 12, cT - 4, cw + 24, ch + 16, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3.2;
+    ctx.fillRect(cL, cT, cw, ch); ctx.strokeRect(cL, cT, cw, ch);
+
+    const watH = ch * 0.65;
+    ctx.fillStyle = "rgba(56, 189, 248, 0.36)";
+    ctx.fillRect(cL + 2, cB - watH, cw - 4, watH - 2);
+
+    // Probka metalu: nad woda przed wrzuceniem albo na dnie po wrzuceniu
+    const metY = state.metDropped ? (cB - 28) : (cT - 32);
+    const hotFrac = Math.max(0, Math.min(1, (ml.txCur - 20) / 140));
+    const metCol = `rgb(${Math.round(120 + hotFrac * 120)}, ${Math.round(125 - hotFrac * 55)}, ${Math.round(135 - hotFrac * 95)})`;
+    ctx.fillStyle = metCol; ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(cx - 28, metY - 18, 56, 36, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`${fmt(ml.txCur, 1)} °C`, cx, metY);
+
+    drawThermometer(cL - 42, cT + 8, ch - 20, ml.twCur, 10, 100, "Woda");
+
+    // Prawy panel pomiarowy
+    const pX = w * 0.58, pY = 48, pW = w * 0.37, pH = h - 76;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pX, pY, pW, pH, 10); ctx.fill(); ctx.stroke();
+
+    const pCx = pX + pW * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("POMIAR KALORYMETRYCZNY", pCx, pY + 22);
+
+    ctx.fillStyle = "#334155"; ctx.font = "11.5px sans-serif";
+    ctx.fillText(`Woda: ${fmt(ml.mw, 2)} kg (20°C) + kalorymetr 0,20 kg`, pCx, pY + 48);
+    ctx.fillText(`Metal: ${fmt(ml.mx, 2)} kg (t_x = ${ml.tx}°C)`, pCx, pY + 68);
+    ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 14px sans-serif";
+    ctx.fillText(state.metDropped ? `t_k = ${fmt(ml.tk, 2)} °C` : "Kliknij „Wrzuć próbkę!”", pCx, pY + 100);
+
+    ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(pX + 14, pY + 118); ctx.lineTo(pX + pW - 14, pY + 118); ctx.stroke();
+
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`Wyznaczone c_x = ${state.metDropped ? fmt(ml.cxMeasured, 0) + " J/(kg·K)" : "—"}`, pCx, pY + 142);
+
+    if (state.metLossPct > 0) {
+      ctx.fillStyle = "#dc2626"; ctx.font = "10.5px sans-serif";
+      ctx.fillText(`Straty ${state.metLossPct}% zaniżają c_x!`, pCx, pY + 166);
+    }
+    if (state.metSel === "mystery") {
+      ctx.fillStyle = state.metReveal ? "#15803d" : "#d97706";
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(state.metReveal ? `Prawdziwe c_x = ${ml.cxTrue} J/(kg·K)` : "Zagadka: kliknij Odkryj c_x w panelu", pCx, pY + 190);
+    }
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "heating") renderHeatingScene(w, h);
+    else if (state.mode === "ice") renderIceScene(w, h);
+    else renderMetalScene(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 0, series = [], curX = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMid, yDigits), padL - 4, toY(yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.3;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy porownawczy
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 68, padR = 58, padT = 14, padB = 14;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.01, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "heating") {
+      const ht = calcHeating();
+      const tMax = ht.tTot;
+      const tLabels = [
+        { x: 0, text: "0 min", align: "left" },
+        { x: tMax * 0.5, text: `${fmt(tMax * 0.5, 0)} min`, align: "center" },
+        { x: tMax, text: `${fmt(tMax, 0)} min`, align: "right" }
+      ];
+
+      // Wykres 1: Krzywa T(t) [K]
+      const ptsT = [
+        { x: 0, y: 273 + state.heatTp_C },
+        { x: ht.t1, y: 273 },
+        { x: ht.t2, y: 273 },
+        { x: ht.t3, y: 273 + (state.heatFullCycle ? 100 : ht.tEnd_C) }
+      ];
+      if (state.heatFullCycle) {
+        ptsT.push({ x: ht.t4, y: 373 }, { x: ht.tTot, y: 273 + ht.tEnd_C });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: tMax, yMin: 245, yMax: state.heatFullCycle ? 400 : 300, yDigits: 0, xLabels: tLabels, curX: ht.tCur,
+        series: [{ color: "#d97706", lw: 2.6, pts: ptsT, dot: { x: ht.tCur, y: ht.tempK } }]
+      });
+
+      // Wykres 2: Rozklad wzrostu U(t) na Ek(t) i Ep(t) wiazan [kJ]
+      const ptsEk = [], ptsEp = [], ptsU = [];
+      for (let i = 0; i <= 80; i++) {
+        const c = calcHeating(i / 80);
+        ptsEk.push({ x: c.tCur, y: c.Ek / 1000 });
+        ptsEp.push({ x: c.tCur, y: c.Ep / 1000 });
+        ptsU.push({ x: c.tCur, y: c.Qcur / 1000 });
+      }
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: tMax, yMin: 0, yMax: (ht.Qtot / 1000) * 1.1, yDigits: 1, xLabels: tLabels, curX: ht.tCur,
+        series: [
+          { color: "#0f766e", dashed: true, lw: 1.5, pts: ptsU },
+          { color: "#1d4ed8", pts: ptsEk, dot: { x: ht.tCur, y: ht.Ek / 1000 } },
+          { color: "#7e22ce", pts: ptsEp, dot: { x: ht.tCur, y: ht.Ep / 1000 } }
+        ]
+      });
+
+      // Wykres 3: Slupki ciepla na etapy [kJ]
+      const bars = [
+        { label: "Lód (ΔT)", val: ht.Q1 / 1000, txt: `${fmt(ht.Q1 / 1000, 2)} kJ`, color: "#0284c7" },
+        { label: "Topnienie", val: ht.Q2 / 1000, txt: `${fmt(ht.Q2 / 1000, 2)} kJ`, color: "#7e22ce" },
+        { label: "Woda (ΔT)", val: ht.Q3 / 1000, txt: `${fmt(ht.Q3 / 1000, 2)} kJ`, color: "#1d4ed8" }
+      ];
+      if (state.heatFullCycle) {
+        bars.push({ label: "Wrzenie!", val: ht.Q4 / 1000, txt: `${fmt(ht.Q4 / 1000, 1)} kJ`, color: "#dc2626" });
+      }
+      drawBars(graph3, gctx3, bars);
+    } else if (state.mode === "ice") {
+      const ic = calcIceCalorimetry();
+      const ptsTw = [], ptsTl = [];
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60;
+        const ease = (1 - Math.exp(-4.2 * u)) / (1 - Math.exp(-4.2));
+        ptsTw.push({ x: u, y: ic.tw + (ic.tk - ic.tw) * ease });
+        ptsTl.push({ x: u, y: ic.tl + (ic.tk - ic.tl) * ease });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 1, yMin: Math.min(-5, ic.tl - 3), yMax: Math.max(25, ic.tw + 5), yDigits: 0, curX: state.iceProg,
+        xLabels: [{ x: 0, text: "Start", align: "left" }, { x: 1, text: "Równowaga", align: "right" }],
+        series: [
+          { color: "#dc2626", pts: ptsTw, dot: { x: state.iceProg, y: ic.twCur } },
+          { color: "#0284c7", pts: ptsTl, dot: { x: state.iceProg, y: ic.tlCur } }
+        ]
+      });
+
+      drawBars(graph2, gctx2, [
+        { label: "Q_odd,max", val: ic.QoddMax / 1000, txt: `${fmt(ic.QoddMax / 1000, 1)} kJ`, color: "#dc2626" },
+        { label: "Ogrz. lodu", val: ic.QwarmIce / 1000, txt: `${fmt(ic.QwarmIce / 1000, 1)} kJ`, color: "#0284c7" },
+        { label: "Topnienie", val: ic.QmeltAll / 1000, txt: `${fmt(ic.QmeltAll / 1000, 1)} kJ`, color: "#7e22ce" }
+      ]);
+
+      drawBars(graph3, gctx3, [
+        { label: "Woda końc.", val: ic.finalWater, txt: `${fmt(ic.finalWater, 2)} kg`, color: "#1d4ed8" },
+        { label: "Lód końc.", val: ic.finalIce, txt: `${fmt(ic.finalIce, 2)} kg`, color: "#0284c7" }
+      ]);
+    } else {
+      const ml = calcMetalLab();
+      const ptsTw = [], ptsTx = [];
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60;
+        const ease = (1 - Math.exp(-4.5 * u)) / (1 - Math.exp(-4.5));
+        ptsTw.push({ x: u, y: ml.tw + (ml.tk - ml.tw) * ease });
+        ptsTx.push({ x: u, y: ml.tx + (ml.tk - ml.tx) * ease });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: 1, yMin: 15, yMax: Math.max(105, ml.tx + 10), yDigits: 0, curX: state.metDropped ? state.metProg : 0,
+        xLabels: [{ x: 0, text: "Wrzucono", align: "left" }, { x: 1, text: "Równowaga", align: "right" }],
+        series: [
+          { color: "#dc2626", pts: ptsTx, dot: { x: state.metDropped ? state.metProg : 0, y: ml.txCur } },
+          { color: "#1d4ed8", pts: ptsTw, dot: { x: state.metDropped ? state.metProg : 0, y: ml.twCur } }
+        ]
+      });
+
+      drawBars(graph2, gctx2, [
+        { label: "Q metalu", val: ml.Qmetal / 1000, txt: `${fmt(ml.Qmetal / 1000, 2)} kJ`, color: "#dc2626" },
+        { label: "Q wody", val: ml.Qwater / 1000, txt: `${fmt(ml.Qwater / 1000, 2)} kJ`, color: "#1d4ed8" },
+        { label: "Q kalorym.", val: ml.Qkal / 1000, txt: `${fmt(ml.Qkal / 1000, 2)} kJ`, color: "#d97706" },
+        { label: "Q straty", val: ml.Qloss / 1000, txt: `${fmt(ml.Qloss / 1000, 2)} kJ`, color: "#64748b" }
+      ]);
+
+      drawBars(graph3, gctx3, [
+        { label: "Woda c_w", val: C_WAT, txt: "4200 J/(kg·K)", color: "#1d4ed8" },
+        { label: "Zmierz. c_x", val: ml.cxMeasured, txt: `${fmt(ml.cxMeasured, 0)} J/(kg·K)`, color: "#0f766e" }
+      ]);
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "heating") {
+      const ht = calcHeating();
+      document.getElementById("lblHeatM").textContent = `${state.heatM_g} g (${fmt(ht.m, 3)} kg)`;
+      document.getElementById("lblHeatU").textContent = `${state.heatU_Jmin} J/min (${fmt(state.heatU_Jmin / 60, 1)} W)`;
+      document.getElementById("lblHeatQ").textContent = `${fmt(ht.tCur, 1)} / ${fmt(ht.tTot, 1)} min`;
+
+      eqLabel1.textContent = "1. Dostarczone ciepło Q = u·t oraz podział na ΔE_k i ΔE_p";
+      eqBox1.innerHTML =
+        `Q = ${state.heatU_Jmin}&middot;${fmt(ht.tCur, 1)} = <span class="eq-val">${fmt(ht.Qcur / 1000, 2)} kJ</span> &nbsp;(` +
+        `&Delta;E<sub>k</sub> = ${fmt(ht.Ek / 1000, 2)} kJ, &Delta;E<sub>p</sub> = ${fmt(ht.Ep / 1000, 2)} kJ)`;
+
+      eqLabel2.textContent = "2. Odczyt parametrów z krzywej ogrzewania (Zad. M1)";
+      eqBox2.innerHTML =
+        `Topnienie: &Delta;t<sub>topn</sub> = ${fmt(ht.t2 - ht.t1, 1)} min &rArr; L<sub>t</sub> = <span class="eq-val">${fmtInt(ht.Lm)} J/kg</span><br>` +
+        `Stosunek nachyleń: c<sub>w</sub> / c<sub>l</sub> = 4200 / 2100 = <strong>2,00</strong> (woda ogrzewa się 2&times; wolniej!)`;
+
+      if (ht.phase === "melting" || ht.phase === "boiling") {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>PUŁAPKA MATURALNA (${ht.phase === "melting" ? "Topnienie w 0°C" : "Wrzenie w 100°C"}):</strong> termometr stoi w miejscu (<strong>T = const</strong>), ale grzałka ciągle grzeje! Energia wewnętrzna U <strong>rośnie skokowo</strong>, bo rośnie energia potencjalna E<sub>p</sub> rozrywanych wiązań.`;
+        pill.className = "status-pill warn";
+        pill.textContent = ht.phase === "melting"
+          ? `TOPNIENIE (T = 273 K = const): stopione ${fmt(ht.meltFrac * 100, 0)}%`
+          : `WRZENIE (T = 373 K = const): odparowane ${fmt(ht.boilFrac * 100, 0)}%`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML =
+          "<strong>Odcinek ukośny (Q = mc&Delta;T):</strong> cała energia z grzałki idzie we wzrost energii kinetycznej cząsteczek (&Delta;E<sub>k</sub> &gt; 0, temperatura rośnie). Im większe ciepło właściwe fazy, tym łagodniejsze nachylenie!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Ogrzewanie (${ht.phase === "ice" ? "lód" : (ht.phase === "water" ? "woda" : "para")}): T = ${fmt(ht.tempK, 1)} K`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Temperatura T / t";
+      document.getElementById("mVal1").textContent = `${fmt(ht.tempK, 1)} K (${fmt(ht.tempC, 1)} °C)`;
+      document.getElementById("mLabel2").innerHTML = "Dostarczone ciepło Q";
+      document.getElementById("mVal2").textContent = `${fmt(ht.Qcur / 1000, 2)} kJ`;
+      document.getElementById("mLabel3").innerHTML = "Aktualny stan fazy";
+      document.getElementById("mVal3").textContent = ht.phase === "ice" ? "100% lód" : (ht.phase === "melting" ? `${fmt(ht.meltFrac * 100, 0)}% woda` : (ht.phase === "water" ? "100% woda" : (ht.phase === "boiling" ? `${fmt(ht.boilFrac * 100, 0)}% para` : "100% para")));
+      document.getElementById("mLabel4").innerHTML = "Czas ogrzewania t";
+      document.getElementById("mVal4").textContent = `${fmt(ht.tCur, 1)} min`;
+
+      document.getElementById("graphsTitle").textContent = "Krzywa ogrzewania T(t) [Zad. M1], skok energii wewnętrznej U = E_k + E_p oraz ciepło etapów";
+      document.getElementById("gTitle1").innerHTML = "Krzywa T(t) [K]";
+      document.getElementById("gSub1").textContent = " — 273 K topnienie, 373 K wrzenie";
+      document.getElementById("gVal1").textContent = `${fmt(ht.tempK, 0)} K`;
+      document.getElementById("gTitle2").innerHTML = "&Delta;U(t) = &Delta;E<sub>k</sub> + &Delta;E<sub>p</sub> [kJ]";
+      document.getElementById("gSub2").textContent = " — nieb. E_k, fiolet. E_p wiązań";
+      document.getElementById("gVal2").textContent = `${fmt(ht.Qcur / 1000, 1)} kJ`;
+      document.getElementById("gTitle3").innerHTML = "Ciepło etapów [kJ]";
+      document.getElementById("gSub3").textContent = " — przemiany fazowe pochłaniają najwięcej";
+      document.getElementById("gVal3").textContent = `Σ = ${fmt(ht.Qtot / 1000, 1)} kJ`;
+      document.getElementById("graphStatus").textContent = `m = ${state.heatM_g} g | c_l = 2100, c_w = 4200 J/(kg·K)`;
+    } else if (state.mode === "ice") {
+      const ic = calcIceCalorimetry();
+      document.getElementById("lblIceMw").textContent = `${fmt(ic.mw, 2)} kg`;
+      document.getElementById("lblIceTw").textContent = `${ic.tw} °C`;
+      document.getElementById("lblIceMl").textContent = `${fmt(ic.ml, 2)} kg`;
+      document.getElementById("lblIceTl").textContent = `${ic.tl} °C`;
+      document.getElementById("lblIceMk").textContent = ic.mk > 0.005 ? `${fmt(ic.mk, 2)} kg (mosiądz)` : "0,00 kg (pominięty)";
+
+      eqLabel1.textContent = "1. Weryfikacja stopienia lodu (Q_odd,max vs Q_ogrz + Q_topn)";
+      eqBox1.innerHTML =
+        `Q<sub>odd,max</sub> = <span class="eq-val">${fmt(ic.QoddMax / 1000, 2)} kJ</span> &nbsp;vs&nbsp; ` +
+        `Q<sub>topn,całk</sub> = ${fmt(ic.QwarmIce / 1000, 2)} + ${fmt(ic.QmeltAll / 1000, 2)} = <span class="eq-val">${fmt((ic.QwarmIce + ic.QmeltAll) / 1000, 2)} kJ</span>`;
+
+      eqLabel2.textContent = "2. Stan końcowy układu (Zad. 4 i M2)";
+      eqBox2.innerHTML =
+        `Temperatura końcowa: t<sub>k</sub> = <span class="eq-val">${fmt(ic.tk, 3)} &deg;C</span><br>` +
+        `Końcowe masy: woda = <strong>${fmt(ic.finalWater, 2)} kg</strong>, lód = <strong>${fmt(ic.finalIce, 2)} kg</strong>`;
+
+      if (ic.scenario === "all_melted") {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Cały lód stopniał (Q<sub>odd,max</sub> &gt; Q<sub>topn,całk</sub>)!</strong> Nadwyżka energii (${fmt((ic.QoddMax - ic.QwarmIce - ic.QmeltAll) / 1000, 2)} kJ) ogrzewa całą wodę (${fmt(ic.finalWater, 2)} kg) i kalorymetr od 0&deg;C do t<sub>k</sub> = ${fmt(ic.tk, 2)}&deg;C.`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Cały lód stopniał → t_k = ${fmt(ic.tk, 2)} °C`;
+      } else if (ic.scenario === "partial_melt") {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>PUŁAPKA KALORYMETRYCZNA (t<sub>k</sub> = 0&deg;C)!</strong> Gdyby bez sprawdzania zapisać równanie z t<sub>k</sub>, wyszłaby ujemna temperatura! W rzeczywistości układ zatrzymuje się w <strong>0&deg;C</strong> z mieszaniną wody (${fmt(ic.finalWater, 2)} kg) i niestopionego lodu (${fmt(ic.finalIce, 2)} kg).`;
+        pill.className = "status-pill warn";
+        pill.textContent = `Częściowe stopienie: t_k = 0,0 °C (zostaje ${fmt(ic.finalIce, 2)} kg lodu!)`;
+      } else {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Zamarzanie wody:</strong> bardzo zimny lód odebrał całą energię wody aż do 0&deg;C i zaczął ją zamrażać! Końcowo: ${fmt(ic.finalIce, 2)} kg lodu w temperaturze ${fmt(ic.tk, 1)}&deg;C.`;
+        pill.className = "status-pill alert";
+        pill.textContent = `Zamarzanie: t_k = ${fmt(ic.tk, 1)} °C (${fmt(ic.finalIce, 2)} kg lodu)`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Temperatura t<sub>k</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(ic.tk, 3)} °C`;
+      document.getElementById("mLabel2").innerHTML = "Ciepło wymienione Q";
+      document.getElementById("mVal2").textContent = `${fmt(ic.Qtransfer / 1000, 2)} kJ`;
+      document.getElementById("mLabel3").innerHTML = "Masa wody końc.";
+      document.getElementById("mVal3").textContent = `${fmt(ic.finalWater, 2)} kg`;
+      document.getElementById("mLabel4").innerHTML = "Masa lodu końc.";
+      document.getElementById("mVal4").textContent = `${fmt(ic.finalIce, 2)} kg`;
+
+      document.getElementById("graphsTitle").textContent = "Wyrównywanie temperatur t(τ) → t_k, test progowy stopienia oraz końcowy podział faz";
+      document.getElementById("gTitle1").innerHTML = "t<sub>w</sub> i t<sub>l</sub> &rarr; t<sub>k</sub> [&deg;C]";
+      document.getElementById("gSub1").textContent = " — czerw. woda, nieb. lód";
+      document.getElementById("gVal1").textContent = `t_k = ${fmt(ic.tk, 2)} °C`;
+      document.getElementById("gTitle2").innerHTML = "Test bilansu cieplnego [kJ]";
+      document.getElementById("gSub2").textContent = " — Q_odd,max vs potrzeby lodu";
+      document.getElementById("gVal2").textContent = `${fmt(ic.QoddMax / 1000, 1)} kJ`;
+      document.getElementById("gTitle3").innerHTML = "Końcowy skład układu [kg]";
+      document.getElementById("gSub3").textContent = " — woda vs lód";
+      document.getElementById("gVal3").textContent = `${fmt(ic.finalIce, 2)} kg lodu`;
+      document.getElementById("graphStatus").textContent = `L = 334 kJ/kg | c_w = 4200, c_l = 2100 J/(kg·K)`;
+    } else {
+      const ml = calcMetalLab();
+      document.getElementById("lblMetMx").textContent = `${fmt(ml.mx, 2)} kg`;
+      document.getElementById("lblMetTx").textContent = `${ml.tx} °C`;
+      document.getElementById("lblMetMw").textContent = `${fmt(ml.mw, 2)} kg`;
+      document.getElementById("lblMetLoss").textContent = state.metLossPct === 0 ? "0% (kalorymetr idealny)" : `${state.metLossPct}% (straty do otoczenia)`;
+
+      eqLabel1.textContent = "1. Równanie bilansu cieplnego w kalorymetrze (Sekcja 5)";
+      eqBox1.innerHTML =
+        `m<sub>x</sub>c<sub>x</sub>(t<sub>x</sub> &minus; t<sub>k</sub>) = (m<sub>w</sub>c<sub>w</sub> + m<sub>k</sub>c<sub>k</sub>)(t<sub>k</sub> &minus; t<sub>w</sub>) + Q<sub>otocz</sub>`;
+
+      eqLabel2.textContent = "2. Wynik doświadczenia: temperatura t_k i wyznaczone c_x";
+      eqBox2.innerHTML = state.metDropped
+        ? `t<sub>k</sub> = <span class="eq-val">${fmt(ml.tk, 2)} &deg;C</span> &nbsp;&rArr;&nbsp; c<sub>x,zmierz</sub> = <span class="eq-val">${fmt(ml.cxMeasured, 0)} J/(kg&middot;K)</span>`
+        : "Kliknij zielony przycisk <strong>„Wrzuć próbkę!”</strong>, aby zmierzyć temperaturę końcową t<sub>k</sub>.";
+
+      if (state.metLossPct > 0) {
+        note.className = "callout alert";
+        note.innerHTML = `<strong>Wpływ strat ciepła do otoczenia (${state.metLossPct}%):</strong> część ciepła z metalu uciekła na zewnątrz, więc woda ogrzała się słabiej (niższe t<sub>k</sub>). Pominięcie Q<sub>otocz</sub> w obliczeniach <strong>zaniża</strong> wyznaczone c<sub>x</sub>!`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Ogromna pojemność cieplna wody:</strong> mimo że metal ma aż 100&deg;C, woda nagrzewa się tylko o kilka–kilkanaście stopni, ponieważ c<sub>w</sub> = 4200 J/(kg&middot;K) jest 4–30 razy większe niż dla metali!";
+      }
+
+      pill.className = state.metDropped ? "status-pill ok" : "status-pill warn";
+      pill.textContent = state.metDropped
+        ? `Równowaga: t_k = ${fmt(ml.tk, 2)} °C → c_x = ${fmt(ml.cxMeasured, 0)} J/(kg·K)`
+        : "Próbka nad kalorymetrem — kliknij „Wrzuć próbkę!”";
+
+      document.getElementById("mLabel1").innerHTML = "Temperatura t<sub>k</sub>";
+      document.getElementById("mVal1").textContent = state.metDropped ? `${fmt(ml.tk, 2)} °C` : "—";
+      document.getElementById("mLabel2").innerHTML = "Wyznaczone c<sub>x</sub>";
+      document.getElementById("mVal2").textContent = state.metDropped ? `${fmt(ml.cxMeasured, 0)} J/(kg·K)` : "—";
+      document.getElementById("mLabel3").innerHTML = "Ciepło oddane Q<sub>x</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(ml.Qmetal / 1000, 2)} kJ`;
+      document.getElementById("mLabel4").innerHTML = "Straty Q<sub>otocz</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(ml.Qloss / 1000, 2)} kJ`;
+
+      document.getElementById("graphsTitle").textContent = "Wyrównywanie temperatur, bilans ciepła Q oraz porównanie c_x z wodą";
+      document.getElementById("gTitle1").innerHTML = "t<sub>metalu</sub> i t<sub>wody</sub> [&deg;C]";
+      document.getElementById("gSub1").textContent = " — zbiegają do t_k";
+      document.getElementById("gVal1").textContent = state.metDropped ? `t_k = ${fmt(ml.tk, 1)} °C` : "";
+      document.getElementById("gTitle2").innerHTML = "Bilans cieplny Q [kJ]";
+      document.getElementById("gSub2").textContent = " — metal vs woda + kalorymetr + straty";
+      document.getElementById("gVal2").textContent = `${fmt(ml.Qmetal / 1000, 1)} kJ`;
+      document.getElementById("gTitle3").innerHTML = "Porównanie c<sub>x</sub> z wodą";
+      document.getElementById("gSub3").textContent = " — c_w = 4200 J/(kg·K)";
+      document.getElementById("gVal3").textContent = `${fmt(ml.cxMeasured, 0)}`;
+      document.getElementById("graphStatus").textContent = `Kalorymetr mosiężny m_k = 0,20 kg (c_k = 380)`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+    if (state.mode === "metal" && state.metSel === "mystery") {
+      const rev = document.createElement("button");
+      rev.type = "button";
+      rev.className = "preset";
+      rev.textContent = "Odkryj prawdziwe c_x";
+      rev.addEventListener("click", () => { state.metReveal = true; refreshAll(); });
+      presetsBar.appendChild(rev);
+    }
+  }
+
+  function syncControlsVisibility() {
+    const isHeat = state.mode === "heating";
+    const isIce = state.mode === "ice";
+    const isMet = state.mode === "metal";
+
+    document.getElementById("ctrlHeating").style.display = isHeat ? "block" : "none";
+    document.getElementById("ctrlIce").style.display = isIce ? "block" : "none";
+    document.getElementById("ctrlMetal").style.display = isMet ? "block" : "none";
+
+    btnAction.style.display = isMet ? "inline-block" : "none";
+    btnAction.textContent = state.metDropped ? "Wyjmij próbkę" : "Wrzuć próbkę!";
+
+    const hints = {
+      heating: "Obserwuj termometr i cząsteczki: podczas topnienia (0 °C) i wrzenia (100 °C) temperatura stoi w miejscu, a energia z grzałki rozrywa wiązania!",
+      ice: "Sprawdź oba zadania z notatki (Zad. 4 i M2) oraz przypadek pułapki, w którym woda ma za mało ciepła na stopienie całego lodu (t_k = 0 °C).",
+      metal: "Wybierz metal (lub Metal Zagadkę), kliknij „Wrzuć próbkę!” i sprawdź wpływ strat ciepła do otoczenia na wyznaczane c_x."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    slHeatM.value = state.heatM_g;
+    slHeatU.value = state.heatU_Jmin;
+    slHeatQ.value = Math.round(state.heatFrac * 1000);
+
+    slIceMw.value = state.iceMw;
+    slIceTw.value = state.iceTw;
+    slIceMl.value = state.iceMl;
+    slIceTl.value = state.iceTl;
+    slIceMk.value = state.iceMk;
+
+    selMetal.value = state.metSel;
+    slMetMx.value = state.metMx;
+    slMetTx.value = state.metTx;
+    slMetMw.value = state.metMw;
+    slMetLoss.value = state.metLossPct;
+
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  slHeatM.addEventListener("input", () => { state.heatM_g = parseFloat(slHeatM.value); refreshAll(); });
+  slHeatU.addEventListener("input", () => { state.heatU_Jmin = parseFloat(slHeatU.value); refreshAll(); });
+  slHeatQ.addEventListener("input", () => {
+    state.heatFrac = parseFloat(slHeatQ.value) / 1000;
+    state.running = false;
+    btnPlay.textContent = "Wznów";
+    refreshAll();
+  });
+
+  [slIceMw, slIceTw, slIceMl, slIceTl, slIceMk].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.iceMw = parseFloat(slIceMw.value);
+      state.iceTw = parseFloat(slIceTw.value);
+      state.iceMl = parseFloat(slIceMl.value);
+      state.iceTl = parseFloat(slIceTl.value);
+      state.iceMk = parseFloat(slIceMk.value);
+      state.iceProg = 0;
+      state.running = true;
+      btnPlay.textContent = "Pauza";
+      refreshAll();
+    });
+  });
+
+  selMetal.addEventListener("change", () => {
+    state.metSel = selMetal.value;
+    state.metReveal = false;
+    if (state.metSel === "mystery") state.metMysteryC = [230, 450, 680, 900][Math.floor(Math.random() * 4)];
+    state.metDropped = false;
+    state.metProg = 0;
+    renderPresets();
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  [slMetMx, slMetTx, slMetMw, slMetLoss].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.metMx = parseFloat(slMetMx.value);
+      state.metTx = parseFloat(slMetTx.value);
+      state.metMw = parseFloat(slMetMw.value);
+      state.metLossPct = parseFloat(slMetLoss.value);
+      if (state.metDropped) state.metProg = 0;
+      refreshAll();
+    });
+  });
+
+  btnAction.addEventListener("click", () => {
+    state.metDropped = !state.metDropped;
+    state.metProg = 0;
+    state.running = true;
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    if (state.mode === "heating") { state.heatFrac = 0; state.running = true; }
+    else if (state.mode === "ice") { state.iceProg = 0; state.running = true; }
+    else { state.metDropped = false; state.metProg = 0; state.running = true; }
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Aktualizacja mikroskopowego ruchu czasteczek w zaleznosci od fazy
+  function updateMolecules(dt, ht) {
+    state.visTime += dt;
+    const speedBase = 0.25 + Math.max(0, ht.tempK - 240) / 140;
+    state.molecules.forEach((m) => {
+      if (ht.phase === "ice") {
+        const amp = 0.014 * speedBase;
+        m.x = m.gx + Math.sin(state.visTime * 14 + m.ph) * amp;
+        m.y = m.gy + Math.cos(state.visTime * 13 + m.ph * 1.3) * amp;
+      } else if (ht.phase === "melting") {
+        // Plynne przejscie miedzy siecia krystaliczna a ruchem cieczy
+        const amp = 0.02 + ht.meltFrac * 0.05;
+        m.x = m.gx + Math.sin(state.visTime * 11 + m.ph) * amp;
+        m.y = m.gy + Math.cos(state.visTime * 10 + m.ph * 1.7) * amp;
+      } else {
+        const mult = ht.phase === "steam" ? 1.55 : (ht.phase === "boiling" ? 0.9 + ht.boilFrac * 0.6 : 0.48 * speedBase);
+        m.x += m.vx * dt * mult;
+        m.y += m.vy * dt * mult;
+        if (m.x < 0.06) { m.x = 0.06; m.vx = Math.abs(m.vx); }
+        if (m.x > 0.94) { m.x = 0.94; m.vx = -Math.abs(m.vx); }
+        if (m.y < 0.06) { m.y = 0.06; m.vy = Math.abs(m.vy); }
+        if (m.y > 0.94) { m.y = 0.94; m.vy = -Math.abs(m.vy); }
+      }
+    });
+  }
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      if (state.mode === "heating") {
+        const durSec = state.heatFullCycle ? 14.0 : 9.0;
+        if (state.heatFrac < 1.0) {
+          state.heatFrac = Math.min(1.0, state.heatFrac + dt / durSec);
+          slHeatQ.value = Math.round(state.heatFrac * 1000);
+        }
+        const ht = calcHeating();
+        updateMolecules(dt, ht);
+        updateUI();
+        renderScene();
+        renderGraphs();
+      } else if (state.mode === "ice") {
+        if (state.iceProg < 1.0) {
+          state.iceProg = Math.min(1.0, state.iceProg + dt * 0.30);
+          updateUI();
+          renderScene();
+          renderGraphs();
+        }
+      } else if (state.mode === "metal") {
+        if (state.metDropped && state.metProg < 1.0) {
+          state.metProg = Math.min(1.0, state.metProg + dt * 0.35);
+          updateUI();
+          renderScene();
+          renderGraphs();
+        }
+      }
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  initMolecules();
+  resizeCanvases();
+  modePresets.heating[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

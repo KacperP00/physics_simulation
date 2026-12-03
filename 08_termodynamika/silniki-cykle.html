@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Termodynamika — Cykle p(V), silnik Carnota, pompa ciepła i entropia</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.80rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Termodynamika: Cykle p(V), silnik Carnota, pompa ciepła i entropia</h1>
+        <p>Kierunek obiegu CW vs CCW na p(V) (Zad. M3), silnik rzeczywisty vs granica Carnota (Zad. 6 i M7) oraz pompa ciepła, chłodziarka i bilans entropii</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu cykli i silników cieplnych">
+      <button type="button" class="mode-btn active" data-mode="cycle">
+        <span class="mode-name">1. Cykl p(V): Silnik CW vs Pompa CCW (Zad. M3)</span>
+        <span class="mode-formula">&Delta;U<sub>cykl</sub> = 0 &nbsp;|&nbsp; W = pole pętli &nbsp;|&nbsp; &eta; = W / |Q<sub>pob</sub>|</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="carnot">
+        <span class="mode-name">2. Silnik rzeczywisty vs Carnot (Zad. 6 i M7)</span>
+        <span class="mode-formula">&eta;<sub>max</sub> = 1 &minus; T<sub>2</sub>/T<sub>1</sub> &nbsp;|&nbsp; Q<sub>straty</sub> = Q<sub>1,rz</sub> &minus; Q<sub>1,C</sub></span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="pump">
+        <span class="mode-name">3. Pompa ciepła, lodówka i entropia (&Delta;S &ge; 0)</span>
+        <span class="mode-formula">EPC<sub>max</sub> = T<sub>1</sub>/(T<sub>1</sub>&minus;T<sub>2</sub>) &nbsp;|&nbsp; COP<sub>chł</sub> = EPC &minus; 1</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena animacji -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Silnik cieplny (obieg CW, W > 0)</div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Przełączaj kierunek obiegu między CW (silnik, W &gt; 0) a CCW (pompa ciepła / chłodziarka, W &lt; 0) i obserwuj zmianę znaków Q na bokach prostokąta!
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Resetuj fazę cyklu</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Bilans cyklu i sprawność na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Ciepło pobrane, oddane i praca w jednym cyklu</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--red);">
+        <div class="eq-label" id="eqLabel2">2. Sprawność η lub współczynniki EPC / COP</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Praca w cyklu W</div>
+          <div class="metric-val" id="mVal1">+200 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Ciepło pobrane |Q<sub>pob</sub>|</div>
+          <div class="metric-val" id="mVal2">1300 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Ciepło oddane |Q<sub>odd</sub>|</div>
+          <div class="metric-val" id="mVal3">1100 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Sprawność &eta;</div>
+          <div class="metric-val" id="mVal4">15,4%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry układu</h2>
+
+      <!-- Kontrolki Trybu 1: Cykl prostokatny p(V) (Zad. M3) -->
+      <div id="ctrlCycle">
+        <div class="sub-switch">
+          <button type="button" class="sub-btn active" id="btnDirCW">Silnik (CW &#x21BB;, W &gt; 0)</button>
+          <button type="button" class="sub-btn" id="btnDirCCW">Pompa / Lodówka (CCW &#x21BA;)</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row"><label for="selCycGas">Rodzaj gazu roboczego (stopnie swobody i)</label></div>
+          <select id="selCycGas">
+            <option value="3" selected>Jednoatomowy (i=3: C_v = 1,5R, C_p = 2,5R — Zad. M3)</option>
+            <option value="5">Dwuatomowy (i=5: C_v = 2,5R, C_p = 3,5R)</option>
+            <option value="6">Wieloatomowy (i=6: C_v = 3,0R, C_p = 4,0R)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCycPmax">Górne ciśnienie p<sub>max</sub> (dolne p<sub>0</sub> = 1,0&middot;10<sup>5</sup> Pa)</label>
+            <strong id="lblCycPmax">2,0&middot;10<sup>5</sup> Pa (2,0 p<sub>0</sub>)</strong>
+          </div>
+          <input type="range" id="slCycPmax" min="1.2" max="4.0" step="0.2" value="2.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCycVmax">Górna objętość V<sub>max</sub> (dolna V<sub>0</sub> = 2,0 dm&sup3;)</label>
+            <strong id="lblCycVmax">4,0 dm&sup3; (2,0 V<sub>0</sub>)</strong>
+          </div>
+          <input type="range" id="slCycVmax" min="2.5" max="8.0" step="0.5" value="4.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Silnik rzeczywisty vs Carnot (Zad. 6 i M7) -->
+      <div id="ctrlCarnot" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarT1">Temperatura grzejnicy T<sub>1</sub></label>
+            <strong id="lblCarT1">600 K (327 &deg;C)</strong>
+          </div>
+          <input type="range" id="slCarT1" min="360" max="1200" step="10" value="600">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarT2">Temperatura chłodnicy T<sub>2</sub> (&lt; T<sub>1</sub>)</label>
+            <strong id="lblCarT2">300 K (27 &deg;C)</strong>
+          </div>
+          <input type="range" id="slCarT2" min="150" max="550" step="10" value="300">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarQ1">Ciepło pobrane przez silnik rzeczywisty |Q<sub>1,rz</sub>|</label>
+            <strong id="lblCarQ1">8,0 kJ</strong>
+          </div>
+          <input type="range" id="slCarQ1" min="4" max="60" step="1" value="8">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCarW">Praca użyteczna w jednym cyklu W</label>
+            <strong id="lblCarW">2,0 kJ (&eta; = 25,0%)</strong>
+          </div>
+          <input type="range" id="slCarW" min="0.5" max="40" step="0.5" value="2.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Pompa ciepla, chlodniarka i entropia -->
+      <div id="ctrlPump" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slPmpT1">Temperatura w ogrzewanym domu t<sub>1</sub></label>
+            <strong id="lblPmpT1">22 &deg;C (295 K)</strong>
+          </div>
+          <input type="range" id="slPmpT1" min="15" max="55" step="1" value="22">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slPmpT2">Temperatura na zewnątrz / w lodówce t<sub>2</sub></label>
+            <strong id="lblPmpT2">2 &deg;C (275 K)</strong>
+          </div>
+          <input type="range" id="slPmpT2" min="-25" max="14" step="1" value="2">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slPmpW">Dostarczona praca prądu |W<sub>zew</sub>|</label>
+            <strong id="lblPmpW">1,0 kJ</strong>
+          </div>
+          <input type="range" id="slPmpW" min="0.5" max="5.0" step="0.5" value="1.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slPmpQual">Jakość urządzenia (% granicy Carnota)</label>
+            <strong id="lblPmpQual">40% EPC<sub>max</sub> (rzeczywista pompa)</strong>
+          </div>
+          <input type="range" id="slPmpQual" min="20" max="100" step="2" value="40">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Ciepło na 4 etapach cyklu, sprawność w funkcji p_max/p_0 oraz bilans cyklu</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">ΔU_cykl = 0</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">Ciepło 4 etapów cyklu [J]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; czerw. pobrane, nieb. oddane</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--red);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">&eta;(p<sub>max</sub>/p<sub>0</sub>) [%]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; zależność sprawności od geometrii</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Bilans cyklu [J]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; |Q<sub>pob</sub>| = |Q<sub>odd</sub>| + W</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnDirCW = document.getElementById("btnDirCW");
+  const btnDirCCW = document.getElementById("btnDirCCW");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const selCycGas = document.getElementById("selCycGas");
+  const slCycPmax = document.getElementById("slCycPmax");
+  const slCycVmax = document.getElementById("slCycVmax");
+
+  const slCarT1 = document.getElementById("slCarT1");
+  const slCarT2 = document.getElementById("slCarT2");
+  const slCarQ1 = document.getElementById("slCarQ1");
+  const slCarW = document.getElementById("slCarW");
+
+  const slPmpT1 = document.getElementById("slPmpT1");
+  const slPmpT2 = document.getElementById("slPmpT2");
+  const slPmpW = document.getElementById("slPmpW");
+  const slPmpQual = document.getElementById("slPmpQual");
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "cycle", // "cycle" | "carnot" | "pump"
+    running: true,
+    timeScale: 1.0,
+    phase: 0.0,    // Faza animacji obiegu [0..4] (4 etapy)
+    flowOffset: 0.0,
+
+    // Tryb 1: Cykl prostokatny p(V) (Zad. M3: p0=1e5 Pa, V0=2 dm^3)
+    cycCW: true,
+    cycI: 3,
+    cycPmin: 1.0,  // [10^5 Pa]
+    cycPmax: 2.0,  // [10^5 Pa]
+    cycVmin: 2.0,  // [10^-3 m^3 = dm^3]
+    cycVmax: 4.0,  // [dm^3]
+
+    // Tryb 2: Silnik rzeczywisty vs Carnot (Zad. 6 i M7)
+    carT1: 600,
+    carT2: 300,
+    carQ1_kJ: 8.0,
+    carW_kJ: 2.0,
+
+    // Tryb 3: Pompa ciepla / chlodniarka i entropia
+    pmpT1_C: 22,
+    pmpT2_C: 2,
+    pmpW_kJ: 1.0,
+    pmpQualPct: 40
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 0) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  // Presety dydaktyczne dopasowane do zadan z notatki (M3, 6, M7 i pompa ciepla)
+  const modePresets = {
+    cycle: [
+      { label: "Zad. M3: Silnik CW (i=3, 2p₀, 2V₀ → η = 15,4%)", apply: () => { state.cycCW = true; state.cycI = 3; state.cycPmax = 2.0; state.cycVmax = 4.0; state.phase = 0; } },
+      { label: "Odwróć kierunek na CCW (Pompa: EPC = 6,5, COP = 5,5)", apply: () => { state.cycCW = false; state.cycI = 3; state.cycPmax = 2.0; state.cycVmax = 4.0; state.phase = 0; } },
+      { label: "Większy stosunek ciśnień (4p₀, 3V₀ → wyższe η)", apply: () => { state.cycCW = true; state.cycI = 3; state.cycPmax = 4.0; state.cycVmax = 6.0; state.phase = 0; } },
+      { label: "Gaz dwuatomowy (i=5 → niższe η = 10,5%!)", apply: () => { state.cycCW = true; state.cycI = 5; state.cycPmax = 2.0; state.cycVmax = 4.0; state.phase = 0; } }
+    ],
+    carnot: [
+      { label: "Zad. 6 (600 K / 300 K, Q₁=8 kJ, W=2 kJ → 25% vs 50%)", apply: () => { state.carT1 = 600; state.carT2 = 300; state.carQ1_kJ = 8.0; state.carW_kJ = 2.0; } },
+      { label: "Zad. M7 (800 K / 300 K, Q₁=50 kJ, W=15 kJ → straty 26 kJ!)", apply: () => { state.carT1 = 800; state.carT2 = 300; state.carQ1_kJ = 50.0; state.carW_kJ = 15.0; } },
+      { label: "Idealny silnik Carnota (Q_straty = 0)", apply: () => { state.carT1 = 800; state.carT2 = 300; state.carQ1_kJ = 24.0; state.carW_kJ = 15.0; } },
+      { label: "Pułapka II zasady: Perpetuum mobile (η > η_max!)", apply: () => { state.carT1 = 600; state.carT2 = 300; state.carQ1_kJ = 10.0; state.carW_kJ = 7.0; } }
+    ],
+    pump: [
+      { label: "Pompa ciepła wiosną (2°C → 22°C, 40% Carnota)", apply: () => { state.pmpT1_C = 22; state.pmpT2_C = 2; state.pmpW_kJ = 1.0; state.pmpQualPct = 40; } },
+      { label: "Siarczysty mróz (−20°C → 22°C — spadek EPC!)", apply: () => { state.pmpT1_C = 22; state.pmpT2_C = -20; state.pmpW_kJ = 1.0; state.pmpQualPct = 40; } },
+      { label: "Idealna pompa Carnota (ΔS_całk = 0!)", apply: () => { state.pmpT1_C = 22; state.pmpT2_C = 2; state.pmpW_kJ = 1.0; state.pmpQualPct = 100; } },
+      { label: "Lodówka domowa (+4°C wewnątrz → +24°C kuchnia)", apply: () => { state.pmpT1_C = 24; state.pmpT2_C = 4; state.pmpW_kJ = 1.0; state.pmpQualPct = 36; } }
+    ]
+  };
+
+  // --- Obliczenia fizyczne ---
+
+  // Tryb 1: Cykl prostokatny (10^5 Pa * 10^-3 m^3 = 100 J)
+  function calcCycle(pMax = state.cycPmax, vMax = state.cycVmax) {
+    const p1 = state.cycPmin * 1e5, p2 = pMax * 1e5;
+    const V1 = state.cycVmin * 1e-3, V2 = vMax * 1e-3;
+    const cvR = state.cycI / 2.0;
+    const cpR = cvR + 1.0;
+    const Wmag = (p2 - p1) * (V2 - V1); // Pole prostokata [J]
+
+    let legs;
+    if (state.cycCW) {
+      // A(V1,p1) -> B(V1,p2) -> C(V2,p2) -> D(V2,p1) -> A
+      legs = [
+        { name: "A→B (izoch.)", Q: cvR * V1 * (p2 - p1), W: 0, x0: state.cycVmin, y0: state.cycPmin, x1: state.cycVmin, y1: pMax },
+        { name: "B→C (izob.)",  Q: cpR * p2 * (V2 - V1), W: p2 * (V2 - V1), x0: state.cycVmin, y0: pMax, x1: vMax, y1: pMax },
+        { name: "C→D (izoch.)", Q: cvR * V2 * (p1 - p2), W: 0, x0: vMax, y0: pMax, x1: vMax, y1: state.cycPmin },
+        { name: "D→A (izob.)",  Q: cpR * p1 * (V1 - V2), W: p1 * (V1 - V2), x0: vMax, y0: state.cycPmin, x1: state.cycVmin, y1: state.cycPmin }
+      ];
+    } else {
+      // A(V1,p1) -> B(V2,p1) -> C(V2,p2) -> D(V1,p2) -> A (CCW jak na wykresie pompy w notatce)
+      legs = [
+        { name: "A→B (izob.)",  Q: cpR * p1 * (V2 - V1), W: p1 * (V2 - V1), x0: state.cycVmin, y0: state.cycPmin, x1: vMax, y1: state.cycPmin },
+        { name: "B→C (izoch.)", Q: cvR * V2 * (p2 - p1), W: 0, x0: vMax, y0: state.cycPmin, x1: vMax, y1: pMax },
+        { name: "C→D (izob.)",  Q: cpR * p2 * (V1 - V2), W: p2 * (V1 - V2), x0: vMax, y0: pMax, x1: state.cycVmin, y1: pMax },
+        { name: "D→A (izoch.)", Q: cvR * V1 * (p1 - p2), W: 0, x0: state.cycVmin, y0: pMax, x1: state.cycVmin, y1: state.cycPmin }
+      ];
+    }
+
+    const Qpob = legs.filter((l) => l.Q > 0).reduce((s, l) => s + l.Q, 0);
+    const Qodd = legs.filter((l) => l.Q < 0).reduce((s, l) => s - l.Q, 0);
+    const W = state.cycCW ? Wmag : -Wmag;
+    const eta = state.cycCW ? (Wmag / Qpob) * 100 : 0;
+    const epc = !state.cycCW ? Qodd / Wmag : 0;
+    const cop = !state.cycCW ? Qpob / Wmag : 0;
+
+    // Punkt biezacy z fazy [0..4]
+    const idx = Math.floor(state.phase) % 4;
+    const u = state.phase - Math.floor(state.phase);
+    const lg = legs[idx];
+    const curV = lg.x0 + (lg.x1 - lg.x0) * u;
+    const curP = lg.y0 + (lg.y1 - lg.y0) * u;
+    const curTrel = (curP * curV) / (state.cycPmin * state.cycVmin); // T / T_A
+
+    return { legs, Qpob, Qodd, W, Wmag, eta, epc, cop, curV, curP, curTrel, curLegIdx: idx };
+  }
+
+  // Tryb 2: Silnik rzeczywisty vs Carnot (Zad. 6 i M7)
+  function calcCarnot() {
+    const T1 = state.carT1;
+    const T2 = Math.min(state.carT2, T1 - 20);
+    const Q1 = state.carQ1_kJ;
+    const W = Math.min(state.carW_kJ, Q1 - 0.1);
+    const Q2 = Q1 - W;
+
+    const etaReal = W / Q1;
+    const etaMax = 1 - T2 / T1;
+    const impossible = etaReal > etaMax + 1e-4;
+    const ratio = etaReal / etaMax;
+
+    // Idealny silnik Carnota wykonujacy te sama prace W
+    const Q1C = W / etaMax;
+    const Q2C = Q1C - W;
+    const Qstraty = Q1 - Q1C; // Dodatnie dla rzeczywistego (Zad. M7: 50 - 24 = 26 kJ)
+    // Zmiana entropii wszechswiata w jednym cyklu [J/K]
+    const dS = (Q2 * 1000) / T2 - (Q1 * 1000) / T1;
+
+    return { T1, T2, Q1, W, Q2, etaReal, etaMax, impossible, ratio, Q1C, Q2C, Qstraty, dS };
+  }
+
+  // Tryb 3: Pompa ciepla, chlodniarka i entropia
+  function calcPump() {
+    const T1 = state.pmpT1_C + 273.0;
+    const T2 = Math.min(state.pmpT2_C + 273.0, T1 - 3);
+    const W = state.pmpW_kJ;
+
+    const epcMax = T1 / (T1 - T2);
+    const copMax = T2 / (T1 - T2); // = epcMax - 1
+    // Rzeczywiste EPC (co najmniej 1,0 jak grzejnik oporowy)
+    const epcReal = Math.max(1.0, epcMax * (state.pmpQualPct / 100.0));
+    const copReal = epcReal - 1.0;
+
+    const Qodd = epcReal * W;  // Cieplo oddane do domu
+    const Qpob = copReal * W;  // Cieplo pobrane z zimnego otoczenia
+
+    // Entropia wszechswiata [J/K] (zawsze >= 0!)
+    const dS1 = (Qodd * 1000) / T1;
+    const dS2 = -(Qpob * 1000) / T2;
+    const dStot = dS1 + dS2;
+
+    return { T1, T2, W, epcMax, copMax, epcReal, copReal, Qodd, Qpob, dS1, dS2, dStot };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Rysowanie wstegi przeplywu energii (Sankey) z animowanymi paczkami energii
+  function drawRibbon(x1, y1, x2, y2, thickness, color, label, side = -1) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 6 || thickness < 1) return;
+    const ang = Math.atan2(dy, dx);
+    const w = Math.max(4, Math.min(34, thickness));
+
+    ctx.save();
+    ctx.translate(x1, y1);
+    ctx.rotate(ang);
+
+    const hl = Math.min(16, Math.max(9, w * 0.75));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -w * 0.5);
+    ctx.lineTo(len - hl, -w * 0.5);
+    ctx.lineTo(len - hl, -w * 0.5 - 5);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(len - hl, w * 0.5 + 5);
+    ctx.lineTo(len - hl, w * 0.5);
+    ctx.lineTo(0, w * 0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animowane paski przeplywu wewnatrz wstegi
+    ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+    for (let i = 0; i < 3; i++) {
+      const u = ((i / 3) + state.flowOffset) % 1;
+      const px = u * Math.max(4, len - hl - 6);
+      ctx.fillRect(px, -w * 0.32, 6, w * 0.64);
+    }
+    ctx.restore();
+
+    if (label) {
+      ctx.save();
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const nx = -Math.sin(ang) * side, ny = Math.cos(ang) * side;
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * (w * 0.5 + 16), (y1 + y2) * 0.5 + ny * (w * 0.5 + 16));
+      ctx.restore();
+    }
+  }
+
+  // Render Trybu 1: Mini-tlok po lewej + duzy wykres cyklu prostokatnego p(V) po prawej (Zad. M3)
+  function renderCycleScene(w, h) {
+    const cyc = calcCycle();
+
+    // 1. Mini-cylinder z tlokiem po lewej stronie sceny
+    const cylCx = w * 0.17;
+    const cylW = Math.min(110, w * 0.19);
+    const botY = h - 42;
+    const maxH = h - 108;
+    const volFrac = cyc.curV / 8.5;
+    const gasH = Math.max(24, volFrac * (maxH - 18));
+    const pistY = botY - gasH;
+
+    ctx.save();
+    const uT = Math.min(1, (cyc.curTrel - 1) / 7);
+    const gasCol = `rgba(${Math.round(56 + uT * 190)}, ${Math.round(140 - uT * 60)}, ${Math.round(230 - uT * 180)}, 0.32)`;
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(cylCx - cylW * 0.5, botY - maxH, cylW, maxH);
+    ctx.fillStyle = gasCol;
+    ctx.fillRect(cylCx - cylW * 0.5 + 2, pistY + 10, cylW - 4, Math.max(4, gasH - 12));
+
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cylCx - cylW * 0.5, botY - maxH);
+    ctx.lineTo(cylCx - cylW * 0.5, botY);
+    ctx.lineTo(cylCx + cylW * 0.5, botY);
+    ctx.lineTo(cylCx + cylW * 0.5, botY - maxH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.8;
+    ctx.fillRect(cylCx - cylW * 0.5 + 2, pistY, cylW - 4, 10);
+    ctx.strokeRect(cylCx - cylW * 0.5 + 2, pistY, cylW - 4, 10);
+    ctx.fillStyle = "#64748b"; ctx.fillRect(cylCx - 4, pistY - 22, 8, 22);
+
+    const curLeg = cyc.legs[cyc.curLegIdx];
+    ctx.fillStyle = curLeg.Q >= 0 ? "#dc2626" : "#1d4ed8";
+    ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(curLeg.Q >= 0 ? "Pobór Q > 0" : "Oddawanie Q < 0", cylCx, botY + 18);
+    ctx.fillStyle = "#475569"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`T = ${fmt(cyc.curTrel, 1)}·T_A`, cylCx, botY - maxH - 12);
+
+    // 2. Duzy wykres cyklu prostokatnego p(V) po prawej
+    const gL = w * 0.37, gR = w - 26, gT = 44, gB = h - 40;
+    const vMaxAxis = 9.0, pMaxAxis = 4.6;
+    const toX = (v) => gL + (v / vMaxAxis) * (gR - gL);
+    const toY = (p) => gB - (p / pMaxAxis) * (gB - gT);
+
+    // Siatka pomocnicza
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+    for (let v = 1; v <= 8; v++) {
+      ctx.beginPath(); ctx.moveTo(toX(v), gT); ctx.lineTo(toX(v), gB); ctx.stroke();
+    }
+    for (let p = 1; p <= 4; p++) {
+      ctx.beginPath(); ctx.moveTo(gL, toY(p)); ctx.lineTo(gR, toY(p)); ctx.stroke();
+    }
+
+    // Osie
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gL, gT - 6); ctx.lineTo(gL, gB); ctx.lineTo(gR + 6, gB); ctx.stroke();
+    ctx.fillStyle = "#334155"; ctx.font = "bold 10.5px sans-serif";
+    ctx.textAlign = "right"; ctx.fillText("p [10⁵ Pa]", gL - 6, gT);
+    ctx.textAlign = "center"; ctx.fillText("V [10⁻³ m³ = dm³]", (gL + gR) * 0.5, gB + 26);
+
+    ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+    for (let v = 2; v <= 8; v += 2) {
+      ctx.textAlign = "center"; ctx.fillText(`${v}`, toX(v), gB + 13);
+    }
+    for (let p = 1; p <= 4; p++) {
+      ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(`${p}`, gL - 7, toY(p));
+    }
+
+    // Wypelnione pole pracy W (prostokat)
+    const rx = toX(state.cycVmin), ry = toY(state.cycPmax);
+    const rw = toX(state.cycVmax) - rx, rh = toY(state.cycPmin) - ry;
+    ctx.fillStyle = state.cycCW ? "rgba(15, 118, 110, 0.16)" : "rgba(220, 38, 38, 0.14)";
+    ctx.fillRect(rx, ry, rw, rh);
+
+    ctx.fillStyle = state.cycCW ? "#0f766e" : "#b91c1c";
+    ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(state.cycCW ? `W = +${fmt(cyc.Wmag, 0)} J` : `W = −${fmt(cyc.Wmag, 0)} J`, rx + rw * 0.5, ry + rh * 0.5);
+
+    // 4 boki petli ze strzalkami kierunku i kolorami Q > 0 (czerwony) vs Q < 0 (niebieski)
+    cyc.legs.forEach((lg, idx) => {
+      const x0 = toX(lg.x0), y0 = toY(lg.y0), x1 = toX(lg.x1), y1 = toY(lg.y1);
+      const col = lg.Q > 0 ? "#dc2626" : "#1d4ed8";
+      ctx.strokeStyle = col;
+      ctx.lineWidth = idx === cyc.curLegIdx ? 4.2 : 2.6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+
+      // Grot strzalki na srodku boku
+      const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
+      ctx.lineTo(mx - Math.cos(ang - 0.6) * 8, my - Math.sin(ang - 0.6) * 8);
+      ctx.lineTo(mx - Math.cos(ang + 0.6) * 8, my - Math.sin(ang + 0.6) * 8);
+      ctx.closePath(); ctx.fill();
+
+      // Etykieta wartosci Q przy kazdym boku
+      ctx.font = "bold 10px sans-serif";
+      const isHoriz = Math.abs(y1 - y0) < 1;
+      const ox = isHoriz ? 0 : (x0 < rx + rw * 0.5 ? -34 : 34);
+      const oy = isHoriz ? (y0 < ry + rh * 0.5 ? -13 : 14) : 0;
+      ctx.textAlign = "center";
+      ctx.fillText(`${fmtSigned(lg.Q, 0)} J`, mx + ox, my + oy);
+    });
+
+    // Oznaczenia wierzcholkow A, B, C, D
+    const verts = state.cycCW
+      ? [[state.cycVmin, state.cycPmin, "A", -12, 12], [state.cycVmin, state.cycPmax, "B", -12, -10], [state.cycVmax, state.cycPmax, "C", 12, -10], [state.cycVmax, state.cycPmin, "D", 12, 12]]
+      : [[state.cycVmin, state.cycPmin, "A", -12, 12], [state.cycVmax, state.cycPmin, "B", 12, 12], [state.cycVmax, state.cycPmax, "C", 12, -10], [state.cycVmin, state.cycPmax, "D", -12, -10]];
+    verts.forEach(([vx, vy, lbl, dx, dy]) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(toX(vx), toY(vy), 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(lbl, toX(vx) + dx, toY(vy) + dy);
+    });
+
+    // Animowana kropka aktualnego stanu gazu
+    ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(toX(cyc.curV), toY(cyc.curP), 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Dwa diagramy Sankeya obok siebie — Silnik rzeczywisty vs Carnot (Zad. 6 i M7)
+  function renderCarnotScene(w, h) {
+    const c = calcCarnot();
+    const maxQ = Math.max(c.Q1, c.Q1C, 5);
+    const scaleW = 28 / maxQ;
+
+    const drawEngineDiagram = (cx, title, q1, q2, work, etaVal, accentCol, bad = false) => {
+      const topY = 58, botY = h - 46, midY = (topY + botY) * 0.5;
+      const boxW = Math.min(180, w * 0.34), boxH = 32;
+
+      ctx.save();
+      ctx.fillStyle = bad ? "#991b1b" : "#1e293b";
+      ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(title, cx, 40);
+
+      // Grzejnica T1
+      ctx.fillStyle = "#fee2e2"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - boxW * 0.5, topY, boxW, boxH, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#991b1b"; ctx.font = "bold 11px sans-serif"; ctx.textBaseline = "middle";
+      ctx.fillText(`Grzejnica: T₁ = ${c.T1} K`, cx, topY + boxH * 0.5);
+
+      // Chlodnica T2
+      ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8";
+      ctx.beginPath(); ctx.roundRect(cx - boxW * 0.5, botY - boxH, boxW, boxH, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1e3a8a";
+      ctx.fillText(`Chłodnica: T₂ = ${c.T2} K`, cx, botY - boxH * 0.5);
+
+      // Korpus silnika (okrag/box w srodku)
+      const engR = 30;
+      ctx.fillStyle = bad ? "#fee2e2" : "#fff7ed";
+      ctx.strokeStyle = accentCol; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(cx, midY, engR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(`η = ${fmt(etaVal * 100, 1)}%`, cx, midY);
+
+      // Wstegi przeplywu: Q1 w dol, Q2 w dol, W w prawo
+      drawRibbon(cx, topY + boxH + 2, cx, midY - engR - 2, q1 * scaleW, "#dc2626", `|Q₁|=${fmt(q1, 1)} kJ`, -1);
+      drawRibbon(cx, midY + engR + 2, cx, botY - boxH - 2, q2 * scaleW, "#1d4ed8", `|Q₂|=${fmt(q2, 1)} kJ`, -1);
+      drawRibbon(cx + engR + 2, midY, cx + engR + Math.min(72, w * 0.13), midY, work * scaleW, "#0f766e", `W=${fmt(work, 1)} kJ`, -1);
+      ctx.restore();
+    };
+
+    // Linia podzialu
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(w * 0.5, 34); ctx.lineTo(w * 0.5, h - 18); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    drawEngineDiagram(w * 0.24, "SILNIK RZECZYWISTY", c.Q1, c.Q2, c.W, c.etaReal, c.impossible ? "#dc2626" : "#d97706", c.impossible);
+    drawEngineDiagram(w * 0.74, "IDEALNY CARNOT (ta sama praca W)", c.Q1C, c.Q2C, c.W, c.etaMax, "#0f766e", false);
+  }
+
+  // Render Trybu 3: Diagram Sankeya pompy ciepla / lodowki + porownanie z grzejnikiem oporowym
+  function renderPumpScene(w, h) {
+    const p = calcPump();
+    const cx = w * 0.36;
+    const topY = 56, botY = h - 42, midY = (topY + botY) * 0.5;
+    const boxW = Math.min(220, w * 0.42), boxH = 34;
+    const scaleW = 30 / Math.max(2, p.Qodd);
+
+    ctx.save();
+    // Cieply obszar (dom T1)
+    ctx.fillStyle = "#fee2e2"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(cx - boxW * 0.5, topY, boxW, boxH, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#991b1b"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`Ogrzewany dom: t₁ = ${state.pmpT1_C}°C (${p.T1} K)`, cx, topY + boxH * 0.5);
+
+    // Zimne otoczenie (dwor / wnetrze lodowki T2)
+    ctx.fillStyle = "#dbeafe"; ctx.strokeStyle = "#1d4ed8";
+    ctx.beginPath(); ctx.roundRect(cx - boxW * 0.5, botY - boxH, boxW, boxH, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillText(`Zimne otoczenie: t₂ = ${state.pmpT2_C}°C (${p.T2} K)`, cx, botY - boxH * 0.5);
+
+    // Jednostka pompy ciepla
+    const r = 34;
+    ctx.fillStyle = "#ecfeff"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(cx, midY, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText("Pompa", cx, midY - 7);
+    ctx.fillStyle = "#0f766e";
+    ctx.fillText(`EPC=${fmt(p.epcReal, 2)}`, cx, midY + 9);
+
+    // Wstegi przeplywu: z dolu Q_pob W GORE, z prawej W_zew DO POMPY, z pompy Q_odd W GORE!
+    drawRibbon(cx, botY - boxH - 2, cx, midY + r + 2, p.Qpob * scaleW, "#1d4ed8", `|Q_pob| = ${fmt(p.Qpob, 2)} kJ`, -1);
+    drawRibbon(cx, midY - r - 2, cx, topY + boxH + 2, p.Qodd * scaleW, "#dc2626", `|Q_odd| = ${fmt(p.Qodd, 2)} kJ`, -1);
+    drawRibbon(cx + r + 88, midY, cx + r + 2, midY, p.W * scaleW, "#d97706", `|W_zew| = ${fmt(p.W, 1)} kJ`, -1);
+
+    // Prawy panel: porownanie z grzejnikiem elektrycznym + kontrola entropii
+    const px = w * 0.65, py = 54, pw = w * 0.31, ph = h - 86;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.fill(); ctx.stroke();
+
+    const pcx = px + pw * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("BILANS ENERGII I ENTROPII", pcx, py + 22);
+
+    ctx.fillStyle = "#334155"; ctx.font = "11px sans-serif";
+    ctx.fillText(`Z ${fmt(p.W, 1)} kJ prądu uzyskasz:`, pcx, py + 48);
+    ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`Pompa: ${fmt(p.Qodd, 2)} kJ ciepła`, pcx, py + 68);
+    ctx.fillStyle = "#64748b"; ctx.font = "11px sans-serif";
+    ctx.fillText(`Grzejnik oporowy: tylko ${fmt(p.W, 2)} kJ`, pcx, py + 88);
+
+    ctx.strokeStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(px + 12, py + 108); ctx.lineTo(px + pw - 12, py + 108); ctx.stroke();
+
+    ctx.fillStyle = "#7e22ce"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText("II ZASADA (ENTROPIA):", pcx, py + 128);
+    ctx.fillStyle = "#1e293b"; ctx.font = "10.5px sans-serif";
+    ctx.fillText(`ΔS₁ = +${fmt(p.dS1, 1)} J/K`, pcx, py + 148);
+    ctx.fillText(`ΔS₂ = ${fmt(p.dS2, 1)} J/K`, pcx, py + 165);
+    ctx.fillStyle = p.dStot < 0.05 ? "#0f766e" : "#15803d";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(`ΔS_całk = +${fmt(Math.max(0, p.dStot), 2)} J/K ≥ 0`, pcx, py + 188);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "cycle") renderCycleScene(w, h);
+    else if (state.mode === "carnot") renderCarnotScene(w, h);
+    else renderPumpScene(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 0, series = [], curX = null, fillPoly = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    if (fillPoly && fillPoly.pts.length >= 3) {
+      gCtx.save();
+      gCtx.fillStyle = fillPoly.color || "rgba(15, 118, 110, 0.16)";
+      gCtx.beginPath();
+      fillPoly.pts.forEach((pt, idx) => {
+        if (idx === 0) gCtx.moveTo(toX(pt.x), toY(pt.y)); else gCtx.lineTo(toX(pt.x), toY(pt.y));
+      });
+      gCtx.closePath(); gCtx.fill();
+      gCtx.restore();
+    }
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMid, yDigits), padL - 4, toY(yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (s.pts && s.pts.length >= 2) {
+        gCtx.save();
+        gCtx.strokeStyle = s.color;
+        gCtx.lineWidth = s.lw || 2.2;
+        if (s.dashed) gCtx.setLineDash([5, 3]);
+        gCtx.beginPath();
+        s.pts.forEach((pt, idx) => {
+          const px = toX(pt.x), py = toY(pt.y);
+          if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+        });
+        gCtx.stroke();
+        gCtx.restore();
+      }
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.2, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy ze znakiem (+/-)
+  function drawSignedBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 72, padR = 56, padT = 12, padB = 12;
+    const barW = w - padL - padR;
+    const hasNeg = items.some((it) => it.val < -1e-6);
+    const maxAbs = Math.max(0.1, ...items.map((it) => Math.abs(it.val)));
+    const zeroX = hasNeg ? padL + barW * 0.5 : padL;
+    const halfW = hasNeg ? barW * 0.5 : barW;
+
+    gCtx.strokeStyle = "#94a3b8"; gCtx.lineWidth = 1.2;
+    gCtx.beginPath(); gCtx.moveTo(zeroX, padT - 4); gCtx.lineTo(zeroX, h - padB + 4); gCtx.stroke();
+
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+
+      const len = (Math.abs(it.val) / maxAbs) * halfW;
+      gCtx.fillStyle = it.color;
+      if (it.val >= 0) gCtx.fillRect(zeroX, y, len, bh);
+      else gCtx.fillRect(zeroX - len, y, len, bh);
+
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "cycle") {
+      const cyc = calcCycle();
+      // Wykres 1: Cieplo 4 etapow
+      drawSignedBars(graph1, gctx1, cyc.legs.map((l) => ({
+        label: l.name.slice(0, 9),
+        val: l.Q,
+        txt: `${fmtSigned(l.Q, 0)} J`,
+        color: l.Q >= 0 ? "#dc2626" : "#1d4ed8"
+      })));
+
+      // Wykres 2: Sprawnosc eta(p_max) lub EPC(p_max)
+      const ptsCurve = [];
+      let yMax2 = 30;
+      for (let pm = 1.2; pm <= 4.01; pm += 0.1) {
+        const c = calcCycle(pm, state.cycVmax);
+        const val = state.cycCW ? c.eta : c.epc;
+        if (val > yMax2) yMax2 = val;
+        ptsCurve.push({ x: pm, y: val });
+      }
+      drawChart(graph2, gctx2, {
+        xMin: 1.2, xMax: 4.0, yMin: 0, yMax: yMax2 * 1.15, yDigits: state.cycCW ? 0 : 1, curX: state.cycPmax,
+        xLabels: [{ x: 1.2, text: "1,2 p₀", align: "left" }, { x: 2.6, text: "2,6 p₀", align: "center" }, { x: 4.0, text: "4,0 p₀", align: "right" }],
+        series: [{ color: "#0f766e", pts: ptsCurve, dot: { x: state.cycPmax, y: state.cycCW ? cyc.eta : cyc.epc } }]
+      });
+
+      // Wykres 3: Bilans Q_pob, Q_odd i W
+      drawSignedBars(graph3, gctx3, [
+        { label: "|Q_pob|", val: cyc.Qpob, txt: `${fmt(cyc.Qpob, 0)} J`, color: "#dc2626" },
+        { label: "|Q_odd|", val: cyc.Qodd, txt: `${fmt(cyc.Qodd, 0)} J`, color: "#1d4ed8" },
+        { label: "Praca W", val: cyc.W, txt: `${fmtSigned(cyc.W, 0)} J`, color: "#0f766e" }
+      ]);
+    } else if (state.mode === "carnot") {
+      const c = calcCarnot();
+      // Wykres 1: Krzywa sprawnosci Carnota eta_max(T1) dla ustalonego T2 + kropka silnika rzeczywistego
+      const ptsEta = [];
+      for (let T1 = Math.max(c.T2 + 20, 320); T1 <= 1200; T1 += 20) {
+        ptsEta.push({ x: T1, y: (1 - c.T2 / T1) * 100 });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: 300, xMax: 1200, yMin: 0, yMax: 100, yDigits: 0, curX: c.T1,
+        xLabels: [{ x: 300, text: "300 K", align: "left" }, { x: 750, text: "750 K", align: "center" }, { x: 1200, text: "1200 K", align: "right" }],
+        series: [
+          { color: "#0f766e", pts: ptsEta, dot: { x: c.T1, y: c.etaMax * 100 } },
+          { color: c.impossible ? "#dc2626" : "#d97706", dot: { x: c.T1, y: Math.min(100, c.etaReal * 100) } }
+        ]
+      });
+
+      // Wykres 2: Pogladowy obieg Carnota na p(V) (2 izotermy T1, T2 i 2 adiabaty kappa=5/3)
+      const kappa = 5 / 3;
+      const V1 = 1.0, V2 = 1.9;
+      const V3 = V2 * Math.pow(c.T1 / c.T2, 1 / (kappa - 1));
+      const V4 = V1 * Math.pow(c.T1 / c.T2, 1 / (kappa - 1));
+      const p1 = c.T1 / V1, p2 = c.T1 / V2, p3 = c.T2 / V3, p4 = c.T2 / V4;
+      const sIso1 = [], sAd1 = [], sIso2 = [], sAd2 = [], poly = [];
+      for (let k = 0; k <= 20; k++) {
+        const u = k / 20;
+        const va = V1 + (V2 - V1) * u; sIso1.push({ x: va, y: c.T1 / va });
+        const vb = V2 + (V3 - V2) * u; sAd1.push({ x: vb, y: p2 * Math.pow(V2 / vb, kappa) });
+        const vc = V3 + (V4 - V3) * u; sIso2.push({ x: vc, y: c.T2 / vc });
+        const vd = V4 + (V1 - V4) * u; sAd2.push({ x: vd, y: p4 * Math.pow(V4 / vd, kappa) });
+      }
+      poly.push(...sIso1, ...sAd1, ...sIso2, ...sAd2);
+      const vMaxC = Math.max(4, V3 * 1.12);
+      const pMaxC = p1 * 1.12;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: vMaxC, yMin: 0, yMax: pMaxC, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMaxC, text: "V", align: "right" }],
+        fillPoly: { pts: poly, color: "rgba(15, 118, 110, 0.16)" },
+        series: [
+          { color: "#dc2626", pts: sIso1 },
+          { color: "#64748b", dashed: true, pts: sAd1 },
+          { color: "#1d4ed8", pts: sIso2 },
+          { color: "#64748b", dashed: true, pts: sAd2 }
+        ]
+      });
+
+      // Wykres 3: Porownanie ciepla pobranego Q1_rz vs Q1_C i strat Q_straty (Zad. M7)
+      drawSignedBars(graph3, gctx3, [
+        { label: "Q₁ (rzecz.)", val: c.Q1, txt: `${fmt(c.Q1, 1)} kJ`, color: "#d97706" },
+        { label: "Q₁ (Carnot)", val: c.Q1C, txt: `${fmt(c.Q1C, 1)} kJ`, color: "#0f766e" },
+        { label: "Q_straty", val: c.Qstraty, txt: `${fmtSigned(c.Qstraty, 1)} kJ`, color: c.Qstraty >= 0 ? "#dc2626" : "#7e22ce" }
+      ]);
+    } else {
+      const p = calcPump();
+      // Wykres 1: EPC_max i COP_max w funkcji temperatury zewnetrznej t2 [-25 .. +14 C]
+      const ptsEpc = [], ptsCop = [];
+      const t2Lim = Math.min(14, state.pmpT1_C - 5);
+      for (let t2c = -25; t2c <= t2Lim; t2c += 1) {
+        const T2 = t2c + 273;
+        const eMax = p.T1 / (p.T1 - T2);
+        ptsEpc.push({ x: t2c, y: Math.min(25, eMax) });
+        ptsCop.push({ x: t2c, y: Math.min(25, eMax - 1) });
+      }
+      drawChart(graph1, gctx1, {
+        xMin: -25, xMax: 15, yMin: 0, yMax: 25, yDigits: 0, curX: state.pmpT2_C,
+        xLabels: [{ x: -25, text: "−25°C", align: "left" }, { x: 0, text: "0°C", align: "center" }, { x: 15, text: "+15°C", align: "right" }],
+        series: [
+          { color: "#dc2626", pts: ptsEpc, dot: { x: state.pmpT2_C, y: Math.min(25, p.epcMax) } },
+          { color: "#1d4ed8", dashed: true, pts: ptsCop, dot: { x: state.pmpT2_C, y: Math.min(25, p.copMax) } }
+        ]
+      });
+
+      // Wykres 2: Bilans energii pompy vs grzejnik oporowy
+      drawSignedBars(graph2, gctx2, [
+        { label: "Prąd |W|", val: p.W, txt: `${fmt(p.W, 2)} kJ`, color: "#d97706" },
+        { label: "Z otoczenia", val: p.Qpob, txt: `${fmt(p.Qpob, 2)} kJ`, color: "#1d4ed8" },
+        { label: "Do domu", val: p.Qodd, txt: `${fmt(p.Qodd, 2)} kJ`, color: "#dc2626" }
+      ]);
+
+      // Wykres 3: Bilans entropii Delta S1, Delta S2 i suma >= 0
+      drawSignedBars(graph3, gctx3, [
+        { label: "ΔS₁ (dom)", val: p.dS1, txt: `+${fmt(p.dS1, 1)} J/K`, color: "#dc2626" },
+        { label: "ΔS₂ (dwór)", val: p.dS2, txt: `${fmt(p.dS2, 1)} J/K`, color: "#1d4ed8" },
+        { label: "ΔS_całk", val: Math.max(0, p.dStot), txt: `+${fmt(Math.max(0, p.dStot), 1)} J/K`, color: "#7e22ce" }
+      ]);
+    }
+  }
+
+  // Aktualizacja wzorow, etykiet i statusow
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "cycle") {
+      const cyc = calcCycle();
+      document.getElementById("lblCycPmax").innerHTML = `${fmt(state.cycPmax, 1)}&middot;10<sup>5</sup> Pa (${fmt(state.cycPmax / state.cycPmin, 1)} p<sub>0</sub>)`;
+      document.getElementById("lblCycVmax").innerHTML = `${fmt(state.cycVmax, 1)} dm&sup3; (${fmt(state.cycVmax / state.cycVmin, 1)} V<sub>0</sub>)`;
+
+      eqLabel1.textContent = "1. Bilans ciepła i pracy w jednym pełnym cyklu (ΔU_cykl = 0)";
+      eqBox1.innerHTML =
+        `|Q<sub>pob</sub>| = <span class="eq-val">${fmt(cyc.Qpob, 0)} J</span>, &nbsp; |Q<sub>odd</sub>| = <span class="eq-val">${fmt(cyc.Qodd, 0)} J</span><br>` +
+        `W<sub>cykl</sub> = |Q<sub>pob</sub>| &minus; |Q<sub>odd</sub>| = <span class="eq-val">${fmtSigned(cyc.W, 0)} J</span> (pole pętli na p(V))`;
+
+      if (state.cycCW) {
+        eqLabel2.textContent = "2. Sprawność silnika cieplnego (Zad. M3)";
+        eqBox2.innerHTML =
+          `&eta; = W / |Q<sub>pob</sub>| = ${fmt(cyc.Wmag, 0)} / ${fmt(cyc.Qpob, 0)} = <span class="eq-val">${fmt(cyc.eta, 1)}%</span>`;
+        note.className = "callout ok";
+        note.innerHTML =
+          "<strong>Obieg ZGODNY ze wskazówkami zegara (CW):</strong> rozprężanie zachodzi pod wyższym ciśnieniem niż sprężanie, więc gaz wykonuje dodatnią pracę użyteczną (W &gt; 0). Wyższa liczba stopni swobody i zwiększa Q<sub>pob</sub> bez zmiany pola W — dlatego sprawność spada!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Silnik CW: W = +${fmt(cyc.Wmag, 0)} J, η = ${fmt(cyc.eta, 1)}%`;
+
+        document.getElementById("mLabel4").innerHTML = "Sprawność &eta;";
+        document.getElementById("mVal4").textContent = `${fmt(cyc.eta, 1)}%`;
+      } else {
+        eqLabel2.textContent = "2. Wydajność pompy ciepła (EPC) i lodówki (COP)";
+        eqBox2.innerHTML =
+          `EPC = |Q<sub>odd</sub>| / |W<sub>zew</sub>| = <span class="eq-val">${fmt(cyc.epc, 2)}</span> &nbsp;|&nbsp; ` +
+          `COP<sub>chł</sub> = |Q<sub>pob</sub>| / |W<sub>zew</sub>| = <span class="eq-val">${fmt(cyc.cop, 2)}</span>`;
+        note.className = "callout alert";
+        note.innerHTML =
+          "<strong>Obieg PRZECIWNY do wskazówek zegara (CCW):</strong> sprężanie zachodzi pod wyższym ciśnieniem niż rozprężanie, więc pracę trzeba dostarczyć z zewnątrz (W &lt; 0). Urządzenie przenosi ciepło i oddaje |Q<sub>odd</sub>| = |Q<sub>pob</sub>| + |W<sub>zew</sub>|!";
+        pill.className = "status-pill warn";
+        pill.textContent = `Pompa / Lodówka CCW: EPC = ${fmt(cyc.epc, 2)}, COP = ${fmt(cyc.cop, 2)}`;
+
+        document.getElementById("mLabel4").innerHTML = "EPC / COP<sub>chł</sub>";
+        document.getElementById("mVal4").textContent = `${fmt(cyc.epc, 2)} / ${fmt(cyc.cop, 2)}`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Praca w cyklu W";
+      document.getElementById("mVal1").textContent = `${fmtSigned(cyc.W, 0)} J`;
+      document.getElementById("mLabel2").innerHTML = "Ciepło pobrane |Q<sub>pob</sub>|";
+      document.getElementById("mVal2").textContent = `${fmt(cyc.Qpob, 0)} J`;
+      document.getElementById("mLabel3").innerHTML = "Ciepło oddane |Q<sub>odd</sub>|";
+      document.getElementById("mVal3").textContent = `${fmt(cyc.Qodd, 0)} J`;
+
+      document.getElementById("graphsTitle").textContent = "Ciepło 4 etapów cyklu, zależność sprawności/EPC od p_max oraz bilans całkowity";
+      document.getElementById("gTitle1").innerHTML = "Ciepło 4 etapów [J]";
+      document.getElementById("gSub1").textContent = " — czerw. Q>0, nieb. Q<0";
+      document.getElementById("gVal1").textContent = `ΣQ = ${fmtSigned(cyc.W, 0)} J`;
+      document.getElementById("gTitle2").innerHTML = state.cycCW ? "&eta;(p<sub>max</sub>) [%]" : "EPC(p<sub>max</sub>)";
+      document.getElementById("gSub2").textContent = " — wpływ rozpiętości ciśnień";
+      document.getElementById("gVal2").textContent = state.cycCW ? `${fmt(cyc.eta, 1)}%` : fmt(cyc.epc, 2);
+      document.getElementById("gTitle3").innerHTML = "Bilans cyklu [J]";
+      document.getElementById("gSub3").textContent = " — |Q_pob| − |Q_odd| = W";
+      document.getElementById("gVal3").textContent = `${fmtSigned(cyc.W, 0)} J`;
+      document.getElementById("graphStatus").textContent = `ΔU_cykl = 0 | Gaz: i = ${state.cycI}`;
+    } else if (state.mode === "carnot") {
+      const c = calcCarnot();
+      document.getElementById("lblCarT1").textContent = `${c.T1} K (${c.T1 - 273} °C)`;
+      document.getElementById("lblCarT2").textContent = `${c.T2} K (${c.T2 - 273} °C)`;
+      document.getElementById("lblCarQ1").textContent = `${fmt(c.Q1, 1)} kJ`;
+      document.getElementById("lblCarW").textContent = `${fmt(c.W, 1)} kJ (η = ${fmt(c.etaReal * 100, 1)}%)`;
+
+      eqLabel1.textContent = "1. Sprawność rzeczywista vs maksymalna Carnota (Zad. 6)";
+      eqBox1.innerHTML =
+        `&eta;<sub>rz</sub> = W / |Q<sub>1</sub>| = <span class="eq-val">${fmt(c.etaReal * 100, 1)}%</span> &nbsp;|&nbsp; ` +
+        `&eta;<sub>max</sub> = 1 &minus; T<sub>2</sub>/T<sub>1</sub> = <span class="eq-val">${fmt(c.etaMax * 100, 1)}%</span> &nbsp;(&eta;/&eta;<sub>max</sub> = ${fmt(c.ratio, 2)})`;
+
+      eqLabel2.textContent = "2. Nadmiarowe ciepło pobrane względem Carnota (Zad. M7)";
+      eqBox2.innerHTML =
+        `Carnot dla tej samej pracy W: Q<sub>1,C</sub> = W/&eta;<sub>max</sub> = <strong>${fmt(c.Q1C, 1)} kJ</strong><br>` +
+        `Straty z nieodwracalności: Q<sub>straty</sub> = Q<sub>1,rz</sub> &minus; Q<sub>1,C</sub> = <span class="eq-val">${fmtSigned(c.Qstraty, 1)} kJ</span>`;
+
+      if (c.impossible) {
+        note.className = "callout alert";
+        note.innerHTML =
+          `<strong>NARUSZENIE II ZASADY TERMODYNAMIKI (&eta;<sub>rz</sub> = ${fmt(c.etaReal * 100, 1)}% &gt; &eta;<sub>max</sub> = ${fmt(c.etaMax * 100, 1)}%)!</strong> Taki silnik zmniejszałby entropię wszechświata (&Delta;S = ${fmt(c.dS, 1)} J/K &lt; 0) — jego budowa jest fizycznie niemożliwa!`;
+        pill.className = "status-pill alert";
+        pill.textContent = `NIEMOŻLIWE (η > η_max): naruszenie II zasady!`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Silnik fizycznie możliwy (&Delta;S = +${fmt(Math.max(0, c.dS), 1)} J/K &ge; 0):</strong> aby podnieść granicę Carnota, trzeba zwiększać T<sub>1</sub> (w kelwinach!) lub obniżać T<sub>2</sub>. Pamiętaj: nigdy nie podstawiaj &deg;C do wzoru 1 &minus; T<sub>2</sub>/T<sub>1</sub>!`;
+        pill.className = "status-pill ok";
+        pill.textContent = `η_rz = ${fmt(c.etaReal * 100, 1)}% vs Carnot η_max = ${fmt(c.etaMax * 100, 1)}%`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Sprawność &eta;<sub>rz</sub>";
+      document.getElementById("mVal1").textContent = `${fmt(c.etaReal * 100, 1)}%`;
+      document.getElementById("mLabel2").innerHTML = "Granica Carnota &eta;<sub>max</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(c.etaMax * 100, 1)}%`;
+      document.getElementById("mLabel3").innerHTML = "Ciepło Carnota Q<sub>1,C</sub>";
+      document.getElementById("mVal3").textContent = `${fmt(c.Q1C, 1)} kJ`;
+      document.getElementById("mLabel4").innerHTML = "Straty Q<sub>straty</sub>";
+      document.getElementById("mVal4").textContent = `${fmtSigned(c.Qstraty, 1)} kJ`;
+
+      document.getElementById("graphsTitle").textContent = "Sprawność Carnota η_max(T₁), obieg Carnota na p(V) oraz nadmiarowe straty Q_straty";
+      document.getElementById("gTitle1").innerHTML = "&eta;<sub>max</sub>(T<sub>1</sub>) [%]";
+      document.getElementById("gSub1").textContent = ` — dla T₂ = ${c.T2} K (żółta = η_rz)`;
+      document.getElementById("gVal1").textContent = `${fmt(c.etaMax * 100, 1)}%`;
+      document.getElementById("gTitle2").innerHTML = "Obieg Carnota na p(V)";
+      document.getElementById("gSub2").textContent = " — 2 izotermy + 2 adiabaty";
+      document.getElementById("gVal2").textContent = `T₁/T₂ = ${fmt(c.T1 / c.T2, 2)}`;
+      document.getElementById("gTitle3").innerHTML = "Porównanie Q<sub>1,rz</sub> vs Q<sub>1,C</sub>";
+      document.getElementById("gSub3").textContent = " — Zad. M7";
+      document.getElementById("gVal3").textContent = `Q_str = ${fmt(c.Qstraty, 1)} kJ`;
+      document.getElementById("graphStatus").textContent = `ΔS_wszechśw = ${fmtSigned(c.dS, 1)} J/K`;
+    } else {
+      const p = calcPump();
+      document.getElementById("lblPmpT1").textContent = `${state.pmpT1_C} °C (${p.T1} K)`;
+      document.getElementById("lblPmpT2").textContent = `${state.pmpT2_C} °C (${p.T2} K)`;
+      document.getElementById("lblPmpW").textContent = `${fmt(p.W, 1)} kJ`;
+      document.getElementById("lblPmpQual").textContent = `${state.pmpQualPct}% EPC_max (EPC = ${fmt(p.epcReal, 2)})`;
+
+      eqLabel1.textContent = "1. Granice Carnota i wydajność rzeczywista pompy / lodówki";
+      eqBox1.innerHTML =
+        `EPC<sub>max</sub> = T<sub>1</sub>/(T<sub>1</sub>&minus;T<sub>2</sub>) = <span class="eq-val">${fmt(p.epcMax, 2)}</span> &nbsp;&rArr;&nbsp; ` +
+        `EPC<sub>rz</sub> = <span class="eq-val">${fmt(p.epcReal, 2)}</span><br>` +
+        `COP<sub>chł,max</sub> = T<sub>2</sub>/(T<sub>1</sub>&minus;T<sub>2</sub>) = ${fmt(p.copMax, 2)} &nbsp;&rArr;&nbsp; COP<sub>chł,rz</sub> = <strong>${fmt(p.copReal, 2)}</strong>`;
+
+      eqLabel2.textContent = "2. Bilans energii (I zasada) i entropii (II zasada)";
+      eqBox2.innerHTML =
+        `|Q<sub>odd</sub>| = |Q<sub>pob</sub>| + |W<sub>zew</sub>| = ${fmt(p.Qpob, 2)} + ${fmt(p.W, 2)} = <span class="eq-val">${fmt(p.Qodd, 2)} kJ</span><br>` +
+        `&Delta;S<sub>całk</sub> = |Q<sub>odd</sub>|/T<sub>1</sub> &minus; |Q<sub>pob</sub>|/T<sub>2</sub> = <span class="eq-val">+${fmt(Math.max(0, p.dStot), 2)} J/K &ge; 0</span>`;
+
+      note.className = "callout ok";
+      note.innerHTML =
+        `<strong>Dlaczego EPC &gt; 1 nie łamie zasady zachowania energii?</strong> Pompa ciepła nie „produkuje” energii z niczego — używa ${fmt(p.W, 1)} kJ pracy elektrycznej, aby <em>przepompować</em> dodatkowe ${fmt(p.Qpob, 2)} kJ z zimnego otoczenia do domu! Zauważ też, jak spadek temperatury zimą (t<sub>2</sub>) obniża EPC.`;
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Pompa ciepła: EPC = ${fmt(p.epcReal, 2)} (COP_chł = ${fmt(p.copReal, 2)})`;
+
+      document.getElementById("mLabel1").innerHTML = "EPC rzeczywiste / max";
+      document.getElementById("mVal1").textContent = `${fmt(p.epcReal, 2)} / ${fmt(p.epcMax, 1)}`;
+      document.getElementById("mLabel2").innerHTML = "COP<sub>chł</sub> rzecz. / max";
+      document.getElementById("mVal2").textContent = `${fmt(p.copReal, 2)} / ${fmt(p.copMax, 1)}`;
+      document.getElementById("mLabel3").innerHTML = "Ciepło do domu |Q<sub>odd</sub>|";
+      document.getElementById("mVal3").textContent = `${fmt(p.Qodd, 2)} kJ`;
+      document.getElementById("mLabel4").innerHTML = "Entropia &Delta;S<sub>całk</sub>";
+      document.getElementById("mVal4").textContent = `+${fmt(Math.max(0, p.dStot), 2)} J/K`;
+
+      document.getElementById("graphsTitle").textContent = "Spadek wydajności EPC(t₂) na mrozie, bilans energii pompy oraz bilans entropii ΔS ≥ 0";
+      document.getElementById("gTitle1").innerHTML = "EPC<sub>max</sub> i COP<sub>max</sub>(t<sub>2</sub>)";
+      document.getElementById("gSub1").textContent = " — im zimniej na dworze, tym mniejsze EPC";
+      document.getElementById("gVal1").textContent = `EPC_max = ${fmt(p.epcMax, 1)}`;
+      document.getElementById("gTitle2").innerHTML = "Bilans energii [kJ]";
+      document.getElementById("gSub2").textContent = " — |Q_odd| = |Q_pob| + |W_zew|";
+      document.getElementById("gVal2").textContent = `${fmt(p.Qodd, 2)} kJ`;
+      document.getElementById("gTitle3").innerHTML = "Bilans entropii &Delta;S [J/K]";
+      document.getElementById("gSub3").textContent = " — II zasada: ΔS_całk ≥ 0";
+      document.getElementById("gVal3").textContent = `+${fmt(Math.max(0, p.dStot), 1)} J/K`;
+      document.getElementById("graphStatus").textContent = `T₁ = ${p.T1} K, T₂ = ${p.T2} K (ΔT = ${p.T1 - p.T2} K)`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isCyc = state.mode === "cycle";
+    const isCar = state.mode === "carnot";
+    const isPmp = state.mode === "pump";
+
+    document.getElementById("ctrlCycle").style.display = isCyc ? "block" : "none";
+    document.getElementById("ctrlCarnot").style.display = isCar ? "block" : "none";
+    document.getElementById("ctrlPump").style.display = isPmp ? "block" : "none";
+
+    btnDirCW.classList.toggle("active", state.cycCW);
+    btnDirCCW.classList.toggle("active", !state.cycCW);
+
+    const hints = {
+      cycle: "Przełączaj kierunek obiegu między CW (silnik, W > 0) a CCW (pompa ciepła / chłodziarka, W < 0) i obserwuj zmianę znaków Q na bokach prostokąta!",
+      carnot: "Porównaj szerokość wstęg ciepła obu silników: przy tej samej pracy W silnik rzeczywisty musi pobrać znacznie więcej Q₁ (Zad. M7)!",
+      pump: "Przesuń temperaturę na zewnątrz t₂ w stronę mrozu (−20 °C), aby zobaczyć spadek EPC, i sprawdź dodatni bilans entropii ΔS_całk ≥ 0."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    selCycGas.value = String(state.cycI);
+    slCycPmax.value = state.cycPmax;
+    slCycVmax.value = state.cycVmax;
+
+    slCarT1.value = state.carT1;
+    slCarT2.value = state.carT2;
+    slCarQ1.value = state.carQ1_kJ;
+    slCarW.max = Math.max(4, state.carQ1_kJ - 0.5);
+    slCarW.value = Math.min(state.carW_kJ, parseFloat(slCarW.max));
+
+    slPmpT1.value = state.pmpT1_C;
+    slPmpT2.value = state.pmpT2_C;
+    slPmpW.value = state.pmpW_kJ;
+    slPmpQual.value = state.pmpQualPct;
+
+    modeButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === state.mode));
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  btnDirCW.addEventListener("click", () => { state.cycCW = true; state.phase = 0; syncControlsVisibility(); refreshAll(); });
+  btnDirCCW.addEventListener("click", () => { state.cycCW = false; state.phase = 0; syncControlsVisibility(); refreshAll(); });
+
+  selCycGas.addEventListener("change", () => { state.cycI = parseInt(selCycGas.value, 10); refreshAll(); });
+  [slCycPmax, slCycVmax].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.cycPmax = parseFloat(slCycPmax.value);
+      state.cycVmax = parseFloat(slCycVmax.value);
+      refreshAll();
+    });
+  });
+
+  [slCarT1, slCarT2, slCarQ1, slCarW].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.carT1 = parseFloat(slCarT1.value);
+      state.carT2 = Math.min(parseFloat(slCarT2.value), state.carT1 - 20);
+      state.carQ1_kJ = parseFloat(slCarQ1.value);
+      slCarW.max = Math.max(4, state.carQ1_kJ - 0.5);
+      state.carW_kJ = Math.min(parseFloat(slCarW.value), parseFloat(slCarW.max));
+      slCarT2.value = state.carT2;
+      slCarW.value = state.carW_kJ;
+      refreshAll();
+    });
+  });
+
+  [slPmpT1, slPmpT2, slPmpW, slPmpQual].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.pmpT1_C = parseFloat(slPmpT1.value);
+      state.pmpT2_C = Math.min(parseFloat(slPmpT2.value), state.pmpT1_C - 3);
+      state.pmpW_kJ = parseFloat(slPmpW.value);
+      state.pmpQualPct = parseFloat(slPmpQual.value);
+      slPmpT2.value = state.pmpT2_C;
+      refreshAll();
+    });
+  });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.phase = 0;
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      state.phase = (state.phase + dt * 0.85) % 4.0;
+      state.flowOffset = (state.flowOffset + dt * 0.7) % 1.0;
+      renderScene();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.cycle[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Termodynamika — Teoria kinetyczna, równanie Clapeyrona i równowaga w cylindrze</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 6px 8px;
+      font-size: 0.81rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Termodynamika: Teoria kinetyczna, równanie Clapeyrona i równowaga w cylindrze</h1>
+        <p>Stopnie swobody i prędkość v<sub>sk</sub> (Zad. 2), gęstość i ucieczka gazu z butli (Zad. 3) oraz równowaga termiczna i mechaniczna (Zad. M5)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu gazu doskonałego">
+      <button type="button" class="mode-btn active" data-mode="kinetic">
+        <span class="mode-name">1. Teoria kinetyczna: He vs N<sub>2</sub> (Zad. 2)</span>
+        <span class="mode-formula">E<sub>k,śr</sub> = (i/2)k<sub>B</sub>T &nbsp;|&nbsp; U = (i/2)nRT &nbsp;|&nbsp; v<sub>sk</sub> = &radic;(3RT/&mu;)</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="bottle">
+        <span class="mode-name">2. Równanie Clapeyrona i butla z zaworem (Zad. 3)</span>
+        <span class="mode-formula">pV = nRT &nbsp;|&nbsp; &rho; = p&mu;/(RT) &nbsp;|&nbsp; n &ne; const!</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="chambers">
+        <span class="mode-name">3. Dwie komory z przewodzącym tłokiem (Zad. M5)</span>
+        <span class="mode-formula">T<sub>f</sub> = (n<sub>1</sub>T<sub>1</sub>+n<sub>2</sub>T<sub>2</sub>)/(n<sub>1</sub>+n<sub>2</sub>) &nbsp;|&nbsp; V<sub>1</sub>/V<sub>2</sub> = n<sub>1</sub>/n<sub>2</sub></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: animacja czasteczek i naczyn -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">T = 300 K: He (i=3) vs N₂ (i=5)</div>
+    </div>
+
+    <div class="hint-bar">
+      <span id="hintText">Po lewej szybkie, lekkie atomy helu (tylko ruch postępowy i=3); po prawej cięższe, obracające się hantle azotu (i=5). W tej samej temperaturze U_N2 > U_He!</span>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnAction" style="display:none;" class="primary">Odblokuj tłok!</button>
+      <button id="btnReset" class="danger">Resetuj tryb</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+
+    <div class="toggles" id="togglesBar">
+      <label id="wrapChkVectors"><input type="checkbox" id="chkVectors"> Wektory prędkości cząsteczek</label>
+      <label id="wrapChkRot"><input type="checkbox" id="chkRot" checked> Zaznacz obrót cząsteczek wieloatomowych</label>
+      <label id="wrapChkTrace" style="display:none;"><input type="checkbox" id="chkTrace" checked> Ślad jednej wybranej cząsteczki</label>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">Równania i odczyty na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Energia kinetyczna i prędkość średnia kwadratowa</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Energia wewnętrzna U = (i/2)nRT</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Prędkość v<sub>sk</sub> (He)</div>
+          <div class="metric-val" id="mVal1">1368 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Prędkość v<sub>sk</sub> (N<sub>2</sub>)</div>
+          <div class="metric-val" id="mVal2">517 m/s</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Energia U<sub>He</sub> (i=3)</div>
+          <div class="metric-val" id="mVal3">7479 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Energia U<sub>N2</sub> (i=5)</div>
+          <div class="metric-val" id="mVal4">12 465 J</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry gazu</h2>
+
+      <!-- Kontrolki Trybu 1: Teoria kinetyczna -->
+      <div id="ctrlKinetic">
+        <div class="control-group">
+          <div class="control-row"><label for="selKinGas">Porównywane gazy w komorach</label></div>
+          <select id="selKinGas">
+            <option value="he_n2" selected>Zad. 2: Hel He (i=3) vs Azot N₂ (i=5)</option>
+            <option value="he_h2o">Hel He (i=3) vs Para H₂O (i=6, nieliniowy)</option>
+            <option value="he_ar">Hel He (4 g/mol) vs Argon Ar (40 g/mol — oba i=3!)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slKinT">Temperatura bezwzględna T</label>
+            <strong id="lblKinT">300 K (27 °C)</strong>
+          </div>
+          <input type="range" id="slKinT" min="100" max="900" step="10" value="300">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slKinN">Liczba moli w każdej komorze n</label>
+            <strong id="lblKinN">2,0 mol</strong>
+          </div>
+          <input type="range" id="slKinN" min="0.5" max="5.0" step="0.5" value="2.0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Butla z zaworem (Zad. 3) -->
+      <div id="ctrlBottle" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selBotGas">Rodzaj gazu w butli</label></div>
+          <select id="selBotGas">
+            <option value="44" selected>Dwutlenek węgla CO₂ (μ = 44 g/mol — Zad. 3)</option>
+            <option value="28">Azot N₂ (μ = 28 g/mol)</option>
+            <option value="32">Tlen O₂ (μ = 32 g/mol)</option>
+            <option value="4">Hel He (μ = 4 g/mol)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBotT">Temperatura gazu w butli t (T = t + 273)</label>
+            <strong id="lblBotT">27 °C (300 K)</strong>
+          </div>
+          <input type="range" id="slBotT" min="-43" max="127" step="1" value="27">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBotFrac">Pozostała część masy gazu (zawór upustowy)</label>
+            <strong id="lblBotFrac">100% (4,81 mol, 212 g)</strong>
+          </div>
+          <input type="range" id="slBotFrac" min="10" max="100" step="1" value="100">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slBotV">Objętość sztywnej butli V</label>
+            <strong id="lblBotV">20 dm³ (0,020 m³)</strong>
+          </div>
+          <input type="range" id="slBotV" min="10" max="50" step="2" value="20">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Dwie komory z przewodzacym tlokiem (Zad. M5) -->
+      <div id="ctrlChambers" style="display:none;">
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slChN1">Lewa komora: liczba moli n<sub>1</sub></label>
+            <strong id="lblChN1">1,0 mol</strong>
+          </div>
+          <input type="range" id="slChN1" min="0.5" max="4.0" step="0.5" value="1.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slChT1">Lewa komora: temperatura początkowa T<sub>1</sub></label>
+            <strong id="lblChT1">300 K</strong>
+          </div>
+          <input type="range" id="slChT1" min="200" max="700" step="20" value="300">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slChN2">Prawa komora: liczba moli n<sub>2</sub></label>
+            <strong id="lblChN2">3,0 mol</strong>
+          </div>
+          <input type="range" id="slChN2" min="0.5" max="4.0" step="0.5" value="3.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slChT2">Prawa komora: temperatura początkowa T<sub>2</sub></label>
+            <strong id="lblChT2">500 K</strong>
+          </div>
+          <input type="range" id="slChT2" min="200" max="700" step="20" value="500">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Rozkład prędkości cząsteczek, zależność v_sk(T) oraz podział energii wewnętrznej na stopnie swobody</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">R = 8,31 J/(mol·K)</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">Rozkład prędkości f(v)</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; krzywa Maxwella–Boltzmanna</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">v<sub>sk</sub>(T) [m/s]</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; rośnie jak &radic;(T/&mu;)</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Energia wewnętrzna U [kJ]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; postępowa vs obrotowa</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--purple);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Stale fizyczne (zgodne z notatka)
+  const R_GAS = 8.31;
+  const KB = 1.38e-23;
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnAction = document.getElementById("btnAction");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const selKinGas = document.getElementById("selKinGas");
+  const slKinT = document.getElementById("slKinT");
+  const slKinN = document.getElementById("slKinN");
+
+  const selBotGas = document.getElementById("selBotGas");
+  const slBotT = document.getElementById("slBotT");
+  const slBotFrac = document.getElementById("slBotFrac");
+  const slBotV = document.getElementById("slBotV");
+
+  const slChN1 = document.getElementById("slChN1");
+  const slChT1 = document.getElementById("slChT1");
+  const slChN2 = document.getElementById("slChN2");
+  const slChT2 = document.getElementById("slChT2");
+
+  const chkVectors = document.getElementById("chkVectors");
+  const chkRot = document.getElementById("chkRot");
+  const chkTrace = document.getElementById("chkTrace");
+
+  // Definicje par gazow w Trybie 1
+  const GAS_PAIRS = {
+    he_n2: {
+      left:  { name: "Hel (He)", sym: "He", i: 3, mu: 0.004, color: "#1d4ed8", shape: "mono" },
+      right: { name: "Azot (N₂)", sym: "N₂", i: 5, mu: 0.028, color: "#d97706", shape: "di" }
+    },
+    he_h2o: {
+      left:  { name: "Hel (He)", sym: "He", i: 3, mu: 0.004, color: "#1d4ed8", shape: "mono" },
+      right: { name: "Para (H₂O)", sym: "H₂O", i: 6, mu: 0.018, color: "#7e22ce", shape: "tri" }
+    },
+    he_ar: {
+      left:  { name: "Hel (He)", sym: "He", i: 3, mu: 0.004, color: "#1d4ed8", shape: "mono" },
+      right: { name: "Argon (Ar)", sym: "Ar", i: 3, mu: 0.040, color: "#0f766e", shape: "mono" }
+    }
+  };
+
+  // Stan glowny aplikacji
+  const state = {
+    mode: "kinetic", // "kinetic" | "bottle" | "chambers"
+    running: true,
+    timeScale: 1.0,
+    time: 0,
+
+    // Tryb 1: Teoria kinetyczna (Zad. 2)
+    kinPair: "he_n2",
+    kinT: 300,
+    kinN: 2.0,
+    kinParticlesL: [],
+    kinParticlesR: [],
+
+    // Tryb 2: Rownanie Clapeyrona i butla z zaworem (Zad. 3)
+    botMu_g: 44,      // [g/mol]
+    botV_dm3: 20,     // [dm^3]
+    botP1_kPa: 600,   // Stan odniesienia 1
+    botT1_C: 27,
+    botT_C: 27,       // Biezaca temperatura [C]
+    botFrac: 100,     // % poczatkowej liczby moli [10..100]
+    botParticles: [],
+    valveFlash: 0,
+
+    // Tryb 3: Dwie komory z przewodzacym tlokiem (Zad. M5)
+    chN1: 1.0,
+    chT1_0: 300,
+    chN2: 3.0,
+    chT2_0: 500,
+    chUnlocked: false,
+    chTime: 0,
+    chT1: 300,
+    chT2: 500,
+    chSplit: 0.50,    // Pozycja tloka V1 / (V1 + V2) w [0.1..0.9]
+    chParticlesL: [],
+    chParticlesR: [],
+    chHist: []
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtInt(val) {
+    return Math.round(val).toLocaleString("pl-PL");
+  }
+
+  // Presety dydaktyczne (w tym Zad. 2, Zad. 3 i Zad. M5)
+  const modePresets = {
+    kinetic: [
+      { label: "Zad. 2 z notatki (He vs N₂, T = 300 K, n = 2 mol)", apply: () => { state.kinPair = "he_n2"; state.kinT = 300; state.kinN = 2.0; initKineticParticles(); } },
+      { label: "Wysoka temperatura (T = 800 K)", apply: () => { state.kinT = 800; initKineticParticles(); } },
+      { label: "Te same i=3, różna masa (He vs Ar → U₁ = U₂!)", apply: () => { state.kinPair = "he_ar"; state.kinT = 300; state.kinN = 2.0; initKineticParticles(); } },
+      { label: "He (i=3) vs Para H₂O (i=6 → U₂ = 2·U₁)", apply: () => { state.kinPair = "he_h2o"; state.kinT = 400; state.kinN = 2.0; initKineticParticles(); } }
+    ],
+    bottle: [
+      { label: "Zad. 3 — Stan 1: Pełna butla CO₂ (600 kPa, 27 °C)", apply: () => { state.botMu_g = 44; state.botV_dm3 = 20; state.botT_C = 27; state.botFrac = 100; initBottleParticles(); } },
+      { label: "Zad. 3 — Stan 2: Po ucieczce (280 kPa, 7 °C → 50%!)", apply: () => { state.botMu_g = 44; state.botV_dm3 = 20; state.botT_C = 7; state.botFrac = 50; state.valveFlash = 1.0; initBottleParticles(); } },
+      { label: "Szczelna butla ogrzana do 127 °C (n = const)", apply: () => { state.botMu_g = 44; state.botV_dm3 = 20; state.botT_C = 127; state.botFrac = 100; initBottleParticles(); } },
+      { label: "Lekki hel w tej samej butli (11× mniejsza gęstość!)", apply: () => { state.botMu_g = 4; state.botV_dm3 = 20; state.botT_C = 27; state.botFrac = 100; initBottleParticles(); } }
+    ],
+    chambers: [
+      { label: "Zad. M5 z notatki (1 mol 300 K | 3 mol 500 K)", apply: () => { state.chN1 = 1.0; state.chT1_0 = 300; state.chN2 = 3.0; state.chT2_0 = 500; resetChambers(false); } },
+      { label: "Równe mole (2 mol 240 K | 2 mol 600 K → środek)", apply: () => { state.chN1 = 2.0; state.chT1_0 = 240; state.chN2 = 2.0; state.chT2_0 = 600; resetChambers(false); } },
+      { label: "Równe temperatury (1 mol | 4 mol → V₁/V₂ = 1/4)", apply: () => { state.chN1 = 1.0; state.chT1_0 = 400; state.chN2 = 4.0; state.chT2_0 = 400; resetChambers(false); } }
+    ]
+  };
+
+  // --- Obliczenia fizyczne ---
+
+  // Predkosc srednia kwadratowa [m/s]
+  function calcVrms(T, muKg) {
+    return Math.sqrt((3 * R_GAS * T) / muKg);
+  }
+
+  // Losowy rozklad normalny (Box-Muller) do realistycznych predkosci czasteczek
+  function randGauss() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function makeParticles(count, vScale, rotSpeed) {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const vx = randGauss() * vScale;
+      const vy = randGauss() * vScale;
+      arr.push({
+        x: 0.08 + Math.random() * 0.84, // Wspolrzedne znormalizowane w komorze [0..1]
+        y: 0.08 + Math.random() * 0.84,
+        vx, vy,
+        ang: Math.random() * Math.PI * 2,
+        omega: rotSpeed > 0 ? (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.8) * rotSpeed : 0
+      });
+    }
+    return arr;
+  }
+
+  function initKineticParticles() {
+    const pair = GAS_PAIRS[state.kinPair];
+    const vL = calcVrms(state.kinT, pair.left.mu);
+    const vR = calcVrms(state.kinT, pair.right.mu);
+    const scale = 0.00028; // Skalowanie m/s -> jednostki komory/s
+    const count = Math.round(16 + state.kinN * 7);
+    state.kinParticlesL = makeParticles(count, vL * scale, pair.left.i > 3 ? Math.sqrt(state.kinT / 300) * 5.0 : 0);
+    state.kinParticlesR = makeParticles(count, vR * scale, pair.right.i > 3 ? Math.sqrt(state.kinT / 300) * 5.0 : 0);
+  }
+
+  function calcBottle() {
+    const V = state.botV_dm3 * 1e-3;
+    const mu = state.botMu_g * 1e-3;
+    const T1 = state.botT1_C + 273.0;
+    const T = state.botT_C + 273.0;
+    const p1 = state.botP1_kPa * 1e3;
+
+    // Stan 1 (100% gazu przy 600 kPa, 27 C i V = 20 dm^3)
+    const n1 = (p1 * 0.020) / (R_GAS * T1);
+    const m1 = n1 * mu;
+    const rho1 = (p1 * mu) / (R_GAS * T1);
+
+    // Stan biezacy (przy ewentualnej ucieczce gazu i zmianie T lub V)
+    const n = n1 * (state.botFrac / 100.0);
+    const m = n * mu;
+    const p = (n * R_GAS * T) / V;
+    const rho = m / V;
+    const dm_g = (m1 - m) * 1e3; // Ubytek masy [g]
+    return { V, mu, T1, T, p1, n1, m1, rho1, n, m, p, rho, dm_g };
+  }
+
+  function initBottleParticles() {
+    const b = calcBottle();
+    const count = Math.max(8, Math.round(52 * (state.botFrac / 100)));
+    const vScale = calcVrms(b.T, b.mu) * 0.00055;
+    state.botParticles = makeParticles(count, vScale, 0);
+  }
+
+  function calcChambersTarget() {
+    const nTot = state.chN1 + state.chN2;
+    const Tf = (state.chN1 * state.chT1_0 + state.chN2 * state.chT2_0) / nTot;
+    const splitF = state.chN1 / nTot; // V1 / (V1 + V2)
+    // Energie wewnetrzne [kJ] dla gazu jednoatomowego (i=3)
+    const U1_0 = 1.5 * state.chN1 * R_GAS * state.chT1_0 * 1e-3;
+    const U2_0 = 1.5 * state.chN2 * R_GAS * state.chT2_0 * 1e-3;
+    const Utot = U1_0 + U2_0;
+    // Biezace cisnienia w jednostkach wzglednych (V_tot = 0.04 m^3 -> kPa)
+    const Vtot = 0.04;
+    const p1_kPa = (state.chN1 * R_GAS * state.chT1) / (Vtot * state.chSplit) * 1e-3;
+    const p2_kPa = (state.chN2 * R_GAS * state.chT2) / (Vtot * (1 - state.chSplit)) * 1e-3;
+    const pf_kPa = (nTot * R_GAS * Tf) / Vtot * 1e-3;
+    const U1 = 1.5 * state.chN1 * R_GAS * state.chT1 * 1e-3;
+    const U2 = 1.5 * state.chN2 * R_GAS * state.chT2 * 1e-3;
+    return { nTot, Tf, splitF, U1_0, U2_0, Utot, p1_kPa, p2_kPa, pf_kPa, U1, U2 };
+  }
+
+  function resetChambers(unlock = false) {
+    state.chUnlocked = unlock;
+    state.chTime = 0;
+    state.chT1 = state.chT1_0;
+    state.chT2 = state.chT2_0;
+    state.chSplit = 0.50;
+
+    const cL = Math.max(8, Math.round(state.chN1 * 12));
+    const cR = Math.max(8, Math.round(state.chN2 * 12));
+    state.chParticlesL = makeParticles(cL, Math.sqrt(state.chT1 / 300) * 0.28, 0);
+    state.chParticlesR = makeParticles(cR, Math.sqrt(state.chT2 / 300) * 0.28, 0);
+
+    const ch = calcChambersTarget();
+    state.chHist = [{ t: 0, T1: state.chT1, T2: state.chT2, p1: ch.p1_kPa, p2: ch.p2_kPa, U1: ch.U1, U2: ch.U2 }];
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Pomocniczy kolor czasteczki od temperatury (niebieski zimny -> pomaranczowy/czerwony goracy)
+  function tempToColor(T) {
+    const u = Math.max(0, Math.min(1, (T - 150) / 600));
+    const r = Math.round(35 + u * 200);
+    const g = Math.round(95 + (1 - Math.abs(u - 0.45) * 2) * 55);
+    const b = Math.round(225 - u * 195);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Rysowanie pojedynczej czasteczki (jedno-, dwu- lub trojatomowej)
+  function drawMolecule(px, py, p, shape, col) {
+    ctx.save();
+    ctx.translate(px, py);
+
+    if (chkVectors.checked) {
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.4)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(p.vx * 36, p.vy * 36);
+      ctx.stroke();
+    }
+
+    if (shape === "mono") {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+    } else if (shape === "di") {
+      ctx.rotate(p.ang);
+      if (chkRot.checked) {
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.28)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(-5.2, 0, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.2, 0, 4.4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Trojatomowy klaster (np. H2O)
+      ctx.rotate(p.ang);
+      if (chkRot.checked) {
+        ctx.strokeStyle = "rgba(126, 34, 206, 0.28)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, -2, 5.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(-5.5, 4, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.5, 4, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Dwa szczelne zbiorniki obok siebie (np. He vs N2 w tej samej temperaturze)
+  function renderKineticScene(w, h) {
+    const pair = GAS_PAIRS[state.kinPair];
+    const padX = 22, topY = 46, botY = h - 38;
+    const gap = 16;
+    const boxW = (w - 2 * padX - gap) * 0.5;
+    const boxH = botY - topY;
+    const leftX = padX;
+    const rightX = padX + boxW + gap;
+
+    const drawBox = (x0, gas, list) => {
+      const vRms = calcVrms(state.kinT, gas.mu);
+      const U = (gas.i / 2) * state.kinN * R_GAS * state.kinT;
+
+      ctx.save();
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = gas.color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(x0, topY, boxW, boxH, 8); ctx.fill(); ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x0 + 2, topY + 2, boxW - 4, boxH - 4, 6); ctx.clip();
+      list.forEach((p) => {
+        drawMolecule(x0 + p.x * boxW, topY + p.y * boxH, p, gas.shape, gas.color);
+      });
+      ctx.restore();
+
+      ctx.fillStyle = gas.color; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(`${gas.name}  |  i = ${gas.i}  |  μ = ${fmt(gas.mu * 1000, 0)} g/mol`, x0 + boxW * 0.5, topY - 10);
+      ctx.fillStyle = "#1e293b"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(`v_sk = ${fmtInt(vRms)} m/s   |   U = ${fmtInt(U)} J`, x0 + boxW * 0.5, botY + 19);
+      ctx.restore();
+    };
+
+    drawBox(leftX, pair.left, state.kinParticlesL);
+    drawBox(rightX, pair.right, state.kinParticlesR);
+  }
+
+  // Render Trybu 2: Sztywna butla z zaworem, manometrem i waga (Zad. 3)
+  function renderBottleScene(w, h) {
+    const b = calcBottle();
+    const tankCx = w * 0.36;
+    const tankW = Math.min(220, w * 0.36) * (0.76 + 0.24 * ((state.botV_dm3 - 10) / 40));
+    const tankH = Math.min(220, h * 0.58);
+    const tankL = tankCx - tankW * 0.5;
+    const tankT = h * 0.49 - tankH * 0.5;
+    const tankB = tankT + tankH;
+
+    ctx.save();
+    // Szyjka i zawor u gory butli
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(tankCx - 16, tankT - 20, 32, 20);
+    ctx.fillStyle = state.valveFlash > 0 ? "#dc2626" : "#334155";
+    ctx.fillRect(tankCx - 28, tankT - 27, 56, 8);
+
+    // Pasek uchodzacego gazu gdy zawor wlasnie upuszczal gaz
+    if (state.valveFlash > 0) {
+      ctx.fillStyle = `rgba(220, 38, 38, ${(state.valveFlash * 0.7).toFixed(2)})`;
+      ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("💨 Ucieczka gazu (n maleje!)", tankCx + 34, tankT - 20);
+    }
+
+    // Korpus butli stalowej
+    const gasCol = tempToColor(b.T);
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.roundRect(tankL, tankT, tankW, tankH, 24); ctx.fill(); ctx.stroke();
+
+    // Czasteczki w butli (gestosc widoczna na pierwszy rzut oka!)
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(tankL + 4, tankT + 4, tankW - 8, tankH - 8, 20); ctx.clip();
+    state.botParticles.forEach((p) => {
+      drawMolecule(tankL + p.x * tankW, tankT + p.y * tankH, p, "mono", gasCol);
+    });
+    ctx.restore();
+
+    // Platforma wagi pod butla (pokazuje mase gazu m)
+    const scaleY = tankB + 10;
+    ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(tankCx - tankW * 0.55, scaleY, tankW * 1.1, 28, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(`Waga gazu: m = ${fmt(b.m * 1e3, 1)} g`, tankCx, scaleY + 14);
+
+    // Prawy panel przyrzadow: Manometr wskazowkowy + Termometr + Odczyty
+    const gx = w * 0.76, gy = h * 0.34, gr = Math.min(62, w * 0.105);
+
+    // Tarcza manometru (0 .. 1000 kPa)
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const pKpa = b.p / 1e3;
+    const pMaxGauge = 1000;
+    for (let k = 0; k <= 10; k++) {
+      const ang = Math.PI * 0.75 + (k / 10) * Math.PI * 1.5;
+      ctx.strokeStyle = k >= 8 ? "#dc2626" : "#64748b";
+      ctx.lineWidth = k % 2 === 0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(gx + Math.cos(ang) * (gr - 9), gy + Math.sin(ang) * (gr - 9));
+      ctx.lineTo(gx + Math.cos(ang) * (gr - 3), gy + Math.sin(ang) * (gr - 3));
+      ctx.stroke();
+    }
+    const needleAng = Math.PI * 0.75 + Math.min(1, pKpa / pMaxGauge) * Math.PI * 1.5;
+    ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx + Math.cos(needleAng) * (gr - 12), gy + Math.sin(needleAng) * (gr - 12));
+    ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(gx, gy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`p = ${fmt(pKpa, 0)} kPa`, gx, gy + gr + 16);
+
+    // Karta odczytow pod manometrem
+    const cardX = w * 0.59, cardY = gy + gr + 30, cardW = w * 0.35, cardH = h - cardY - 16;
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 8); ctx.fill(); ctx.stroke();
+
+    const cxC = cardX + cardW * 0.5;
+    ctx.fillStyle = "#1e293b"; ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(`T = ${fmt(b.T, 0)} K (${state.botT_C} °C)`, cxC, cardY + 20);
+    ctx.fillStyle = "#0f766e";
+    ctx.fillText(`Gęstość ρ = ${fmt(b.rho, 2)} kg/m³`, cxC, cardY + 40);
+    ctx.fillStyle = b.dm_g > 0.5 ? "#dc2626" : "#475569";
+    ctx.fillText(`Ubyło z butli: Δm = ${fmt(b.dm_g, 1)} g`, cxC, cardY + 60);
+    ctx.restore();
+  }
+
+  // Render Trybu 3: Izolowany cylinder z dwiema komorami i przewodzacym tlokiem (Zad. M5)
+  function renderChambersScene(w, h) {
+    const ch = calcChambersTarget();
+    const padX = 28;
+    const cylL = padX, cylR = w - padX;
+    const cylW = cylR - cylL;
+    const cylH = Math.min(190, h * 0.52);
+    const cylT = h * 0.50 - cylH * 0.5;
+    const cylB = cylT + cylH;
+    const pistX = cylL + state.chSplit * cylW;
+
+    ctx.save();
+    // Gruba izolacja termiczna (adiabatyczna) wokol calego cylindra
+    ctx.fillStyle = "#e2e8f0";
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cylL - 10, cylT - 10, cylW + 20, cylH + 20, 8); ctx.fill(); ctx.stroke();
+
+    // Wnetrza obu komor z tlem lekko zabarwionym wg temperatury
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(cylL, cylT, cylW, cylH);
+
+    // Czasteczki w lewej komorze
+    const col1 = tempToColor(state.chT1);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cylL, cylT, Math.max(4, pistX - 6 - cylL), cylH); ctx.clip();
+    state.chParticlesL.forEach((p) => {
+      drawMolecule(cylL + p.x * Math.max(10, pistX - 6 - cylL), cylT + p.y * cylH, p, "mono", col1);
+    });
+    ctx.restore();
+
+    // Czasteczki w prawej komorze
+    const col2 = tempToColor(state.chT2);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pistX + 6, cylT, Math.max(4, cylR - (pistX + 6)), cylH); ctx.clip();
+    state.chParticlesR.forEach((p) => {
+      drawMolecule(pistX + 6 + p.x * Math.max(10, cylR - (pistX + 6)), cylT + p.y * cylH, p, "mono", col2);
+    });
+    ctx.restore();
+
+    // Tlok przewodzacy cieplo (miedziany)
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(pistX - 6, cylT, 12, cylH);
+    ctx.strokeRect(pistX - 6, cylT, 12, cylH);
+
+    // Bolce blokady gdy tlok jest zablokowany
+    if (!state.chUnlocked) {
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(pistX - 3, cylT - 14, 6, 16);
+      ctx.fillRect(pistX - 3, cylB - 2, 6, 16);
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Tłok ZABLOKOWANY", pistX, cylT - 20);
+    } else {
+      ctx.fillStyle = "#0f766e"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Tłok swobodny (przewodzi ciepło)", pistX, cylT - 18);
+    }
+
+    // Etykiety obu komor pod cylindrem
+    const cx1 = (cylL + pistX) * 0.5;
+    const cx2 = (pistX + cylR) * 0.5;
+    ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = "#1d4ed8";
+    ctx.fillText(`Komora 1: n₁=${fmt(state.chN1, 1)} mol`, Math.max(cylL + 65, cx1), cylB + 26);
+    ctx.fillStyle = "#334155"; ctx.font = "11px sans-serif";
+    ctx.fillText(`T₁ = ${fmt(state.chT1, 0)} K  |  p₁ = ${fmt(ch.p1_kPa, 0)} kPa  |  V₁ = ${fmt(state.chSplit * 100, 1)}%`, Math.max(cylL + 85, cx1), cylB + 43);
+
+    ctx.font = "bold 11.5px sans-serif"; ctx.fillStyle = "#dc2626";
+    ctx.fillText(`Komora 2: n₂=${fmt(state.chN2, 1)} mol`, Math.min(cylR - 65, cx2), cylB + 26);
+    ctx.fillStyle = "#334155"; ctx.font = "11px sans-serif";
+    ctx.fillText(`T₂ = ${fmt(state.chT2, 0)} K  |  p₂ = ${fmt(ch.p2_kPa, 0)} kPa  |  V₂ = ${fmt((1 - state.chSplit) * 100, 1)}%`, Math.min(cylR - 85, cx2), cylB + 43);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "kinetic") renderKineticScene(w, h);
+    else if (state.mode === "bottle") renderBottleScene(w, h);
+    else renderChambersScene(w, h);
+  }
+
+  // Uniwersalny wykres 2D dla dolnych kart
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 0, series = [], curX = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMid, yDigits), padL - 4, toY(yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    if (curX !== null && curX >= xMin && curX <= xMax) {
+      gCtx.strokeStyle = "rgba(15, 23, 42, 0.28)";
+      gCtx.setLineDash([3, 3]);
+      gCtx.beginPath(); gCtx.moveTo(toX(curX), padT); gCtx.lineTo(toX(curX), padT + plotH); gCtx.stroke();
+      gCtx.setLineDash([]);
+    }
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.2;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy porownawczy (z opcjonalnym podzialem na 2 czesci)
+  function drawBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 66, padR = 58, padT = 16, padB = 16;
+    const barW = w - padL - padR;
+    const maxV = Math.max(0.1, ...items.map((it) => it.val));
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+      gCtx.fillStyle = "#e2e8f0"; gCtx.fillRect(padL, y, barW, bh);
+      if (it.subVal !== undefined) {
+        const w1 = barW * Math.min(1, it.subVal / maxV);
+        const w2 = barW * Math.min(1, (it.val - it.subVal) / maxV);
+        gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, w1, bh);
+        gCtx.fillStyle = it.color2 || "#a855f7"; gCtx.fillRect(padL + w1, y, w2, bh);
+      } else {
+        gCtx.fillStyle = it.color; gCtx.fillRect(padL, y, barW * Math.min(1, it.val / maxV), bh);
+      }
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "kinetic") {
+      const pair = GAS_PAIRS[state.kinPair];
+      const gL = pair.left, gR = pair.right;
+      const vL = calcVrms(state.kinT, gL.mu);
+      const vR = calcVrms(state.kinT, gR.mu);
+
+      // Wykres 1: Rozklad Maxwella-Boltzmanna f(v) (znormalizowany do szczytu wyzszego z dwoch)
+      const vMaxPlot = Math.max(2200, Math.ceil(Math.max(vL, vR) * 1.65 / 500) * 500);
+      const mbRaw = (v, mu) => {
+        const a = mu / (2 * R_GAS * state.kinT);
+        return Math.pow(a, 1.5) * v * v * Math.exp(-a * v * v);
+      };
+      let peakMax = 1e-12;
+      [gL, gR].forEach((g) => {
+        const vp = Math.sqrt((2 * R_GAS * state.kinT) / g.mu);
+        peakMax = Math.max(peakMax, mbRaw(vp, g.mu));
+      });
+      const makeMB = (g) => {
+        const pts = [];
+        for (let i = 0; i <= 100; i++) {
+          const v = (i / 100) * vMaxPlot;
+          pts.push({ x: v, y: mbRaw(v, g.mu) / peakMax });
+        }
+        const vr = calcVrms(state.kinT, g.mu);
+        return { color: g.color, pts, dot: { x: vr, y: mbRaw(vr, g.mu) / peakMax } };
+      };
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: vMaxPlot, yMin: 0, yMax: 1.1, yDigits: 1,
+        xLabels: [{ x: 0, text: "0 m/s", align: "left" }, { x: vMaxPlot * 0.5, text: `${vMaxPlot * 0.5}`, align: "center" }, { x: vMaxPlot, text: `${vMaxPlot} m/s`, align: "right" }],
+        series: [makeMB(gL), makeMB(gR)]
+      });
+
+      // Wykres 2: v_sk(T) dla T w [100, 900] K
+      const ptsVL = [], ptsVR = [];
+      for (let T = 100; T <= 900; T += 20) {
+        ptsVL.push({ x: T, y: calcVrms(T, gL.mu) });
+        ptsVR.push({ x: T, y: calcVrms(T, gR.mu) });
+      }
+      const vCap = Math.max(calcVrms(900, gL.mu), calcVrms(900, gR.mu)) * 1.1;
+      drawChart(graph2, gctx2, {
+        xMin: 100, xMax: 900, yMin: 0, yMax: vCap, yDigits: 0, curX: state.kinT,
+        xLabels: [{ x: 100, text: "100 K", align: "left" }, { x: 500, text: "500 K", align: "center" }, { x: 900, text: "900 K", align: "right" }],
+        series: [
+          { color: gL.color, pts: ptsVL, dot: { x: state.kinT, y: vL } },
+          { color: gR.color, pts: ptsVR, dot: { x: state.kinT, y: vR } }
+        ]
+      });
+
+      // Wykres 3: Energia wewnetrzna U (podzial na postepowa 3/2 i obrotowa (i-3)/2)
+      const uPost = 1.5 * state.kinN * R_GAS * state.kinT * 1e-3;
+      const uL = (gL.i / 2) * state.kinN * R_GAS * state.kinT * 1e-3;
+      const uR = (gR.i / 2) * state.kinN * R_GAS * state.kinT * 1e-3;
+      drawBars(graph3, gctx3, [
+        { label: `${gL.sym} (i=${gL.i})`, val: uL, subVal: uPost, txt: `${fmt(uL, 2)} kJ`, color: gL.color, color2: "#a855f7" },
+        { label: `${gR.sym} (i=${gR.i})`, val: uR, subVal: uPost, txt: `${fmt(uR, 2)} kJ`, color: gR.color, color2: "#a855f7" }
+      ]);
+    } else if (state.mode === "bottle") {
+      const b = calcBottle();
+      // Wykres 1: Izochory p(T) [kPa vs K] dla n1 (pelna butla) i aktualnego n
+      const tMin = 200, tMax = 420;
+      const pAt = (nVal, T) => (nVal * R_GAS * T) / b.V * 1e-3;
+      const pCap = Math.max(900, pAt(b.n1, tMax) * 1.1);
+      drawChart(graph1, gctx1, {
+        xMin: tMin, xMax: tMax, yMin: 0, yMax: pCap, yDigits: 0, curX: b.T,
+        xLabels: [{ x: 200, text: "200 K", align: "left" }, { x: 300, text: "300 K", align: "center" }, { x: 420, text: "420 K", align: "right" }],
+        series: [
+          { color: "#94a3b8", dashed: true, lw: 1.6, pts: [{ x: tMin, y: pAt(b.n1, tMin) }, { x: tMax, y: pAt(b.n1, tMax) }], dot: { x: b.T1, y: pAt(b.n1, b.T1) } },
+          { color: "#0f766e", pts: [{ x: tMin, y: pAt(b.n, tMin) }, { x: tMax, y: pAt(b.n, tMax) }], dot: { x: b.T, y: b.p / 1e3 } }
+        ]
+      });
+
+      // Wykres 2: Gestosc rho(T) przy biezacym cisnieniu p (rho = p*mu/(R*T))
+      const ptsRho = [];
+      for (let T = 200; T <= 420; T += 10) {
+        ptsRho.push({ x: T, y: (b.p * b.mu) / (R_GAS * T) });
+      }
+      drawChart(graph2, gctx2, {
+        xMin: 200, xMax: 420, yMin: 0, yMax: Math.max(2, ptsRho[0].y * 1.15), yDigits: 1, curX: b.T,
+        xLabels: [{ x: 200, text: "200 K", align: "left" }, { x: 300, text: "300 K", align: "center" }, { x: 420, text: "420 K", align: "right" }],
+        series: [{ color: "#1d4ed8", pts: ptsRho, dot: { x: b.T, y: b.rho } }]
+      });
+
+      // Wykres 3: Bilans masy gazu (m1 poczatkowe, m2 w butli, Delta m ucieklo)
+      drawBars(graph3, gctx3, [
+        { label: "Start m₁", val: b.m1 * 1e3, txt: `${fmt(b.m1 * 1e3, 1)} g`, color: "#64748b" },
+        { label: "W butli m₂", val: b.m * 1e3, txt: `${fmt(b.m * 1e3, 1)} g`, color: "#0f766e" },
+        { label: "Uciekło Δm", val: b.dm_g, txt: `${fmt(b.dm_g, 1)} g`, color: "#dc2626" }
+      ]);
+    } else {
+      // Tryb 3: Dwie komory (ewolucja T1, T2, p1, p2 oraz bilans U1, U2, U_calk)
+      const ch = calcChambersTarget();
+      const tMax = Math.max(4.0, state.chTime);
+      const tLabels = [{ x: 0, text: "0 s", align: "left" }, { x: tMax, text: `${fmt(tMax, 1)} s`, align: "right" }];
+
+      const tMaxPlot = Math.max(state.chT1_0, state.chT2_0) * 1.1;
+      const tMinPlot = Math.min(state.chT1_0, state.chT2_0) * 0.85;
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: tMax, yMin: tMinPlot, yMax: tMaxPlot, yDigits: 0, xLabels: tLabels,
+        series: [
+          { color: "#1d4ed8", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.T1 })) },
+          { color: "#dc2626", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.T2 })) }
+        ]
+      });
+
+      const pMaxPlot = Math.max(100, ...state.chHist.map((pt) => Math.max(pt.p1, pt.p2))) * 1.15;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: tMax, yMin: 0, yMax: pMaxPlot, yDigits: 0, xLabels: tLabels,
+        series: [
+          { color: "#1d4ed8", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.p1 })) },
+          { color: "#dc2626", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.p2 })) }
+        ]
+      });
+
+      const uMaxPlot = ch.Utot * 1.15;
+      drawChart(graph3, gctx3, {
+        xMin: 0, xMax: tMax, yMin: 0, yMax: uMaxPlot, yDigits: 1, xLabels: tLabels,
+        series: [
+          { color: "#0f766e", lw: 1.7, dashed: true, pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.U1 + pt.U2 })) },
+          { color: "#1d4ed8", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.U1 })) },
+          { color: "#dc2626", pts: state.chHist.map((pt) => ({ x: pt.t, y: pt.U2 })) }
+        ]
+      });
+    }
+  }
+
+  // Aktualizacja rownan, etykiet i statusow
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "kinetic") {
+      const pair = GAS_PAIRS[state.kinPair];
+      const gL = pair.left, gR = pair.right;
+      const vL = calcVrms(state.kinT, gL.mu);
+      const vR = calcVrms(state.kinT, gR.mu);
+      const ekL = (gL.i / 2) * KB * state.kinT * 1e21; // [zJ = 10^-21 J]
+      const uL = (gL.i / 2) * state.kinN * R_GAS * state.kinT;
+      const uR = (gR.i / 2) * state.kinN * R_GAS * state.kinT;
+
+      document.getElementById("lblKinT").textContent = `${state.kinT} K (${state.kinT - 273} °C)`;
+      document.getElementById("lblKinN").textContent = `${fmt(state.kinN, 1)} mol`;
+
+      eqLabel1.textContent = "1. Energia cząsteczki i prędkość średnia kwadratowa (Zad. 2)";
+      eqBox1.innerHTML =
+        `E<sub>k,śr</sub>(${gL.sym}) = (${gL.i}/2)k<sub>B</sub>T = <span class="eq-val">${fmt(ekL, 2)}&middot;10<sup>&minus;21</sup> J</span><br>` +
+        `v<sub>sk</sub>(${gL.sym}) = <span class="eq-val">${fmtInt(vL)} m/s</span> &nbsp;|&nbsp; v<sub>sk</sub>(${gR.sym}) = <span class="eq-val">${fmtInt(vR)} m/s</span>`;
+
+      eqLabel2.textContent = "2. Energia wewnętrzna U = (i/2)nRT i stosunek U₁ / U₂";
+      eqBox2.innerHTML =
+        `U(${gL.sym}) = ${fmtInt(uL)} J, &nbsp; U(${gR.sym}) = ${fmtInt(uR)} J &nbsp;&rArr;&nbsp; ` +
+        `U<sub>1</sub>/U<sub>2</sub> = i<sub>1</sub>/i<sub>2</sub> = <span class="eq-val">${gL.i}/${gR.i} = ${fmt(gL.i / gR.i, 2)}</span>`;
+
+      note.className = "callout ok";
+      note.innerHTML = gL.i === gR.i
+        ? `<strong>Oba gazy jednoatomowe (i = 3):</strong> mimo że atom argonu jest 10&times; cięższy i porusza się ponad 3&times; wolniej niż hel, w tej samej temperaturze ich średnie energie kinetyczne i energie wewnętrzne są <strong>dokładnie równe</strong>!`
+        : `<strong>Rola stopni swobody (Zad. 2):</strong> w tej samej temperaturze średnia energia ruchu <em>postępowego</em> obu gazów jest równa (${fmt(1.5 * state.kinN * R_GAS * state.kinT * 1e-3, 2)} kJ), ale ${gR.sym} magazynuje dodatkową energię w <strong>obrotach</strong> (fioletowa część słupka na wykresie 3)!`;
+
+      pill.className = "status-pill ok";
+      pill.textContent = `T = ${state.kinT} K: ${gL.sym} (i=${gL.i}) vs ${gR.sym} (i=${gR.i})`;
+
+      document.getElementById("mLabel1").innerHTML = `Prędkość v<sub>sk</sub> (${gL.sym})`;
+      document.getElementById("mVal1").textContent = `${fmtInt(vL)} m/s`;
+      document.getElementById("mLabel2").innerHTML = `Prędkość v<sub>sk</sub> (${gR.sym})`;
+      document.getElementById("mVal2").textContent = `${fmtInt(vR)} m/s`;
+      document.getElementById("mLabel3").innerHTML = `Energia U (${gL.sym})`;
+      document.getElementById("mVal3").textContent = `${fmtInt(uL)} J`;
+      document.getElementById("mLabel4").innerHTML = `Energia U (${gR.sym})`;
+      document.getElementById("mVal4").textContent = `${fmtInt(uR)} J`;
+
+      document.getElementById("graphsTitle").textContent = "Rozkład prędkości Maxwella–Boltzmanna f(v), krzywe v_sk(T) oraz podział energii na postęp i obrót";
+      document.getElementById("gTitle1").innerHTML = "Rozkład prędkości f(v)";
+      document.getElementById("gSub1").textContent = " — kropki = v_sk obu gazów";
+      document.getElementById("gVal1").textContent = `T = ${state.kinT} K`;
+      document.getElementById("gTitle2").innerHTML = "v<sub>sk</sub>(T) [m/s]";
+      document.getElementById("gSub2").textContent = " — lżejszy gaz zawsze wyżej";
+      document.getElementById("gVal2").textContent = `${fmtInt(vL)} vs ${fmtInt(vR)}`;
+      document.getElementById("gTitle3").innerHTML = "Energia U [kJ] (postęp + obrót)";
+      document.getElementById("gSub3").textContent = " — fioletowy = energia obrotowa";
+      document.getElementById("gVal3").textContent = `U₁/U₂ = ${fmt(gL.i / gR.i, 2)}`;
+      document.getElementById("graphStatus").textContent = `R = 8,31 J/(mol·K), k_B = 1,38·10⁻²³ J/K`;
+    } else if (state.mode === "bottle") {
+      const b = calcBottle();
+      document.getElementById("lblBotT").textContent = `${state.botT_C} °C (${fmt(b.T, 0)} K)`;
+      document.getElementById("lblBotFrac").textContent = `${state.botFrac}% (${fmt(b.n, 2)} mol, ${fmt(b.m * 1e3, 1)} g)`;
+      document.getElementById("lblBotV").textContent = `${state.botV_dm3} dm³ (${fmt(b.V, 3)} m³)`;
+
+      eqLabel1.textContent = "1. Równanie Clapeyrona i gęstość gazu w butli (Zad. 3)";
+      eqBox1.innerHTML =
+        `p = nRT/V = <span class="eq-val">${fmt(b.p / 1e3, 1)} kPa</span> &nbsp;|&nbsp; ` +
+        `&rho; = p&mu;/(RT) = <span class="eq-val">${fmt(b.rho, 2)} kg/m&sup3;</span>`;
+
+      eqLabel2.textContent = "2. Bilans masy przy otwartym zaworze (n ≠ const)";
+      eqBox2.innerHTML =
+        `m<sub>1</sub> = ${fmt(b.m1 * 1e3, 1)} g &nbsp;&rarr;&nbsp; m<sub>2</sub> = <span class="eq-val">${fmt(b.m * 1e3, 1)} g</span> &nbsp;|&nbsp; ` +
+        `Ubyło: |&Delta;m| = <span style="color:var(--red); font-weight:700;">${fmt(b.dm_g, 1)} g</span> (${100 - state.botFrac}%)`;
+
+      if (state.botFrac < 99) {
+        note.className = "callout alert";
+        note.innerHTML =
+          "<strong>Uwaga (n &ne; const — Zad. 3):</strong> ponieważ część gazu uciekła przez zawór, nie wolno używać p₁V₁/T₁ = p₂V₂/T₂! Zobacz na wykresie 1: zielony punkt zszedł poniżej szarej prostej izochory dla pełnej butli.";
+        pill.className = "status-pill warn";
+        pill.textContent = `Po upuszczeniu: zostało ${state.botFrac}% masy (${fmt(b.p / 1e3, 0)} kPa)`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML =
+          "<strong>Szczelna butla (n = const):</strong> zmiana temperatury przesuwa punkt wzdłuż jednej prostej izochory p &prop; T na wykresie 1. Przesuń suwak zaworu w lewo, aby wypuścić gaz!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Pełna butla (100%): p = ${fmt(b.p / 1e3, 0)} kPa, ρ = ${fmt(b.rho, 2)} kg/m³`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "Ciśnienie p";
+      document.getElementById("mVal1").textContent = `${fmt(b.p / 1e3, 1)} kPa`;
+      document.getElementById("mLabel2").innerHTML = "Gęstość &rho; = p&mu;/(RT)";
+      document.getElementById("mVal2").textContent = `${fmt(b.rho, 2)} kg/m³`;
+      document.getElementById("mLabel3").innerHTML = "Masa w butli m";
+      document.getElementById("mVal3").textContent = `${fmt(b.m * 1e3, 1)} g`;
+      document.getElementById("mLabel4").innerHTML = "Ubytek |&Delta;m|";
+      document.getElementById("mVal4").textContent = `${fmt(b.dm_g, 1)} g`;
+
+      document.getElementById("graphsTitle").textContent = "Izochory p(T) (szara = pełna, zielona = bieżąca), gęstość ρ(T) oraz bilans masy";
+      document.getElementById("gTitle1").innerHTML = "p(T) [kPa]";
+      document.getElementById("gSub1").textContent = " — szara: n₁, ziel.: aktualne n";
+      document.getElementById("gVal1").textContent = `${fmt(b.p / 1e3, 0)} kPa`;
+      document.getElementById("gTitle2").innerHTML = "Gęstość &rho;(T) [kg/m&sup3;]";
+      document.getElementById("gSub2").textContent = " — maleje jak 1/T przy stałym p";
+      document.getElementById("gVal2").textContent = `${fmt(b.rho, 2)} kg/m³`;
+      document.getElementById("gTitle3").innerHTML = "Bilans masy gazu [g]";
+      document.getElementById("gSub3").textContent = " — m₁ = m₂ + |Δm|";
+      document.getElementById("gVal3").textContent = `−${fmt(b.dm_g, 1)} g`;
+      document.getElementById("graphStatus").textContent = `V = ${state.botV_dm3} dm³, μ = ${state.botMu_g} g/mol`;
+    } else {
+      const ch = calcChambersTarget();
+      document.getElementById("lblChN1").textContent = `${fmt(state.chN1, 1)} mol`;
+      document.getElementById("lblChT1").textContent = `${state.chT1_0} K`;
+      document.getElementById("lblChN2").textContent = `${fmt(state.chN2, 1)} mol`;
+      document.getElementById("lblChT2").textContent = `${state.chT2_0} K`;
+
+      eqLabel1.textContent = "1. Równowaga termiczna (izolowany cylinder: U₁ + U₂ = const, Zad. M5)";
+      eqBox1.innerHTML =
+        `T<sub>f</sub> = (n<sub>1</sub>T<sub>1</sub> + n<sub>2</sub>T<sub>2</sub>) / (n<sub>1</sub> + n<sub>2</sub>) = <span class="eq-val">${fmt(ch.Tf, 1)} K</span><br>` +
+        `Bieżące: T<sub>1</sub> = <strong>${fmt(state.chT1, 1)} K</strong>, T<sub>2</sub> = <strong>${fmt(state.chT2, 1)} K</strong>`;
+
+      eqLabel2.textContent = "2. Równowaga mechaniczna (p₁ = p₂ ⇒ V₁ / V₂ = n₁ / n₂)";
+      const ratioCur = state.chSplit / (1 - state.chSplit);
+      eqBox2.innerHTML =
+        `Docelowo: V<sub>1</sub>/V<sub>2</sub> = n<sub>1</sub>/n<sub>2</sub> = <span class="eq-val">${fmt(state.chN1 / state.chN2, 3)}</span> (${fmt(ch.splitF * 100, 1)}% : ${fmt((1 - ch.splitF) * 100, 1)}%)<br>` +
+        `Bieżące: V<sub>1</sub>/V<sub>2</sub> = <strong>${fmt(ratioCur, 3)}</strong> &nbsp;|&nbsp; U<sub>całk</sub> = ${fmt(ch.Utot, 2)} kJ = const`;
+
+      const settled = state.chUnlocked && Math.abs(state.chT1 - ch.Tf) < 1.5 && Math.abs(state.chSplit - ch.splitF) < 0.005;
+      if (!state.chUnlocked) {
+        note.innerHTML = "<strong>Tłok zablokowany w połowie cylindra:</strong> kliknij zielony przycisk <strong>„Odblokuj tłok!”</strong>, aby pozwolić na wymianę ciepła i wyrównanie ciśnień między komorami.";
+        pill.className = "status-pill warn";
+        pill.textContent = "Tłok zablokowany — kliknij „Odblokuj tłok!”";
+      } else if (settled) {
+        note.className = "callout ok";
+        note.innerHTML = `<strong>Osiągnięto pełną równowagę (Zad. M5)!</strong> Temperatury wyrównały się do średniej ważonej T<sub>f</sub> = ${fmt(ch.Tf, 1)} K, ciśnienia są równe (${fmt(ch.pf_kPa, 0)} kPa), a objętości podzieliły się w stosunku n₁/n₂ = ${fmt(state.chN1 / state.chN2, 2)}.`;
+        pill.className = "status-pill ok";
+        pill.textContent = `Równowaga: T_f = ${fmt(ch.Tf, 0)} K, V₁/V₂ = ${fmt(state.chN1 / state.chN2, 2)}`;
+      } else {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Dążenie do równowagi:</strong> wyższe ciśnienie spycha tłok, a przez miedzianą przegrodę przepływa ciepło od cieplejszego gazu do zimniejszego — suma U₁ + U₂ pozostaje idealnie stała!";
+        pill.className = "status-pill ok";
+        pill.textContent = `Wyrównywanie: T₁=${fmt(state.chT1, 0)} K, T₂=${fmt(state.chT2, 0)} K`;
+      }
+
+      document.getElementById("mLabel1").innerHTML = "T<sub>1</sub> / T<sub>2</sub> [K]";
+      document.getElementById("mVal1").textContent = `${fmt(state.chT1, 0)} / ${fmt(state.chT2, 0)} K`;
+      document.getElementById("mLabel2").innerHTML = "Docelowe T<sub>f</sub>";
+      document.getElementById("mVal2").textContent = `${fmt(ch.Tf, 1)} K`;
+      document.getElementById("mLabel3").innerHTML = "Stosunek V<sub>1</sub> / V<sub>2</sub>";
+      document.getElementById("mVal3").textContent = fmt(ratioCur, 3);
+      document.getElementById("mLabel4").innerHTML = "Suma U<sub>1</sub> + U<sub>2</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(ch.Utot, 2)} kJ`;
+
+      document.getElementById("graphsTitle").textContent = "Wyrównywanie temperatur T(t) → T_f, ciśnień p(t) → p_f oraz zachowanie sumy U₁ + U₂";
+      document.getElementById("gTitle1").innerHTML = "T<sub>1</sub>(t) i T<sub>2</sub>(t) [K]";
+      document.getElementById("gSub1").textContent = ` — zbiegają do T_f = ${fmt(ch.Tf, 0)} K`;
+      document.getElementById("gVal1").textContent = `${fmt(state.chT1, 0)} / ${fmt(state.chT2, 0)} K`;
+      document.getElementById("gTitle2").innerHTML = "p<sub>1</sub>(t) i p<sub>2</sub>(t) [kPa]";
+      document.getElementById("gSub2").textContent = " — równowaga mechaniczna";
+      document.getElementById("gVal2").textContent = `${fmt(ch.p1_kPa, 0)} / ${fmt(ch.p2_kPa, 0)}`;
+      document.getElementById("gTitle3").innerHTML = "U<sub>1</sub>, U<sub>2</sub> i suma [kJ]";
+      document.getElementById("gSub3").textContent = " — przerywana suma = const!";
+      document.getElementById("gVal3").textContent = `${fmt(ch.Utot, 2)} kJ`;
+      document.getElementById("graphStatus").textContent = `t = ${fmt(state.chTime, 2)} s`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isKin = state.mode === "kinetic";
+    const isBot = state.mode === "bottle";
+    const isCh = state.mode === "chambers";
+
+    document.getElementById("ctrlKinetic").style.display = isKin ? "block" : "none";
+    document.getElementById("ctrlBottle").style.display = isBot ? "block" : "none";
+    document.getElementById("ctrlChambers").style.display = isCh ? "block" : "none";
+
+    document.getElementById("wrapChkRot").style.display = isKin ? "inline-flex" : "none";
+    btnAction.style.display = isCh ? "inline-block" : "none";
+    btnAction.textContent = state.chUnlocked ? "Zablokuj i zresetuj" : "Odblokuj tłok!";
+
+    const hints = {
+      kinetic: "Po lewej szybkie, lekkie atomy helu (tylko ruch postępowy i=3); po prawej cięższe, obracające się cząsteczki wieloatomowe (i=5 lub 6).",
+      bottle: "Przesuwaj suwak zaworu (pozostała część masy) i temperatury t, aby odtworzyć oba stany z Zadania 3 oraz zobaczyć przesunięcie na wykresie p(T).",
+      chambers: "Kliknij „Odblokuj tłok!”, aby zobaczyć jednoczesne wyrównywanie temperatur (przewodzenie ciepła) i ciśnień (ruch tłoka) przy stałym U₁ + U₂."
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    selKinGas.value = state.kinPair;
+    slKinT.value = state.kinT;
+    slKinN.value = state.kinN;
+
+    selBotGas.value = String(state.botMu_g);
+    slBotT.value = state.botT_C;
+    slBotFrac.value = state.botFrac;
+    slBotV.value = state.botV_dm3;
+
+    slChN1.value = state.chN1;
+    slChT1.value = state.chT1_0;
+    slChN2.value = state.chN2;
+    slChT2.value = state.chT2_0;
+
+    modeButtons.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  selKinGas.addEventListener("change", () => { state.kinPair = selKinGas.value; initKineticParticles(); refreshAll(); });
+  slKinT.addEventListener("input", () => { state.kinT = parseFloat(slKinT.value); initKineticParticles(); refreshAll(); });
+  slKinN.addEventListener("input", () => { state.kinN = parseFloat(slKinN.value); initKineticParticles(); refreshAll(); });
+
+  selBotGas.addEventListener("change", () => { state.botMu_g = parseFloat(selBotGas.value); initBottleParticles(); refreshAll(); });
+  slBotT.addEventListener("input", () => { state.botT_C = parseFloat(slBotT.value); initBottleParticles(); refreshAll(); });
+  slBotFrac.addEventListener("input", () => {
+    const newF = parseFloat(slBotFrac.value);
+    if (newF < state.botFrac) state.valveFlash = 1.0;
+    state.botFrac = newF;
+    initBottleParticles();
+    refreshAll();
+  });
+  slBotV.addEventListener("input", () => { state.botV_dm3 = parseFloat(slBotV.value); refreshAll(); });
+
+  [slChN1, slChT1, slChN2, slChT2].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.chN1 = parseFloat(slChN1.value);
+      state.chT1_0 = parseFloat(slChT1.value);
+      state.chN2 = parseFloat(slChN2.value);
+      state.chT2_0 = parseFloat(slChT2.value);
+      resetChambers(false);
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  btnAction.addEventListener("click", () => {
+    if (!state.chUnlocked) {
+      state.chUnlocked = true;
+    } else {
+      resetChambers(false);
+    }
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  [chkVectors, chkRot].forEach((el) => el.addEventListener("change", renderScene));
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    modePresets[state.mode][0].apply();
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Aktualizacja ruchu czasteczek w znormalizowanym pudelku [0.04..0.96]
+  function stepParticles(list, dt, speedMult = 1.0) {
+    for (const p of list) {
+      p.x += p.vx * dt * speedMult;
+      p.y += p.vy * dt * speedMult;
+      p.ang += p.omega * dt * speedMult;
+      if (p.x < 0.04) { p.x = 0.04; p.vx = Math.abs(p.vx); }
+      if (p.x > 0.96) { p.x = 0.96; p.vx = -Math.abs(p.vx); }
+      if (p.y < 0.05) { p.y = 0.05; p.vy = Math.abs(p.vy); }
+      if (p.y > 0.95) { p.y = 0.95; p.vy = -Math.abs(p.vy); }
+    }
+  }
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+      state.time += dt;
+
+      if (state.mode === "kinetic") {
+        stepParticles(state.kinParticlesL, dt);
+        stepParticles(state.kinParticlesR, dt);
+        renderScene();
+      } else if (state.mode === "bottle") {
+        stepParticles(state.botParticles, dt);
+        if (state.valveFlash > 0) state.valveFlash = Math.max(0, state.valveFlash - dt * 1.4);
+        renderScene();
+      } else {
+        const sp1 = Math.sqrt(state.chT1 / state.chT1_0);
+        const sp2 = Math.sqrt(state.chT2 / state.chT2_0);
+        stepParticles(state.chParticlesL, dt, sp1);
+        stepParticles(state.chParticlesR, dt, sp2);
+
+        if (state.chUnlocked) {
+          const ch = calcChambersTarget();
+          state.chTime += dt;
+          // Relaksacja termiczna i mechaniczna z dokladnym zachowaniem U1 + U2 = const
+          const tauT = 1.15;
+          const tauV = 0.70;
+          state.chT1 += (ch.Tf - state.chT1) * (1 - Math.exp(-dt / tauT));
+          // Wyliczenie T2 scisle z zachowania energii wewnetrznej!
+          state.chT2 = (state.chN1 * state.chT1_0 + state.chN2 * state.chT2_0 - state.chN1 * state.chT1) / state.chN2;
+          state.chSplit += (ch.splitF - state.chSplit) * (1 - Math.exp(-dt / tauV));
+
+          const chNow = calcChambersTarget();
+          state.chHist.push({ t: state.chTime, T1: state.chT1, T2: state.chT2, p1: chNow.p1_kPa, p2: chNow.p2_kPa, U1: chNow.U1, U2: chNow.U2 });
+          if (state.chHist.length > 360) state.chHist.shift();
+          updateUI();
+          renderGraphs();
+        }
+        renderScene();
+      }
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  resizeCanvases();
+  modePresets.kinetic[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

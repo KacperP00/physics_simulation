@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Termodynamika — Przemiany gazowe, I zasada, adiabata i przemiana p = αV</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-light: #e6f4f1;
+      --blue: #1d4ed8;
+      --red: #dc2626;
+      --green: #15803d;
+      --amber: #d97706;
+      --purple: #7e22ce;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Naglowek i gorny pasek wyboru trybu */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px 14px;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      font-size: 0.84rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+    .back-link:hover { background: var(--accent-light); }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .mode-selector { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .mode-btn:hover {
+      background: var(--accent-light);
+      border-color: #99d5cf;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-btn .mode-name {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mode-btn.active .mode-name {
+      color: var(--accent);
+    }
+
+    .mode-btn .mode-formula {
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    }
+
+    /* Glowny uklad */
+    .layout {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(330px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 320px;
+      max-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    #simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .status-pill.ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .status-pill.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .status-pill.alert {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .hint-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: var(--bg); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: #0d625b; }
+
+    button.danger {
+      color: var(--red);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.danger:hover { background: #fee2e2; }
+
+    button.preset {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: var(--bg);
+    }
+    button.preset:hover { background: var(--accent-light); border-color: #99d5cf; }
+
+    /* Panel boczny */
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0 0 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+
+    .eq-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 11px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+    .eq-box:last-child { margin-bottom: 0; }
+
+    .eq-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .eq-math {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 0.96rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .eq-val {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .callout {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .callout.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .callout.alert {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .metric-name {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 0.91rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      margin-bottom: 9px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.84rem;
+      margin-bottom: 3px;
+    }
+
+    .control-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.84rem;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .sub-switch {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .sub-btn {
+      padding: 5px 4px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .sub-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Dolny rzad: 3 wykresy */
+    .graphs-card {
+      grid-column: 1 / -1;
+    }
+
+    .graphs-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graphs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .graphs-grid { grid-template-columns: 1fr; }
+    }
+
+    .graph-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px 6px;
+      background: #fcfdff;
+    }
+
+    .graph-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+    }
+
+    .graph-box-title { font-weight: 700; color: var(--text); }
+    .graph-box-sub { font-size: 0.74rem; color: var(--muted); }
+    .graph-box-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .graph-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="header-title">
+        <h1>Termodynamika: Przemiany gazowe, I zasada, adiabata i przemiana p = &alpha;V</h1>
+        <p>Konwencja &Delta;U = Q &minus; W (praca gazu), różnica C<sub>p</sub> = C<sub>v</sub> + R (Zad. 5 i M4), izoterma vs adiabata oraz pole trapezu dla p = &alpha;V (Zad. M6)</p>
+      </div>
+      <a class="back-link" href="../index.html">&larr; Spis symulacji</a>
+    </div>
+
+    <!-- Gorny wybor trybu symulacji -->
+    <div class="mode-selector" id="modeSelector" role="tablist" aria-label="Wybór trybu przemian gazowych">
+      <button type="button" class="mode-btn active" data-mode="processes">
+        <span class="mode-name">1. Cztery przemiany i I Zasada (Zad. 5 i M4)</span>
+        <span class="mode-formula">&Delta;U = Q &minus; W &nbsp;|&nbsp; &Delta;U = nC<sub>v</sub>&Delta;T (zawsze!) &nbsp;|&nbsp; p = p<sub>0</sub> + Mg/S</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="isoadia">
+        <span class="mode-name">2. Izoterma vs Adiabata (porównanie stromości)</span>
+        <span class="mode-formula">pV = const &nbsp;vs&nbsp; pV<sup>&kappa;</sup> = const &nbsp;|&nbsp; Q = 0 &rArr; W = &minus;&Delta;U</span>
+      </button>
+      <button type="button" class="mode-btn" data-mode="linear">
+        <span class="mode-name">3. Przemiana liniowa p = &alpha;V i ciepło molowe C (Zad. M6)</span>
+        <span class="mode-formula">W = pole trapezu &nbsp;|&nbsp; Q = &Delta;U + W &nbsp;|&nbsp; C = Q/(n&Delta;T)</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Lewa kolumna: scena cylindrow i tlokow -->
+  <section class="card">
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+      <div class="status-pill ok" id="statusPill">Przemiana izobaryczna (p = const)</div>
+    </div>
+
+    <div class="hint-bar" id="hintText">
+      Konwencja notatki: W &gt; 0 oznacza pracę wykonaną PRZEZ GAZ (rozprężanie), a &Delta;U = nC<sub>v</sub>&Delta;T obowiązuje w każdej przemianie — nawet izobarycznej!
+    </div>
+
+    <div class="toolbar">
+      <button id="btnPlay" class="primary">Pauza</button>
+      <button id="btnReset" class="danger">Resetuj przemianę</button>
+      <button id="btnSlow">Spowolnienie: 1&times;</button>
+    </div>
+  </section>
+
+  <!-- Prawa kolumna: wzory na zywo i sterowanie -->
+  <aside class="panel-stack">
+    <section class="card">
+      <h2 class="section-title">I Zasada Termodynamiki na żywo</h2>
+
+      <div class="eq-box" style="border-left-color: var(--accent);">
+        <div class="eq-label" id="eqLabel1">1. Bilans energii: ΔU = Q − W (praca gazu W)</div>
+        <div class="eq-math" id="eqBox1">...</div>
+      </div>
+
+      <div class="eq-box" style="border-left-color: var(--blue);">
+        <div class="eq-label" id="eqLabel2">2. Parametry stanu 1 → 2 oraz ciepło molowe</div>
+        <div class="eq-math" id="eqBox2">...</div>
+      </div>
+
+      <div class="callout" id="physicsNote">...</div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-name" id="mLabel1">Praca gazu W</div>
+          <div class="metric-val" id="mVal1">+5000 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel2">Zmiana &Delta;U = nC<sub>v</sub>&Delta;T</div>
+          <div class="metric-val" id="mVal2">+7500 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel3">Ciepło Q = &Delta;U + W</div>
+          <div class="metric-val" id="mVal3">+12 500 J</div>
+        </div>
+        <div class="metric">
+          <div class="metric-name" id="mLabel4">Temperatura T<sub>1</sub> &rarr; T<sub>2</sub></div>
+          <div class="metric-val" id="mVal4">301 &rarr; 602 K</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Parametry przemiany</h2>
+
+      <!-- Kontrolki Trybu 1: Cztery przemiany -->
+      <div id="ctrlProc">
+        <div class="sub-switch" id="procSwitch">
+          <button type="button" class="sub-btn active" data-proc="isobaric">Izobaryczna</button>
+          <button type="button" class="sub-btn" data-proc="isochoric">Izochoryczna</button>
+          <button type="button" class="sub-btn" data-proc="isothermal">Izotermiczna</button>
+          <button type="button" class="sub-btn" data-proc="adiabatic">Adiabatyczna</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row"><label for="selProcGas">Rodzaj gazu (stopnie swobody i)</label></div>
+          <select id="selProcGas">
+            <option value="3" selected>Jednoatomowy (i=3: C_v = 1,5R, C_p = 2,5R)</option>
+            <option value="5">Dwuatomowy (i=5: C_v = 2,5R, C_p = 3,5R)</option>
+            <option value="6">Wieloatomowy (i=6: C_v = 3R, C_p = 4R)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slProcN">Liczba moli gazu n</label>
+            <strong id="lblProcN">2,0 mol</strong>
+          </div>
+          <input type="range" id="slProcN" min="0.5" max="4.0" step="0.5" value="2.0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slProcMass">Masa tłoka M (S = 0,01 m&sup2;, p<sub>0</sub> = 100 kPa)</label>
+            <strong id="lblProcMass">0 kg (p<sub>gaz</sub> = 100 kPa)</strong>
+          </div>
+          <input type="range" id="slProcMass" min="0" max="40" step="2" value="0">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slProcRatio" id="lblProcRatioTitle">Stosunek końcowy V<sub>2</sub> / V<sub>1</sub></label>
+            <strong id="lblProcRatio">2,00&times;</strong>
+          </div>
+          <input type="range" id="slProcRatio" min="0.40" max="3.00" step="0.05" value="2.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slProcProg">Postęp przemiany (przewiń ręcznie)</label>
+            <strong id="lblProcProg">100%</strong>
+          </div>
+          <input type="range" id="slProcProg" min="0" max="100" step="1" value="0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 2: Izoterma vs Adiabata -->
+      <div id="ctrlIsoAdia" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selCompGas">Wykładnik adiabaty &kappa; = C<sub>p</sub> / C<sub>v</sub></label></div>
+          <select id="selCompGas">
+            <option value="3" selected>Jednoatomowy (i=3 &rArr; &kappa; = 5/3 &approx; 1,67)</option>
+            <option value="5">Dwuatomowy (i=5 &rArr; &kappa; = 7/5 = 1,40)</option>
+            <option value="6">Wieloatomowy (i=6 &rArr; &kappa; = 4/3 &approx; 1,33)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCompRatio">Stosunek objętości V<sub>2</sub> / V<sub>1</sub> (&gt;1 rozpr., &lt;1 spręż.)</label>
+            <strong id="lblCompRatio">2,50&times; (rozprężanie)</strong>
+          </div>
+          <input type="range" id="slCompRatio" min="0.40" max="3.20" step="0.05" value="2.50">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCompT1">Temperatura początkowa T<sub>1</sub> (wspólna)</label>
+            <strong id="lblCompT1">400 K</strong>
+          </div>
+          <input type="range" id="slCompT1" min="250" max="650" step="10" value="400">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slCompProg">Postęp przemiany (porównaj oba tłoki!)</label>
+            <strong id="lblCompProg">0%</strong>
+          </div>
+          <input type="range" id="slCompProg" min="0" max="100" step="1" value="0">
+        </div>
+      </div>
+
+      <!-- Kontrolki Trybu 3: Przemiana liniowa p = alpha*V (Zad. M6) -->
+      <div id="ctrlLin" style="display:none;">
+        <div class="control-group">
+          <div class="control-row"><label for="selLinGas">Rodzaj gazu (wpływa na C<sub>v</sub> i C)</label></div>
+          <select id="selLinGas">
+            <option value="3" selected>Jednoatomowy (i=3 &rArr; C<sub>v</sub> = 1,5R, Zad. M6)</option>
+            <option value="5">Dwuatomowy (i=5 &rArr; C<sub>v</sub> = 2,5R)</option>
+            <option value="6">Wieloatomowy (i=6 &rArr; C<sub>v</sub> = 3,0R)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLinV2">Stosunek objętości V<sub>2</sub> / V<sub>1</sub></label>
+            <strong id="lblLinV2">2,00&times; (20 &rarr; 40 dm&sup3;)</strong>
+          </div>
+          <input type="range" id="slLinV2" min="1.20" max="3.00" step="0.10" value="2.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLinP2">Stosunek ciśnień p<sub>2</sub> / p<sub>1</sub> (dla p = &alpha;V równe V<sub>2</sub>/V<sub>1</sub>!)</label>
+            <strong id="lblLinP2">2,00&times; (p = &alpha;V!)</strong>
+          </div>
+          <input type="range" id="slLinP2" min="0.50" max="3.00" step="0.10" value="2.00">
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slLinProg">Postęp przemiany 1 &rarr; 2</label>
+            <strong id="lblLinProg">0%</strong>
+          </div>
+          <input type="range" id="slLinProg" min="0" max="100" step="1" value="0">
+        </div>
+      </div>
+
+      <div class="presets-bar" id="presetsBar"></div>
+    </section>
+  </aside>
+
+  <!-- Dolny rzad: 3 wykresy -->
+  <section class="card graphs-card">
+    <div class="graphs-topbar">
+      <h2 class="section-title" id="graphsTitle" style="margin:0;">Wykres p(V) z polem pracy W, zależność V(T) / p(T) oraz bilans Q, ΔU, W</h2>
+      <span id="graphStatus" style="font-size:0.84rem; color:var(--muted); font-weight:600;">R = 8,31 J/(mol·K)</span>
+    </div>
+
+    <div class="graphs-grid">
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle1">Wykres p(V) [kPa vs dm&sup3;]</span>
+            <span class="graph-box-sub" id="gSub1"> &mdash; pole pod krzywą = praca W</span>
+          </div>
+          <span class="graph-box-val" id="gVal1" style="color:var(--accent);"></span>
+        </div>
+        <canvas id="graph1" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle2">Wykres V(T) / p(T)</span>
+            <span class="graph-box-sub" id="gSub2"> &mdash; zmiana temperatury gazu</span>
+          </div>
+          <span class="graph-box-val" id="gVal2" style="color:var(--blue);"></span>
+        </div>
+        <canvas id="graph2" class="graph-canvas"></canvas>
+      </div>
+
+      <div class="graph-box">
+        <div class="graph-box-header">
+          <div>
+            <span class="graph-box-title" id="gTitle3">Bilans I Zasady: Q, &Delta;U, W [J]</span>
+            <span class="graph-box-sub" id="gSub3"> &mdash; Q = &Delta;U + W</span>
+          </div>
+          <span class="graph-box-val" id="gVal3" style="color:var(--red);"></span>
+        </div>
+        <canvas id="graph3" class="graph-canvas"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // Stale fizyczne (zgodne z notatka)
+  const R_GAS = 8.31;
+  const P_ATM = 100000; // 10^5 Pa
+  const G_ACC = 10.0;
+  const S_PISTON = 0.01; // 0,01 m^2 (jak w Zad. M4)
+
+  // Referencje do plotien i elementow DOM
+  const canvas = document.getElementById("simCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const graph1 = document.getElementById("graph1");
+  const graph2 = document.getElementById("graph2");
+  const graph3 = document.getElementById("graph3");
+  const gctx1 = graph1.getContext("2d");
+  const gctx2 = graph2.getContext("2d");
+  const gctx3 = graph3.getContext("2d");
+
+  const modeButtons = document.querySelectorAll("#modeSelector .mode-btn");
+  const procButtons = document.querySelectorAll("#procSwitch .sub-btn");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnSlow = document.getElementById("btnSlow");
+  const presetsBar = document.getElementById("presetsBar");
+
+  const selProcGas = document.getElementById("selProcGas");
+  const slProcN = document.getElementById("slProcN");
+  const slProcMass = document.getElementById("slProcMass");
+  const slProcRatio = document.getElementById("slProcRatio");
+  const slProcProg = document.getElementById("slProcProg");
+
+  const selCompGas = document.getElementById("selCompGas");
+  const slCompRatio = document.getElementById("slCompRatio");
+  const slCompT1 = document.getElementById("slCompT1");
+  const slCompProg = document.getElementById("slCompProg");
+
+  const selLinGas = document.getElementById("selLinGas");
+  const slLinV2 = document.getElementById("slLinV2");
+  const slLinP2 = document.getElementById("slLinP2");
+  const slLinProg = document.getElementById("slLinProg");
+
+  // Glowny stan aplikacji
+  const state = {
+    mode: "processes", // "processes" | "isoadia" | "linear"
+    running: true,
+    timeScale: 1.0,
+    prog: 0.0,         // Postep biezacej przemiany [0..1]
+
+    // Tryb 1: Cztery przemiany (Zad. 5 i M4)
+    procType: "isobaric", // "isobaric" | "isochoric" | "isothermal" | "adiabatic"
+    procI: 3,
+    procN: 2.0,
+    procMass: 0,       // Masa tloka M [kg] -> p1 = p0 + Mg/S
+    procV1_dm3: 50,    // Objetosc poczatkowa [dm^3]
+    procRatio: 2.00,   // V2/V1 (lub p2/p1 dla izochorycznej)
+
+    // Tryb 2: Izoterma vs Adiabata
+    compI: 3,
+    compRatio: 2.50,
+    compT1: 400,
+
+    // Tryb 3: Przemiana liniowa p = alpha*V (Zad. M6)
+    linI: 3,
+    linV1_dm3: 20,
+    linP1_kPa: 100,
+    linV2Ratio: 2.00,
+    linP2Ratio: 2.00,
+
+    // Czasteczki w cylindrze (do animacji predkosci zaleznej od T)
+    dotsL: [],
+    dotsR: []
+  };
+
+  let lastTimestamp = null;
+
+  function fmt(val, digits = 2) {
+    return val.toFixed(digits).replace(".", ",");
+  }
+
+  function fmtSigned(val, digits = 0) {
+    const s = val > 1e-4 ? "+" : "";
+    return s + fmt(val, digits);
+  }
+
+  function fmtIntSigned(val) {
+    const r = Math.round(val);
+    return (r > 0 ? "+" : "") + r.toLocaleString("pl-PL");
+  }
+
+  function initDots() {
+    const make = (n) => Array.from({ length: n }, () => ({
+      x: 0.08 + Math.random() * 0.84,
+      y: 0.08 + Math.random() * 0.84,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.45),
+      vy: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.45)
+    }));
+    state.dotsL = make(26);
+    state.dotsR = make(26);
+  }
+
+  // Presety dydaktyczne dopasowane do zadan z notatki (Zad. 5, M4, M6)
+  const modePresets = {
+    processes: [
+      { label: "Zad. 5 (Izobar.: 2 mol, i=3, ΔV=50 dm³ → Q=12,5 kJ)", apply: () => { state.procType = "isobaric"; state.procI = 3; state.procN = 2.0; state.procMass = 0; state.procV1_dm3 = 50; state.procRatio = 2.00; state.prog = 0; state.running = true; } },
+      { label: "Zad. M4 (Tłok M=10 kg, i=5, Δh=0,2 m → Q=770 J)", apply: () => { state.procType = "isobaric"; state.procI = 5; state.procN = 1.0; state.procMass = 10; state.procV1_dm3 = 4; state.procRatio = 1.50; state.prog = 0; state.running = true; } },
+      { label: "Izochoryczne ogrzewanie (W = 0, Q = ΔU)", apply: () => { state.procType = "isochoric"; state.procI = 3; state.procN = 2.0; state.procMass = 0; state.procV1_dm3 = 50; state.procRatio = 2.00; state.prog = 0; state.running = true; } },
+      { label: "Izotermiczne rozprężanie (ΔU = 0, Q = W)", apply: () => { state.procType = "isothermal"; state.procI = 3; state.procN = 2.0; state.procMass = 0; state.procV1_dm3 = 50; state.procRatio = 2.20; state.prog = 0; state.running = true; } },
+      { label: "Adiabatyczne sprężanie (Q = 0, T rośnie!)", apply: () => { state.procType = "adiabatic"; state.procI = 3; state.procN = 2.0; state.procMass = 0; state.procV1_dm3 = 50; state.procRatio = 0.45; state.prog = 0; state.running = true; } }
+    ],
+    isoadia: [
+      { label: "Rozprężanie V₂ = 2,5 V₁ (i=3, κ = 5/3)", apply: () => { state.compI = 3; state.compRatio = 2.50; state.compT1 = 400; state.prog = 0; state.running = true; } },
+      { label: "Sprężanie V₂ = 0,45 V₁ (zapłon w silniku Diesla!)", apply: () => { state.compI = 5; state.compRatio = 0.45; state.compT1 = 300; state.prog = 0; state.running = true; } },
+      { label: "Gaz dwuatomowy (κ = 1,40 — mniejsze ochłodzenie)", apply: () => { state.compI = 5; state.compRatio = 2.50; state.compT1 = 400; state.prog = 0; state.running = true; } }
+    ],
+    linear: [
+      { label: "Zad. M6 z notatki (p = αV, i=3, V₂ = 2V₁ → C = 2R!)", apply: () => { state.linI = 3; state.linV2Ratio = 2.00; state.linP2Ratio = 2.00; state.prog = 0; state.running = true; } },
+      { label: "p = αV dla gazu dwuatomowego (i=5 → C = 3R!)", apply: () => { state.linI = 5; state.linV2Ratio = 2.00; state.linP2Ratio = 2.00; state.prog = 0; state.running = true; } },
+      { label: "Przemiana izobaryczna jako szczególny przypadek (p₂=p₁ → C=C_p)", apply: () => { state.linI = 3; state.linV2Ratio = 2.00; state.linP2Ratio = 1.00; state.prog = 0; state.running = true; } },
+      { label: "Spadające ciśnienie (p₂ = 0,6 p₁ → C < C_v!)", apply: () => { state.linI = 3; state.linV2Ratio = 2.00; state.linP2Ratio = 0.60; state.prog = 0; state.running = true; } }
+    ]
+  };
+
+  // --- Obliczenia fizyczne (konwencja notatki: Delta U = Q - W, W = praca wykonana PRZEZ gaz) ---
+
+  // Tryb 1: Cztery podstawowe przemiany
+  function calcProcess(u = state.prog) {
+    const i = state.procI;
+    const Cv = (i / 2) * R_GAS;
+    const Cp = Cv + R_GAS;
+    const kappa = Cp / Cv;
+    const n = state.procN;
+    const p1 = P_ATM + (state.procMass * G_ACC) / S_PISTON; // [Pa]
+    const V1 = state.procV1_dm3 * 1e-3;                     // [m^3]
+    const T1 = (p1 * V1) / (n * R_GAS);
+
+    let pCur, VCur, TCur, p2, V2, T2;
+    let Wcur, dUcur, Qcur, Wtot, dUtot, Qtot;
+
+    const evalAt = (f) => {
+      if (state.procType === "isobaric") {
+        const V = V1 * (1 + (state.procRatio - 1) * f);
+        const p = p1;
+        const T = T1 * (V / V1);
+        const W = p * (V - V1);
+        const dU = n * Cv * (T - T1);
+        const Q = dU + W;
+        return { p, V, T, W, dU, Q };
+      }
+      if (state.procType === "isochoric") {
+        const V = V1;
+        const p = p1 * (1 + (state.procRatio - 1) * f);
+        const T = T1 * (p / p1);
+        const W = 0;
+        const dU = n * Cv * (T - T1);
+        const Q = dU;
+        return { p, V, T, W, dU, Q };
+      }
+      if (state.procType === "isothermal") {
+        const V = V1 * (1 + (state.procRatio - 1) * f);
+        const p = (p1 * V1) / V;
+        const T = T1;
+        const W = n * R_GAS * T1 * Math.log(V / V1);
+        const dU = 0;
+        const Q = W;
+        return { p, V, T, W, dU, Q };
+      }
+      // Adiabatyczna (Q = 0, p * V^kappa = const)
+      const V = V1 * (1 + (state.procRatio - 1) * f);
+      const p = p1 * Math.pow(V1 / V, kappa);
+      const T = T1 * Math.pow(V1 / V, kappa - 1);
+      const dU = n * Cv * (T - T1);
+      const Q = 0;
+      const W = -dU;
+      return { p, V, T, W, dU, Q };
+    };
+
+    const cur = evalAt(u);
+    const fin = evalAt(1.0);
+    return { i, Cv, Cp, kappa, n, p1, V1, T1, cur, fin, evalAt };
+  }
+
+  // Tryb 2: Porownanie izotermy i adiabaty z tego samego stanu poczatkowego (n = 1 mol, V1 = 20 dm^3)
+  function calcIsoAdia(u = state.prog) {
+    const i = state.compI;
+    const Cv = (i / 2) * R_GAS;
+    const Cp = Cv + R_GAS;
+    const kappa = Cp / Cv;
+    const n = 1.0;
+    const V1 = 0.020; // 20 dm^3
+    const T1 = state.compT1;
+    const p1 = (n * R_GAS * T1) / V1;
+    const V2 = V1 * state.compRatio;
+
+    const evalAt = (f) => {
+      const V = V1 + (V2 - V1) * f;
+      // Izoterma
+      const pIso = (p1 * V1) / V;
+      const TIso = T1;
+      const WIso = n * R_GAS * T1 * Math.log(V / V1);
+      const QIso = WIso;
+      // Adiabata
+      const pAd = p1 * Math.pow(V1 / V, kappa);
+      const TAd = T1 * Math.pow(V1 / V, kappa - 1);
+      const dUAd = n * Cv * (TAd - T1);
+      const WAd = -dUAd;
+      return { V, pIso, TIso, WIso, QIso, pAd, TAd, dUAd, WAd };
+    };
+
+    return { i, Cv, Cp, kappa, n, V1, V2, T1, p1, cur: evalAt(u), fin: evalAt(1.0), evalAt };
+  }
+
+  // Tryb 3: Przemiana liniowa p(V) od (V1, p1) do (V2, p2) (Zad. M6)
+  function calcLinear(u = state.prog) {
+    const i = state.linI;
+    const Cv = (i / 2) * R_GAS;
+    const Cp = Cv + R_GAS;
+    const n = 1.0;
+    const V1 = state.linV1_dm3 * 1e-3;
+    const p1 = state.linP1_kPa * 1e3;
+    const V2 = V1 * state.linV2Ratio;
+    const p2 = p1 * state.linP2Ratio;
+    const T1 = (p1 * V1) / (n * R_GAS);
+
+    const evalAt = (f) => {
+      const V = V1 + (V2 - V1) * f;
+      const p = p1 + (p2 - p1) * f;
+      const T = (p * V) / (n * R_GAS);
+      // Pole trapezu od V1 do V
+      const W = 0.5 * (p1 + p) * (V - V1);
+      const dU = (i / 2) * (p * V - p1 * V1);
+      const Q = dU + W;
+      return { V, p, T, W, dU, Q };
+    };
+
+    const cur = evalAt(u);
+    const fin = evalAt(1.0);
+    const dT = fin.T - T1;
+    const C_over_R = Math.abs(dT) > 1e-3 ? fin.Q / (n * R_GAS * dT) : Infinity;
+    const isProp = Math.abs(state.linP2Ratio - state.linV2Ratio) < 0.02;
+
+    return { i, Cv, Cp, n, V1, p1, V2, p2, T1, cur, fin, C_over_R, isProp, evalAt };
+  }
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [canvas, graph1, graph2, graph3].forEach((c) => {
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(rect.width * dpr));
+      c.height = Math.max(1, Math.round(rect.height * dpr));
+      const context = c.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+
+  // Pomocniczy kolor od temperatury
+  function tempToColor(T) {
+    const u = Math.max(0, Math.min(1, (T - 150) / 650));
+    const r = Math.round(32 + u * 205);
+    const g = Math.round(92 + (1 - Math.abs(u - 0.45) * 2) * 55);
+    const b = Math.round(225 - u * 195);
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Rysowanie strzalki wektora
+  function drawArrow(x1, y1, x2, y2, color, label = "", side = 1, lw = 2.6) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    const ang = Math.atan2(dy, dx);
+    const hl = Math.min(10, Math.max(6, len * 0.28));
+
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(ang) * hl * 0.65, y2 - Math.sin(ang) * hl * 0.65); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+    ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+    ctx.closePath(); ctx.fill();
+
+    if (label) {
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const nx = -Math.sin(ang) * side, ny = Math.cos(ang) * side;
+      ctx.fillText(label, (x1 + x2) * 0.5 + nx * 16, (y1 + y2) * 0.5 + ny * 16);
+    }
+    ctx.restore();
+  }
+
+  // Uniwersalny pionowy cylinder z tlokiem, czasteczkami, obciaznikiem i strzalkami Q/W
+  function drawCylinder(opts) {
+    const { cx, cylW, botY, maxH, volFrac, T, p_kPa, V_dm3, Qval, Wval, insulated = false, locked = false, massKg = 0, dots, title } = opts;
+    const cylL = cx - cylW * 0.5;
+    const cylT = botY - maxH;
+    const gasH = Math.max(28, Math.min(maxH - 22, volFrac * (maxH - 24)));
+    const pistY = botY - gasH;
+
+    ctx.save();
+    // Izolacja adiabatyczna (grube szare scianki)
+    if (insulated) {
+      ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+      ctx.fillRect(cylL - 11, cylT, 11, maxH + 11);
+      ctx.fillRect(cylL + cylW, cylT, 11, maxH + 11);
+      ctx.fillRect(cylL - 11, botY, cylW + 22, 11);
+      ctx.strokeRect(cylL - 11, cylT, 11, maxH + 11);
+      ctx.strokeRect(cylL + cylW, cylT, 11, maxH + 11);
+      ctx.strokeRect(cylL - 11, botY, cylW + 22, 11);
+    }
+
+    // Wnetrze komory i czasteczki gazu
+    const col = tempToColor(T);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(cylL, cylT, cylW, maxH);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cylL + 2, pistY + 12, cylW - 4, Math.max(4, gasH - 14)); ctx.clip();
+    dots.forEach((d) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(cylL + 4 + d.x * (cylW - 8), pistY + 14 + d.y * Math.max(6, gasH - 18), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Scianki cylindra
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cylL, cylT); ctx.lineTo(cylL, botY); ctx.lineTo(cylL + cylW, botY); ctx.lineTo(cylL + cylW, cylT);
+    ctx.stroke();
+
+    // Ruchomy tlok + trzpien
+    ctx.fillStyle = "#94a3b8"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+    ctx.fillRect(cylL + 2, pistY, cylW - 4, 12);
+    ctx.strokeRect(cylL + 2, pistY, cylW - 4, 12);
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(cx - 5, pistY - 26, 10, 26);
+
+    // Blokady przy przemianie izochorycznej
+    if (locked) {
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(cylL - 6, pistY + 2, 10, 8);
+      ctx.fillRect(cylL + cylW - 4, pistY + 2, 10, 8);
+    }
+
+    // Ciezarek masy M na tloku (np. Zad. M4)
+    if (massKg > 0.5) {
+      ctx.fillStyle = "#475569"; ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(cx - 28, pistY - 22, 56, 22, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`M=${massKg} kg`, cx, pistY - 11);
+    }
+
+    // Strzalka ciepla Q pod dnem cylindra (jesli Q != 0)
+    if (!insulated && Math.abs(Qval) > 5) {
+      if (Qval > 0) {
+        drawArrow(cx, botY + 34, cx, botY + 6, "#dc2626", "Q > 0", 1, 2.6);
+      } else {
+        drawArrow(cx, botY + 6, cx, botY + 34, "#1d4ed8", "Q < 0", 1, 2.6);
+      }
+    } else if (insulated) {
+      ctx.fillStyle = "#64748b"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Izolacja (Q = 0)", cx, botY + 24);
+    }
+
+    // Strzalka pracy W obok tloka
+    if (Math.abs(Wval) > 5) {
+      const wx = cylL + cylW + (insulated ? 22 : 12);
+      if (Wval > 0) {
+        drawArrow(wx, pistY + 18, wx, pistY - 16, "#0f766e", "W>0", 1, 2.4);
+      } else {
+        drawArrow(wx, pistY - 16, wx, pistY + 18, "#d97706", "W<0", 1, 2.4);
+      }
+    }
+
+    // Naglowek i parametry nad cylindrem
+    if (title) {
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(title, cx, cylT - 26);
+    }
+    ctx.fillStyle = "#475569"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`p=${fmt(p_kPa, 0)} kPa | V=${fmt(V_dm3, 1)} dm³ | T=${fmt(T, 0)} K`, cx, cylT - 10);
+    ctx.restore();
+  }
+
+  // Render Trybu 1: Pojedynczy cylinder + panel termodynamiczny po prawej
+  function renderProcScene(w, h) {
+    const pr = calcProcess();
+    const maxV = Math.max(pr.V1, pr.fin.V) * 1.15;
+    const volFrac = pr.cur.V / maxV;
+
+    drawCylinder({
+      cx: w * 0.32,
+      cylW: Math.min(185, w * 0.30),
+      botY: h - 46,
+      maxH: h - 104,
+      volFrac,
+      T: pr.cur.T,
+      p_kPa: pr.cur.p / 1e3,
+      V_dm3: pr.cur.V * 1e3,
+      Qval: pr.fin.Q,
+      Wval: pr.fin.W,
+      insulated: state.procType === "adiabatic",
+      locked: state.procType === "isochoric",
+      massKg: state.procMass,
+      dots: state.dotsL,
+      title: ""
+    });
+
+    // Karta podsumowania strumienia energii Q = Delta U + W po prawej
+    const pX = w * 0.57, pY = 48, pW = w * 0.38, pH = h - 76;
+    ctx.save();
+    ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(pX, pY, pW, pH, 10); ctx.fill(); ctx.stroke();
+
+    const pCx = pX + pW * 0.5;
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("PRZEPŁYW ENERGII (Q = ΔU + W)", pCx, pY + 22);
+
+    const rows = [
+      { lbl: "Ciepło Q:", val: `${fmtIntSigned(pr.cur.Q)} J`, sub: `(całość: ${fmtIntSigned(pr.fin.Q)} J)`, col: "#dc2626" },
+      { lbl: "Zmiana ΔU:", val: `${fmtIntSigned(pr.cur.dU)} J`, sub: `(zawsze n·C_v·ΔT!)`, col: "#1d4ed8" },
+      { lbl: "Praca gazu W:", val: `${fmtIntSigned(pr.cur.W)} J`, sub: pr.fin.W > 0 ? "(rozprężanie)" : (pr.fin.W < 0 ? "(sprężanie)" : "(brak ruchu tłoka)"), col: "#0f766e" }
+    ];
+
+    rows.forEach((r, idx) => {
+      const yy = pY + 52 + idx * 52;
+      ctx.fillStyle = "#475569"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(r.lbl, pX + 14, yy);
+      ctx.fillStyle = r.col; ctx.font = "bold 14px monospace"; ctx.textAlign = "right";
+      ctx.fillText(r.val, pX + pW - 14, yy);
+      ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+      ctx.fillText(r.sub, pX + pW - 14, yy + 16);
+    });
+
+    // Pasek wskazujacy jak dzieli sie cieplo w izobarycznej
+    const footerY = pY + pH - 22;
+    ctx.fillStyle = "#334155"; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`Gaz: i = ${pr.i}  |  C_v = ${fmt(pr.i / 2, 1)}R  |  C_p = ${fmt(pr.i / 2 + 1, 1)}R`, pCx, footerY);
+    ctx.restore();
+  }
+
+  // Render Trybu 2: Dwa cylindry obok siebie — Izoterma vs Adiabata
+  function renderIsoAdiaScene(w, h) {
+    const c = calcIsoAdia();
+    const maxV = Math.max(c.V1, c.V2) * 1.15;
+    const volFrac = c.cur.V / maxV;
+    const cylW = Math.min(165, w * 0.27);
+
+    drawCylinder({
+      cx: w * 0.27, cylW, botY: h - 46, maxH: h - 112, volFrac,
+      T: c.cur.TIso, p_kPa: c.cur.pIso / 1e3, V_dm3: c.cur.V * 1e3,
+      Qval: c.fin.QIso, Wval: c.fin.WIso, insulated: false,
+      dots: state.dotsL, title: "1. IZOTERMA (T = const)"
+    });
+
+    drawCylinder({
+      cx: w * 0.73, cylW, botY: h - 46, maxH: h - 112, volFrac,
+      T: c.cur.TAd, p_kPa: c.cur.pAd / 1e3, V_dm3: c.cur.V * 1e3,
+      Qval: 0, Wval: c.fin.WAd, insulated: true,
+      dots: state.dotsR, title: `2. ADIABATA (Q = 0, κ = ${fmt(c.kappa, 2)})`
+    });
+  }
+
+  // Render Trybu 3: Przemiana liniowa p = alpha*V + duzy wykres trapezu pracy w scenie
+  function renderLinearScene(w, h) {
+    const ln = calcLinear();
+    const maxV = Math.max(ln.V1, ln.V2) * 1.15;
+    drawCylinder({
+      cx: w * 0.26,
+      cylW: Math.min(155, w * 0.26),
+      botY: h - 46,
+      maxH: h - 104,
+      volFrac: ln.cur.V / maxV,
+      T: ln.cur.T,
+      p_kPa: ln.cur.p / 1e3,
+      V_dm3: ln.cur.V * 1e3,
+      Qval: ln.fin.Q,
+      Wval: ln.fin.W,
+      dots: state.dotsL,
+      title: ""
+    });
+
+    // Duzy schemat geometryczny pola trapezu na prawej polowie plotna
+    const bx = w * 0.52, by = 52, bw = w * 0.43, bh = h - 94;
+    ctx.save();
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+
+    const pL = bx + 42, pR = bx + bw - 16, pT = by + 26, pB = by + bh - 28;
+    const vMaxPlot = Math.max(ln.V2 * 1e3, 62);
+    const pMaxPlot = Math.max(ln.p2 / 1e3, ln.p1 / 1e3, 310);
+    const toX = (v) => pL + (v / vMaxPlot) * (pR - pL);
+    const toY = (p) => pB - (p / pMaxPlot) * (pB - pT);
+
+    // Wypelnienie trapezu (praca W od V1 do aktualnego V)
+    const x1 = toX(ln.V1 * 1e3), y1 = toY(ln.p1 / 1e3);
+    const xCur = toX(ln.cur.V * 1e3), yCur = toY(ln.cur.p / 1e3);
+    const x2 = toX(ln.V2 * 1e3), y2 = toY(ln.p2 / 1e3);
+
+    ctx.fillStyle = "rgba(15, 118, 110, 0.20)";
+    ctx.beginPath();
+    ctx.moveTo(x1, pB); ctx.lineTo(x1, y1); ctx.lineTo(xCur, yCur); ctx.lineTo(xCur, pB);
+    ctx.closePath(); ctx.fill();
+
+    // Przedluzenie linii do poczatku ukladu jesli p = alpha*V
+    if (ln.isProp) {
+      ctx.strokeStyle = "rgba(126, 34, 206, 0.4)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Osie
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB); ctx.stroke();
+
+    // Caly odcinek 1 -> 2 oraz aktualny punkt
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xCur, yCur); ctx.stroke();
+
+    ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.arc(x1, y1, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.arc(xCur, yCur, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#0f766e"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`Pole trapezu W = ${fmt(ln.cur.W, 0)} J`, (x1 + x2) * 0.5, pB - 14);
+    ctx.fillStyle = "#334155"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(ln.isProp ? "Prosta p = α·V przechodzi przez (0, 0)" : "Odcinek liniowy p(V) — praca = pole trapezu", bx + bw * 0.5, by + 14);
+    ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+    ctx.fillText("V [dm³]", pR - 14, pB + 16);
+    ctx.textAlign = "right";
+    ctx.fillText("p [kPa]", pL - 4, pT + 4);
+    ctx.restore();
+  }
+
+  function renderScene() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    if (state.mode === "processes") renderProcScene(w, h);
+    else if (state.mode === "isoadia") renderIsoAdiaScene(w, h);
+    else renderLinearScene(w, h);
+  }
+
+  // Uniwersalny wykres liniowy 2D z opcjonalnym cieniowaniem pola pracy pod krzywa
+  function drawChart(gCanvas, gCtx, opts) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 44, padR = 12, padT = 12, padB = 22;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const { xMin, xMax, yMin = 0, yMax, xLabels, yDigits = 0, series = [], fillUnder = null } = opts;
+
+    const toX = (x) => padL + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plotW;
+    const toY = (y) => padT + plotH - ((Math.min(yMax, Math.max(yMin, y)) - yMin) / Math.max(1e-9, yMax - yMin)) * plotH;
+
+    // Cieniowanie pola pracy pod wybrana krzywa
+    if (fillUnder && fillUnder.pts && fillUnder.pts.length >= 2) {
+      gCtx.save();
+      gCtx.fillStyle = fillUnder.color || "rgba(15, 118, 110, 0.16)";
+      gCtx.beginPath();
+      gCtx.moveTo(toX(fillUnder.pts[0].x), toY(yMin));
+      fillUnder.pts.forEach((pt) => gCtx.lineTo(toX(pt.x), toY(pt.y)));
+      gCtx.lineTo(toX(fillUnder.pts[fillUnder.pts.length - 1].x), toY(yMin));
+      gCtx.closePath();
+      gCtx.fill();
+      gCtx.restore();
+    }
+
+    gCtx.strokeStyle = "#e2e8f0";
+    gCtx.setLineDash([3, 3]);
+    const yMid = (yMin + yMax) * 0.5;
+    [yMax, yMid].forEach((yv) => {
+      gCtx.beginPath(); gCtx.moveTo(padL, toY(yv)); gCtx.lineTo(padL + plotW, toY(yv)); gCtx.stroke();
+    });
+    gCtx.setLineDash([]);
+
+    gCtx.strokeStyle = "#94a3b8";
+    gCtx.beginPath();
+    gCtx.moveTo(padL, padT); gCtx.lineTo(padL, padT + plotH); gCtx.lineTo(padL + plotW, padT + plotH);
+    gCtx.stroke();
+
+    gCtx.fillStyle = "#64748b"; gCtx.font = "10px sans-serif";
+    gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+    gCtx.fillText(fmt(yMax, yDigits), padL - 4, toY(yMax));
+    gCtx.fillText(fmt(yMid, yDigits), padL - 4, toY(yMid));
+    gCtx.fillText(fmt(yMin, yDigits), padL - 4, toY(yMin));
+
+    gCtx.textBaseline = "top";
+    xLabels.forEach((lbl) => {
+      gCtx.textAlign = lbl.align || "center";
+      gCtx.fillText(lbl.text, toX(lbl.x), padT + plotH + 4);
+    });
+
+    series.forEach((s) => {
+      if (!s.pts || s.pts.length < 2) return;
+      gCtx.save();
+      gCtx.strokeStyle = s.color;
+      gCtx.lineWidth = s.lw || 2.3;
+      if (s.dashed) gCtx.setLineDash([5, 3]);
+      gCtx.beginPath();
+      s.pts.forEach((pt, idx) => {
+        const px = toX(pt.x), py = toY(pt.y);
+        if (idx === 0) gCtx.moveTo(px, py); else gCtx.lineTo(px, py);
+      });
+      gCtx.stroke();
+      gCtx.restore();
+
+      if (s.dot) {
+        gCtx.fillStyle = s.color;
+        gCtx.beginPath(); gCtx.arc(toX(s.dot.x), toY(s.dot.y), 4.0, 0, Math.PI * 2); gCtx.fill();
+      }
+    });
+  }
+
+  // Wykres slupkowy dwukierunkowy (obsluguje wartosci dodatnie i ujemne Q, Delta U, W)
+  function drawSignedBars(gCanvas, gCtx, items) {
+    const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+    gCtx.clearRect(0, 0, w, h);
+    const padL = 62, padR = 58, padT = 14, padB = 14;
+    const barW = w - padL - padR;
+    const hasNeg = items.some((it) => it.val < -1e-6);
+    const maxAbs = Math.max(1, ...items.map((it) => Math.abs(it.val)));
+    const zeroX = hasNeg ? padL + barW * 0.5 : padL;
+    const halfW = hasNeg ? barW * 0.5 : barW;
+
+    gCtx.strokeStyle = "#94a3b8"; gCtx.lineWidth = 1.2;
+    gCtx.beginPath(); gCtx.moveTo(zeroX, padT - 4); gCtx.lineTo(zeroX, h - padB + 4); gCtx.stroke();
+
+    const rowH = (h - padT - padB) / items.length;
+    items.forEach((it, idx) => {
+      const y = padT + idx * rowH + rowH * 0.16;
+      const bh = rowH * 0.64;
+      gCtx.fillStyle = "#334155"; gCtx.font = "bold 10.5px sans-serif";
+      gCtx.textAlign = "right"; gCtx.textBaseline = "middle";
+      gCtx.fillText(it.label, padL - 7, y + bh * 0.5);
+
+      const len = (Math.abs(it.val) / maxAbs) * halfW;
+      gCtx.fillStyle = it.color;
+      if (it.val >= 0) gCtx.fillRect(zeroX, y, len, bh);
+      else gCtx.fillRect(zeroX - len, y, len, bh);
+
+      gCtx.fillStyle = "#1e293b"; gCtx.textAlign = "left";
+      gCtx.fillText(it.txt, padL + barW + 5, y + bh * 0.5);
+    });
+  }
+
+  function renderGraphs() {
+    if (state.mode === "processes") {
+      const pr = calcProcess();
+      const ptsPV = [], ptsPVcur = [], ptsVT = [];
+      let vMax = Math.max(pr.V1, pr.fin.V) * 1e3 * 1.15;
+      let pMax = Math.max(pr.p1, pr.fin.p) / 1e3 * 1.18;
+      let tMax = Math.max(pr.T1, pr.fin.T) * 1.15;
+
+      for (let k = 0; k <= 60; k++) {
+        const f = k / 60;
+        const c = pr.evalAt(f);
+        ptsPV.push({ x: c.V * 1e3, y: c.p / 1e3 });
+        if (f <= state.prog + 1e-4) ptsPVcur.push({ x: c.V * 1e3, y: c.p / 1e3 });
+        ptsVT.push({ x: c.T, y: state.procType === "isochoric" ? c.p / 1e3 : c.V * 1e3 });
+      }
+
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: vMax, yMin: 0, yMax: pMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMax, text: `${fmt(vMax, 0)} dm³`, align: "right" }],
+        fillUnder: state.procType !== "isochoric" ? { pts: ptsPVcur, color: pr.fin.W >= 0 ? "rgba(15, 118, 110, 0.22)" : "rgba(217, 119, 6, 0.22)" } : null,
+        series: [
+          { color: "#cbd5e1", lw: 2.0, pts: ptsPV },
+          { color: "#0f766e", lw: 2.8, pts: ptsPVcur, dot: { x: pr.cur.V * 1e3, y: pr.cur.p / 1e3 } }
+        ]
+      });
+
+      const y2Max = state.procType === "isochoric" ? pMax : vMax;
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: tMax, yMin: 0, yMax: y2Max, yDigits: 0,
+        xLabels: [{ x: 0, text: "0 K", align: "left" }, { x: tMax, text: `${fmt(tMax, 0)} K`, align: "right" }],
+        series: [{ color: "#1d4ed8", pts: ptsVT, dot: { x: pr.cur.T, y: state.procType === "isochoric" ? pr.cur.p / 1e3 : pr.cur.V * 1e3 } }]
+      });
+
+      drawSignedBars(graph3, gctx3, [
+        { label: "Ciepło Q", val: pr.fin.Q, txt: `${fmtIntSigned(pr.fin.Q)} J`, color: "#dc2626" },
+        { label: "Zmiana ΔU", val: pr.fin.dU, txt: `${fmtIntSigned(pr.fin.dU)} J`, color: "#1d4ed8" },
+        { label: "Praca W", val: pr.fin.W, txt: `${fmtIntSigned(pr.fin.W)} J`, color: "#0f766e" }
+      ]);
+    } else if (state.mode === "isoadia") {
+      const c = calcIsoAdia();
+      const vMin = 0, vMax = Math.max(c.V1, c.V2) * 1e3 * 1.15;
+      const pMax = Math.max(c.p1, c.fin.pIso, c.fin.pAd) / 1e3 * 1.15;
+      const tMax = Math.max(c.T1, c.fin.TAd) * 1.15;
+
+      const ptsIso = [], ptsAd = [], ptsTIso = [], ptsTAd = [];
+      for (let k = 0; k <= 70; k++) {
+        const s = c.evalAt(k / 70);
+        ptsIso.push({ x: s.V * 1e3, y: s.pIso / 1e3 });
+        ptsAd.push({ x: s.V * 1e3, y: s.pAd / 1e3 });
+        ptsTIso.push({ x: s.V * 1e3, y: s.TIso });
+        ptsTAd.push({ x: s.V * 1e3, y: s.TAd });
+      }
+
+      drawChart(graph1, gctx1, {
+        xMin: vMin, xMax: vMax, yMin: 0, yMax: pMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMax, text: `${fmt(vMax, 0)} dm³`, align: "right" }],
+        fillUnder: { pts: ptsAd, color: "rgba(220, 38, 38, 0.14)" },
+        series: [
+          { color: "#1d4ed8", pts: ptsIso, dot: { x: c.cur.V * 1e3, y: c.cur.pIso / 1e3 } },
+          { color: "#dc2626", dashed: true, lw: 2.5, pts: ptsAd, dot: { x: c.cur.V * 1e3, y: c.cur.pAd / 1e3 } }
+        ]
+      });
+
+      drawChart(graph2, gctx2, {
+        xMin: vMin, xMax: vMax, yMin: 0, yMax: tMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMax, text: `${fmt(vMax, 0)} dm³`, align: "right" }],
+        series: [
+          { color: "#1d4ed8", pts: ptsTIso, dot: { x: c.cur.V * 1e3, y: c.cur.TIso } },
+          { color: "#dc2626", dashed: true, pts: ptsTAd, dot: { x: c.cur.V * 1e3, y: c.cur.TAd } }
+        ]
+      });
+
+      drawSignedBars(graph3, gctx3, [
+        { label: "W (izot.)", val: c.fin.WIso, txt: `${fmtIntSigned(c.fin.WIso)} J`, color: "#1d4ed8" },
+        { label: "W (adiab.)", val: c.fin.WAd, txt: `${fmtIntSigned(c.fin.WAd)} J`, color: "#dc2626" },
+        { label: "ΔU (adiab.)", val: c.fin.dUAd, txt: `${fmtIntSigned(c.fin.dUAd)} J`, color: "#7e22ce" }
+      ]);
+    } else {
+      const ln = calcLinear();
+      const vMax = Math.max(ln.V2 * 1e3, 62);
+      const pMax = Math.max(ln.p1, ln.p2) / 1e3 * 1.18;
+      const tMax = Math.max(ln.T1, ln.fin.T) * 1.18;
+
+      const ptsPV = [], ptsTV = [];
+      for (let k = 0; k <= 60; k++) {
+        const s = ln.evalAt(k / 60);
+        ptsPV.push({ x: s.V * 1e3, y: s.p / 1e3 });
+        ptsTV.push({ x: s.V * 1e3, y: s.T });
+      }
+
+      drawChart(graph1, gctx1, {
+        xMin: 0, xMax: vMax, yMin: 0, yMax: pMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMax, text: `${fmt(vMax, 0)} dm³`, align: "right" }],
+        fillUnder: { pts: ptsPV, color: "rgba(15, 118, 110, 0.20)" },
+        series: [{ color: "#0f766e", lw: 2.6, pts: ptsPV, dot: { x: ln.cur.V * 1e3, y: ln.cur.p / 1e3 } }]
+      });
+
+      drawChart(graph2, gctx2, {
+        xMin: 0, xMax: vMax, yMin: 0, yMax: tMax, yDigits: 0,
+        xLabels: [{ x: 0, text: "0", align: "left" }, { x: vMax, text: `${fmt(vMax, 0)} dm³`, align: "right" }],
+        series: [{ color: "#7e22ce", pts: ptsTV, dot: { x: ln.cur.V * 1e3, y: ln.cur.T } }]
+      });
+
+      drawSignedBars(graph3, gctx3, [
+        { label: "Ciepło Q", val: ln.fin.Q, txt: `${fmtIntSigned(ln.fin.Q)} J`, color: "#dc2626" },
+        { label: "Zmiana ΔU", val: ln.fin.dU, txt: `${fmtIntSigned(ln.fin.dU)} J`, color: "#1d4ed8" },
+        { label: "Praca W", val: ln.fin.W, txt: `${fmtIntSigned(ln.fin.W)} J`, color: "#0f766e" }
+      ]);
+    }
+  }
+
+  // Aktualizacja rownan, etykiet i statusu
+  function updateUI() {
+    const eqLabel1 = document.getElementById("eqLabel1");
+    const eqBox1 = document.getElementById("eqBox1");
+    const eqLabel2 = document.getElementById("eqLabel2");
+    const eqBox2 = document.getElementById("eqBox2");
+    const note = document.getElementById("physicsNote");
+    const pill = document.getElementById("statusPill");
+    note.className = "callout";
+
+    if (state.mode === "processes") {
+      const pr = calcProcess();
+      const procNames = {
+        isobaric: "Izobaryczna (p = const)",
+        isochoric: "Izochoryczna (V = const)",
+        isothermal: "Izotermiczna (T = const)",
+        adiabatic: "Adiabatyczna (Q = 0)"
+      };
+
+      document.getElementById("lblProcN").textContent = `${fmt(pr.n, 1)} mol`;
+      document.getElementById("lblProcMass").innerHTML = `${state.procMass} kg (p<sub>1</sub> = ${fmt(pr.p1 / 1e3, 0)} kPa)`;
+      document.getElementById("lblProcRatioTitle").innerHTML = state.procType === "isochoric" ? "Stosunek ciśnień p<sub>2</sub> / p<sub>1</sub>" : "Stosunek objętości V<sub>2</sub> / V<sub>1</sub>";
+      document.getElementById("lblProcRatio").textContent = `${fmt(state.procRatio, 2)}×`;
+      document.getElementById("lblProcProg").textContent = `${Math.round(state.prog * 100)}%`;
+
+      eqLabel1.textContent = "1. I Zasada Termodynamiki dla całej przemiany 1 → 2";
+      eqBox1.innerHTML =
+        `&Delta;U = <span class="eq-val">${fmtIntSigned(pr.fin.dU)} J</span> &nbsp;|&nbsp; ` +
+        `W = <span class="eq-val">${fmtIntSigned(pr.fin.W)} J</span> &nbsp;|&nbsp; ` +
+        `Q = &Delta;U + W = <span class="eq-val">${fmtIntSigned(pr.fin.Q)} J</span>`;
+
+      eqLabel2.textContent = "2. Parametry stanu i ciepło molowe (C_p = C_v + R)";
+      eqBox2.innerHTML =
+        `T: ${fmt(pr.T1, 1)} K &rarr; <strong>${fmt(pr.fin.T, 1)} K</strong> (&Delta;T = ${fmtSigned(pr.fin.T - pr.T1, 1)} K)<br>` +
+        `C<sub>v</sub> = ${fmt(pr.i / 2, 1)}R, &nbsp; C<sub>p</sub> = ${fmt(pr.i / 2 + 1, 1)}R &nbsp;|&nbsp; &Delta;V = ${fmtSigned((pr.fin.V - pr.V1) * 1e3, 1)} dm&sup3;`;
+
+      if (state.procType === "isobaric") {
+        note.className = "callout ok";
+        note.innerHTML =
+          `<strong>Pułapka maturalna (Zad. 5 i M4):</strong> w przemianie izobarycznej ciepło liczymy z <strong>C<sub>p</sub></strong> (Q = nC<sub>p</sub>&Delta;T), ale zmianę energii wewnętrznej ZAWSZE z <strong>C<sub>v</sub></strong> (&Delta;U = nC<sub>v</sub>&Delta;T). Reszta ciepła (W = nR&Delta;T) idzie na podniesienie tłoka!`;
+      } else if (state.procType === "isochoric") {
+        note.className = "callout ok";
+        note.innerHTML = "<strong>Przemiana izochoryczna (tłok zablokowany):</strong> objętość się nie zmienia (&Delta;V = 0 &rArr; W = 0). Całe dostarczone ciepło zmienia wyłącznie energię wewnętrzną gazu (Q = &Delta;U = nC<sub>v</sub>&Delta;T).";
+      } else if (state.procType === "isothermal") {
+        note.innerHTML = "<strong>Przemiana izotermiczna (T = const):</strong> energia wewnętrzna gazu doskonałego zależy tylko od T, więc &Delta;U = 0! Całe pobrane ciepło zamienia się bezpośrednio w pracę tłoka (Q = W).";
+      } else {
+        note.className = "callout alert";
+        note.innerHTML = pr.fin.W < 0
+          ? "<strong>Sprężanie adiabatyczne (Q = 0):</strong> siła zewnętrzna wykonuje pracę nad gazem (W &lt; 0), a izolacja nie pozwala na ucieczkę ciepła — cała praca podnosi temperaturę gazu (&Delta;U = &minus;W &gt; 0)!"
+          : "<strong>Rozprężanie adiabatyczne (Q = 0):</strong> gaz wykonuje pracę kosztem własnej energii wewnętrznej (&Delta;U = &minus;W &lt; 0), dlatego jego temperatura gwałtownie spada!";
+      }
+
+      pill.className = "status-pill ok";
+      pill.textContent = `${procNames[state.procType]}: Q = ${fmtIntSigned(pr.fin.Q)} J`;
+
+      document.getElementById("mLabel1").innerHTML = "Praca gazu W";
+      document.getElementById("mVal1").textContent = `${fmtIntSigned(pr.fin.W)} J`;
+      document.getElementById("mLabel2").innerHTML = "Zmiana &Delta;U";
+      document.getElementById("mVal2").textContent = `${fmtIntSigned(pr.fin.dU)} J`;
+      document.getElementById("mLabel3").innerHTML = "Ciepło Q";
+      document.getElementById("mVal3").textContent = `${fmtIntSigned(pr.fin.Q)} J`;
+      document.getElementById("mLabel4").innerHTML = "T<sub>1</sub> &rarr; T<sub>2</sub>";
+      document.getElementById("mVal4").textContent = `${fmt(pr.T1, 0)} → ${fmt(pr.fin.T, 0)} K`;
+
+      document.getElementById("graphsTitle").textContent = "Wykres p(V) z polem pracy W, przebieg V(T)/p(T) oraz bilans Q = ΔU + W";
+      document.getElementById("gTitle1").innerHTML = "Wykres p(V) [kPa vs dm&sup3;]";
+      document.getElementById("gSub1").textContent = " — cień = praca W";
+      document.getElementById("gVal1").textContent = `W = ${fmtIntSigned(pr.cur.W)} J`;
+      document.getElementById("gTitle2").innerHTML = state.procType === "isochoric" ? "Wykres p(T) [kPa vs K]" : "Wykres V(T) [dm&sup3; vs K]";
+      document.getElementById("gSub2").textContent = " — ewolucja stanu";
+      document.getElementById("gVal2").textContent = `T = ${fmt(pr.cur.T, 0)} K`;
+      document.getElementById("gTitle3").innerHTML = "Bilans Q, &Delta;U, W [J]";
+      document.getElementById("gSub3").textContent = " — dla całej przemiany";
+      document.getElementById("gVal3").textContent = `Q = ${fmtIntSigned(pr.fin.Q)} J`;
+    } else if (state.mode === "isoadia") {
+      const c = calcIsoAdia();
+      const expTxt = state.compRatio >= 1 ? "rozprężanie" : "sprężanie";
+      document.getElementById("lblCompRatio").textContent = `${fmt(state.compRatio, 2)}× (${expTxt})`;
+      document.getElementById("lblCompT1").textContent = `${state.compT1} K`;
+      document.getElementById("lblCompProg").textContent = `${Math.round(state.prog * 100)}%`;
+
+      eqLabel1.textContent = "1. Izoterma (T = const) vs Adiabata (Q = 0) z tego samego stanu 1";
+      eqBox1.innerHTML =
+        `Izoterma: T<sub>2</sub> = <strong>${fmt(c.T1, 0)} K</strong>, p<sub>2</sub> = ${fmt(c.fin.pIso / 1e3, 0)} kPa, W = <span class="eq-val">${fmtIntSigned(c.fin.WIso)} J</span><br>` +
+        `Adiabata: T<sub>2</sub> = <strong style="color:var(--red);">${fmt(c.fin.TAd, 0)} K</strong>, p<sub>2</sub> = ${fmt(c.fin.pAd / 1e3, 0)} kPa, W = <span class="eq-val">${fmtIntSigned(c.fin.WAd)} J</span>`;
+
+      eqLabel2.textContent = "2. Dlaczego adiabata jest bardziej stroma na wykresie p(V)?";
+      eqBox2.innerHTML =
+        `&kappa; = C<sub>p</sub> / C<sub>v</sub> = ${fmt(c.kappa, 2)} &gt; 1 &nbsp;&rArr;&nbsp; p<sub>adia</sub> &prop; 1/V<sup>${fmt(c.kappa, 2)}</sup> (szybciej niż 1/V!)`;
+
+      note.className = state.compRatio >= 1 ? "callout ok" : "callout alert";
+      note.innerHTML = state.compRatio >= 1
+        ? `<strong>Rozprężanie (V<sub>2</sub> &gt; V<sub>1</sub>):</strong> w adiabacie gaz nie dostaje ciepła (Q = 0), więc chłodzi się z ${c.T1} K do <strong>${fmt(c.fin.TAd, 0)} K</strong>. Ciśnienie spada niżej niż na izotermie, a praca pod krzywą jest mniejsza!`
+        : `<strong>Sprężanie (V<sub>2</sub> &lt; V<sub>1</sub>):</strong> w adiabacie praca sprężania zamienia się w energię wewnętrzną, podgrzewając gaz z ${c.T1} K aż do <strong>${fmt(c.fin.TAd, 0)} K</strong> — ciśnienie rośnie znacznie gwałtowniej niż na izotermie!`;
+
+      pill.className = "status-pill ok";
+      pill.textContent = `Adiabata (${fmt(c.fin.TAd, 0)} K) vs Izoterma (${c.T1} K)`;
+
+      document.getElementById("mLabel1").innerHTML = "Praca W (izoterma)";
+      document.getElementById("mVal1").textContent = `${fmtIntSigned(c.fin.WIso)} J`;
+      document.getElementById("mLabel2").innerHTML = "Praca W (adiabata)";
+      document.getElementById("mVal2").textContent = `${fmtIntSigned(c.fin.WAd)} J`;
+      document.getElementById("mLabel3").innerHTML = "Końcowe T<sub>2</sub> (adiab.)";
+      document.getElementById("mVal3").textContent = `${fmt(c.fin.TAd, 0)} K`;
+      document.getElementById("mLabel4").innerHTML = "Wykładnik &kappa;";
+      document.getElementById("mVal4").textContent = fmt(c.kappa, 2);
+
+      document.getElementById("graphsTitle").textContent = "Stromość krzywych p(V) (nieb. izoterma, czerw. adiabata), zmiana temperatury T(V) oraz porównanie prac";
+      document.getElementById("gTitle1").innerHTML = "p(V): Izoterma vs Adiabata";
+      document.getElementById("gSub1").textContent = " — adiabata zawsze bardziej stroma!";
+      document.getElementById("gVal1").textContent = `κ = ${fmt(c.kappa, 2)}`;
+      document.getElementById("gTitle2").innerHTML = "Temperatura T(V) [K]";
+      document.getElementById("gSub2").textContent = " — nieb. stała, czerw. T₂(V)";
+      document.getElementById("gVal2").textContent = `${fmt(c.cur.TAd, 0)} K`;
+      document.getElementById("gTitle3").innerHTML = "Porównanie W i &Delta;U [J]";
+      document.getElementById("gSub3").textContent = " — W_adia = −ΔU_adia";
+      document.getElementById("gVal3").textContent = `${fmtIntSigned(c.fin.WAd)} J`;
+    } else {
+      const ln = calcLinear();
+      document.getElementById("lblLinV2").textContent = `${fmt(state.linV2Ratio, 2)}× (${state.linV1_dm3} → ${fmt(ln.V2 * 1e3, 0)} dm³)`;
+      document.getElementById("lblLinP2").textContent = `${fmt(state.linP2Ratio, 2)}× ${ln.isProp ? "(p = α·V!)" : ""}`;
+      document.getElementById("lblLinProg").textContent = `${Math.round(state.prog * 100)}%`;
+
+      const p1V1 = ln.p1 * ln.V1;
+      eqLabel1.textContent = "1. Pole trapezu (W), ΔU oraz ciepło Q = ΔU + W (Zad. M6)";
+      eqBox1.innerHTML =
+        `W = ${fmt(ln.fin.W / p1V1, 2)}&middot;p<sub>1</sub>V<sub>1</sub> (${fmt(ln.fin.W, 0)} J) &nbsp;|&nbsp; ` +
+        `&Delta;U = ${fmt(ln.fin.dU / p1V1, 2)}&middot;p<sub>1</sub>V<sub>1</sub> (${fmt(ln.fin.dU, 0)} J)<br>` +
+        `Q = &Delta;U + W = <span class="eq-val">${fmt(ln.fin.Q / p1V1, 2)}&middot;p<sub>1</sub>V<sub>1</sub></span> (${fmt(ln.fin.Q, 0)} J)`;
+
+      eqLabel2.textContent = "2. Efektywne ciepło molowe przemiany C = Q / (nΔT)";
+      eqBox2.innerHTML = Number.isFinite(ln.C_over_R)
+        ? `nR&Delta;T = p<sub>2</sub>V<sub>2</sub> &minus; p<sub>1</sub>V<sub>1</sub> = ${fmt((ln.p2 * ln.V2 - p1V1) / p1V1, 2)}&middot;p<sub>1</sub>V<sub>1</sub> &rArr; ` +
+          `C = <span class="eq-val">${fmt(ln.C_over_R, 2)} R</span> &nbsp;(C<sub>v</sub> = ${fmt(ln.i / 2, 1)}R, C<sub>p</sub> = ${fmt(ln.i / 2 + 1, 1)}R)`
+        : "T<sub>2</sub> = T<sub>1</sub> (&Delta;T = 0) — ciepło molowe w tej przemianie nie jest zdefiniowane.";
+
+      note.className = ln.isProp ? "callout ok" : "callout";
+      note.innerHTML = ln.isProp
+        ? `<strong>Wzór ogólny dla p = &alpha;V (Zad. M6):</strong> praca trapezu wynosi dokładnie &frac12;nR&Delta;T, więc efektywne ciepło molowe wynosi ZAWSZE <strong>C = C<sub>v</sub> + &frac12;R = ${fmt(ln.i / 2 + 0.5, 1)}R</strong> (dla jednoatomowego dokładnie 2R)!`
+        : "<strong>Dowolna przemiana liniowa na p(V):</strong> nawet gdy przemiana nie jest jedną z 4 podstawowych, pracę wyznaczasz wprost jako <strong>pole trapezu</strong>, a &Delta;U z różnicy (p₂V₂ &minus; p₁V₁)!";
+
+      pill.className = "status-pill ok";
+      pill.textContent = Number.isFinite(ln.C_over_R) ? `Ciepło molowe przemiany: C = ${fmt(ln.C_over_R, 2)} R` : "ΔT = 0";
+
+      document.getElementById("mLabel1").innerHTML = "Ciepło molowe C";
+      document.getElementById("mVal1").textContent = Number.isFinite(ln.C_over_R) ? `${fmt(ln.C_over_R, 2)} R` : "∞";
+      document.getElementById("mLabel2").innerHTML = "Praca (trapez) W";
+      document.getElementById("mVal2").textContent = `${fmt(ln.fin.W, 0)} J`;
+      document.getElementById("mLabel3").innerHTML = "Zmiana &Delta;U";
+      document.getElementById("mVal3").textContent = `${fmtIntSigned(ln.fin.dU)} J`;
+      document.getElementById("mLabel4").innerHTML = "Ciepło Q = &Delta;U + W";
+      document.getElementById("mVal4").textContent = `${fmtIntSigned(ln.fin.Q)} J`;
+
+      document.getElementById("graphsTitle").textContent = "Wykres p(V) z polem trapezu, krzywa T(V) (parabola dla p = αV!) oraz bilans Q, ΔU, W";
+      document.getElementById("gTitle1").innerHTML = "p(V) — pole trapezu W";
+      document.getElementById("gSub1").textContent = " — W = ½(p₁+p₂)(V₂−V₁)";
+      document.getElementById("gVal1").textContent = `${fmt(ln.fin.W, 0)} J`;
+      document.getElementById("gTitle2").innerHTML = "Temperatura T(V) [K]";
+      document.getElementById("gSub2").textContent = ln.isProp ? " — parabola T ∝ V²!" : " — nieliniowa zmiana T";
+      document.getElementById("gVal2").textContent = `${fmt(ln.cur.T, 0)} K`;
+      document.getElementById("gTitle3").innerHTML = "Bilans Q, &Delta;U, W [J]";
+      document.getElementById("gSub3").textContent = ` — C = ${Number.isFinite(ln.C_over_R) ? fmt(ln.C_over_R, 2) + "R" : "—"}`;
+      document.getElementById("gVal3").textContent = `${fmtIntSigned(ln.fin.Q)} J`;
+    }
+  }
+
+  function renderPresets() {
+    presetsBar.innerHTML = "";
+    (modePresets[state.mode] || []).forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.textContent = p.label;
+      b.addEventListener("click", () => {
+        p.apply();
+        syncControlsVisibility();
+        refreshAll();
+      });
+      presetsBar.appendChild(b);
+    });
+  }
+
+  function syncControlsVisibility() {
+    const isProc = state.mode === "processes";
+    const isIso = state.mode === "isoadia";
+    const isLin = state.mode === "linear";
+
+    document.getElementById("ctrlProc").style.display = isProc ? "block" : "none";
+    document.getElementById("ctrlIsoAdia").style.display = isIso ? "block" : "none";
+    document.getElementById("ctrlLin").style.display = isLin ? "block" : "none";
+
+    const hints = {
+      processes: "Konwencja notatki: W > 0 oznacza pracę wykonaną PRZEZ GAZ (rozprężanie), a ΔU = nC_vΔT obowiązuje w każdej przemianie — nawet izobarycznej!",
+      isoadia: "Oba cylindry startują z tego samego stanu (p₁, V₁, T₁) i zmieniają objętość do V₂. Porównaj spadek temperatury i stromość krzywej na p(V)!",
+      linear: "Przemiana liniowa p(V) z Zadania M6: gdy p₂/p₁ = V₂/V₁, prosta przechodzi przez (0, 0) i dla gazu jednoatomowego zawsze dostajesz C = 2R!"
+    };
+    document.getElementById("hintText").textContent = hints[state.mode];
+
+    selProcGas.value = String(state.procI);
+    slProcN.value = state.procN;
+    slProcMass.value = state.procMass;
+    slProcRatio.value = state.procRatio;
+    slProcProg.value = Math.round(state.prog * 100);
+
+    selCompGas.value = String(state.compI);
+    slCompRatio.value = state.compRatio;
+    slCompT1.value = state.compT1;
+    slCompProg.value = Math.round(state.prog * 100);
+
+    selLinGas.value = String(state.linI);
+    slLinV2.value = state.linV2Ratio;
+    slLinP2.value = state.linP2Ratio;
+    slLinProg.value = Math.round(state.prog * 100);
+
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+
+    modeButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === state.mode));
+    procButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.proc === state.procType));
+  }
+
+  function refreshAll() {
+    updateUI();
+    renderScene();
+    renderGraphs();
+  }
+
+  // Przelaczanie trybow glownych
+  modeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      modePresets[state.mode][0].apply();
+      renderPresets();
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Podprzelacznik 4 przemian w Trybie 1
+  procButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.procType = btn.dataset.proc;
+      state.prog = 0;
+      state.running = true;
+      syncControlsVisibility();
+      refreshAll();
+    });
+  });
+
+  // Zdarzenia kontrolek
+  selProcGas.addEventListener("change", () => { state.procI = parseInt(selProcGas.value, 10); refreshAll(); });
+  [slProcN, slProcMass, slProcRatio].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.procN = parseFloat(slProcN.value);
+      state.procMass = parseFloat(slProcMass.value);
+      state.procRatio = parseFloat(slProcRatio.value);
+      refreshAll();
+    });
+  });
+  slProcProg.addEventListener("input", () => { state.prog = parseFloat(slProcProg.value) / 100; state.running = false; btnPlay.textContent = "Wznów"; refreshAll(); });
+
+  selCompGas.addEventListener("change", () => { state.compI = parseInt(selCompGas.value, 10); refreshAll(); });
+  [slCompRatio, slCompT1].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.compRatio = parseFloat(slCompRatio.value);
+      state.compT1 = parseFloat(slCompT1.value);
+      refreshAll();
+    });
+  });
+  slCompProg.addEventListener("input", () => { state.prog = parseFloat(slCompProg.value) / 100; state.running = false; btnPlay.textContent = "Wznów"; refreshAll(); });
+
+  selLinGas.addEventListener("change", () => { state.linI = parseInt(selLinGas.value, 10); refreshAll(); });
+  [slLinV2, slLinP2].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.linV2Ratio = parseFloat(slLinV2.value);
+      state.linP2Ratio = parseFloat(slLinP2.value);
+      refreshAll();
+    });
+  });
+  slLinProg.addEventListener("input", () => { state.prog = parseFloat(slLinProg.value) / 100; state.running = false; btnPlay.textContent = "Wznów"; refreshAll(); });
+
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    if (state.running && state.prog >= 0.999) state.prog = 0;
+    btnPlay.textContent = state.running ? "Pauza" : "Wznów";
+    lastTimestamp = null;
+  });
+
+  btnReset.addEventListener("click", () => {
+    state.prog = 0;
+    state.running = true;
+    syncControlsVisibility();
+    refreshAll();
+  });
+
+  btnSlow.addEventListener("click", () => {
+    const scales = [1.0, 0.5, 0.25];
+    const idx = scales.indexOf(state.timeScale);
+    state.timeScale = scales[(idx + 1) % scales.length];
+    btnSlow.textContent = `Spowolnienie: ${state.timeScale === 1 ? "1×" : state.timeScale.toString().replace(".", ",") + "×"}`;
+  });
+
+  // Aktualizacja ruchu czasteczek w cylindrze z predkoscia ~ sqrt(T)
+  function stepDots(list, dt, T) {
+    const mult = Math.sqrt(Math.max(100, T) / 300);
+    for (const d of list) {
+      d.x += d.vx * dt * mult;
+      d.y += d.vy * dt * mult;
+      if (d.x < 0.05) { d.x = 0.05; d.vx = Math.abs(d.vx); }
+      if (d.x > 0.95) { d.x = 0.95; d.vx = -Math.abs(d.vx); }
+      if (d.y < 0.05) { d.y = 0.05; d.vy = Math.abs(d.vy); }
+      if (d.y > 0.95) { d.y = 0.95; d.vy = -Math.abs(d.vy); }
+    }
+  }
+
+  // Glowna petla animacji
+  function tick(timestamp) {
+    if (state.running) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.04, (timestamp - lastTimestamp) / 1000) * state.timeScale;
+      lastTimestamp = timestamp;
+
+      if (state.prog < 1.0) {
+        state.prog = Math.min(1.0, state.prog + dt * 0.24);
+        const pct = Math.round(state.prog * 100);
+        slProcProg.value = pct;
+        slCompProg.value = pct;
+        slLinProg.value = pct;
+      }
+
+      if (state.mode === "processes") {
+        stepDots(state.dotsL, dt, calcProcess().cur.T);
+      } else if (state.mode === "isoadia") {
+        const c = calcIsoAdia();
+        stepDots(state.dotsL, dt, c.cur.TIso);
+        stepDots(state.dotsR, dt, c.cur.TAd);
+      } else {
+        stepDots(state.dotsL, dt, calcLinear().cur.T);
+      }
+
+      updateUI();
+      renderScene();
+      renderGraphs();
+    } else {
+      lastTimestamp = null;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvases();
+    renderScene();
+    renderGraphs();
+  });
+
+  // Inicjalizacja
+  initDots();
+  resizeCanvases();
+  modePresets.processes[0].apply();
+  renderPresets();
+  syncControlsVisibility();
+  refreshAll();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
